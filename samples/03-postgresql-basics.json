@@ -1,0 +1,78 @@
+{
+  "category": "PostgreSQL Basics",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What command do you use at the psql prompt to list all tables in the current database?",
+      "explanation": "\\dt (describe tables) lists tables in the current schema. \\dt+ adds size info.",
+      "answer": "\\dt"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which SQL statement is used to retrieve data from a database?",
+      "explanation": "SELECT is the data retrieval statement.",
+      "choices": [
+        { "text": "GET", "correct": false },
+        { "text": "FETCH", "correct": false },
+        { "text": "SELECT", "correct": true },
+        { "text": "RETRIEVE", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which data type should you use to store a universally unique identifier?",
+      "explanation": "UUID is a dedicated type in PostgreSQL that stores 128-bit identifiers efficiently.",
+      "choices": [
+        { "text": "TEXT", "correct": false },
+        { "text": "UUID", "correct": true },
+        { "text": "VARCHAR(36)", "correct": false },
+        { "text": "BIGINT", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What default port does PostgreSQL listen on?",
+      "explanation": "Port 5432 is the default. Can be changed in postgresql.conf.",
+      "answer": "5432"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which JOIN returns all rows from the left table and matching rows from the right?",
+      "explanation": "LEFT JOIN (or LEFT OUTER JOIN) keeps all left-table rows, filling right-side columns with NULL where no match.",
+      "choices": [
+        { "text": "INNER JOIN", "correct": false },
+        { "text": "LEFT JOIN", "correct": true },
+        { "text": "RIGHT JOIN", "correct": false },
+        { "text": "CROSS JOIN", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which command creates an index on a column?",
+      "explanation": "CREATE INDEX idx_name ON table(column); — basic form. You can add UNIQUE, partial WHERE clauses, etc.",
+      "choices": [
+        { "text": "ALTER INDEX", "correct": false },
+        { "text": "CREATE INDEX", "correct": true },
+        { "text": "ADD INDEX", "correct": false },
+        { "text": "NEW INDEX", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What SQL keyword removes duplicate rows from a result set?",
+      "explanation": "SELECT DISTINCT column FROM table — eliminates duplicates in the result.",
+      "answer": "DISTINCT"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What's the difference between TRUNCATE and DELETE?",
+      "explanation": "TRUNCATE is DDL — faster, doesn't fire row triggers by default, can reset identity sequences. DELETE is DML — row-by-row, fires triggers, can use WHERE.",
+      "choices": [
+        { "text": "No difference", "correct": false },
+        { "text": "TRUNCATE is faster and can't use WHERE; DELETE is row-by-row and transactional", "correct": true },
+        { "text": "DELETE is faster", "correct": false },
+        { "text": "TRUNCATE only works on views", "correct": false }
+      ]
+    }
+  ]
+}

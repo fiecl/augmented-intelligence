@@ -1,0 +1,100 @@
+{
+  "category": "AWS Solutions Architect",
+  "questions": [
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which AWS service is best for hosting a static website at the lowest cost?",
+      "explanation": "S3 with static website hosting (optionally fronted by CloudFront) is the cheapest, most durable way to serve static assets.",
+      "choices": [
+        { "text": "EC2", "correct": false },
+        { "text": "Elastic Beanstalk", "correct": false },
+        { "text": "S3", "correct": true },
+        { "text": "ECS", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What does the 'A' in AWS IAM stand for?",
+      "explanation": "IAM = Identity and Access Management.",
+      "choices": [
+        { "text": "Authorization", "correct": false },
+        { "text": "Access", "correct": true },
+        { "text": "Account", "correct": false },
+        { "text": "Authentication", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "Which AWS service provides a managed relational database?",
+      "explanation": "Amazon RDS (Relational Database Service) manages engines like Postgres, MySQL, Oracle, SQL Server, MariaDB.",
+      "answer": "RDS"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "You need to run code in response to events without managing servers. Which service fits best?",
+      "explanation": "AWS Lambda runs code on-demand in response to events (S3 uploads, API Gateway, etc.) with no servers to provision.",
+      "choices": [
+        { "text": "EC2", "correct": false },
+        { "text": "Lambda", "correct": true },
+        { "text": "Fargate", "correct": false },
+        { "text": "Batch", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the AWS service for globally distributing content with low latency (a CDN)?",
+      "explanation": "Amazon CloudFront is AWS's content delivery network.",
+      "answer": "CloudFront"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which AWS storage class has the lowest cost for infrequently accessed data with milliseconds retrieval?",
+      "explanation": "S3 Standard-IA (Infrequent Access) is cheaper than Standard with same low-latency retrieval. Glacier is cheaper still but retrieval is minutes-to-hours.",
+      "choices": [
+        { "text": "S3 Standard", "correct": false },
+        { "text": "S3 Standard-IA", "correct": true },
+        { "text": "S3 Glacier Deep Archive", "correct": false },
+        { "text": "EBS", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What AWS service provides a Virtual Private Network between your network and AWS?",
+      "explanation": "AWS VPN (Site-to-Site VPN) creates an encrypted tunnel between your on-prem network and a VPC.",
+      "choices": [
+        { "text": "Direct Connect", "correct": false },
+        { "text": "Route 53", "correct": false },
+        { "text": "AWS VPN", "correct": true },
+        { "text": "Transit Gateway", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the maximum size of a single S3 object (in TB)?",
+      "explanation": "An individual S3 object can be up to 5 TB.",
+      "answer": "5"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which AWS service is used for container orchestration with Kubernetes?",
+      "explanation": "EKS (Elastic Kubernetes Service) is AWS's managed Kubernetes. ECS is AWS's own container orchestrator.",
+      "choices": [
+        { "text": "ECS", "correct": false },
+        { "text": "EKS", "correct": true },
+        { "text": "Fargate", "correct": false },
+        { "text": "App Runner", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What's the main benefit of a Multi-AZ RDS deployment?",
+      "explanation": "Multi-AZ provides automatic failover for high availability; it's not primarily for read scaling (that's read replicas) or cost reduction.",
+      "choices": [
+        { "text": "Cheaper storage", "correct": false },
+        { "text": "Automatic failover for HA", "correct": true },
+        { "text": "Horizontal read scaling", "correct": false },
+        { "text": "Cross-region replication", "correct": false }
+      ]
+    }
+  ]
+}

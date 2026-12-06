@@ -1,0 +1,154 @@
+@let err = error();
+@let cat = category();
+
+<div class="back">
+  <a routerLink="/categories">← Back to categories</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (err) {
+  <p class="error">{{ err }}</p>
+} @else if (cat) {
+
+  <!-- =========== Category header =========== -->
+  <div class="card cat-header">
+    @if (renaming()) {
+      <div class="rename-row">
+        <input [(ngModel)]="renameValue" (keydown.enter)="saveRename()" />
+        <button class="btn" (click)="saveRename()">Save</button>
+        <button class="btn btn-secondary" (click)="cancelRename()">Cancel</button>
+      </div>
+    } @else {
+      <div class="title-row">
+        <div>
+          <h1>{{ cat.name }}</h1>
+          <p class="muted">{{ questions().length }} question(s)</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary" (click)="startRename()">Rename</button>
+          <button class="btn btn-danger" (click)="deleteCategory()">Delete category</button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- =========== Add question button =========== -->
+  @if (!editorOpen()) {
+    <div class="toolbar">
+      <button class="btn" (click)="openAdd()">+ Add question</button>
+    </div>
+  }
+
+  <!-- =========== Editor form =========== -->
+  @if (editorOpen()) {
+    <div class="card editor">
+      <h2>{{ editor().kind === 'add' ? 'Add question' : 'Edit question' }}</h2>
+
+      <div class="form">
+        <div>
+          <label>Type</label>
+          <select [(ngModel)]="formType" [disabled]="editor().kind === 'edit'">
+            <option value="MULTIPLE_CHOICE">Multiple choice</option>
+            <option value="IDENTIFICATION">Identification</option>
+          </select>
+          @if (editor().kind === 'edit') {
+            <small class="muted">Type can't be changed on edit — delete and recreate instead.</small>
+          }
+        </div>
+
+        <div>
+          <label>Question text</label>
+          <textarea rows="3" [(ngModel)]="formText"></textarea>
+        </div>
+
+        <div>
+          <label>Explanation <span class="muted">(shown as feedback)</span></label>
+          <textarea rows="2" [(ngModel)]="formExplanation"></textarea>
+        </div>
+
+        @if (formType === 'IDENTIFICATION') {
+          <div>
+            <label>Correct answer</label>
+            <input type="text" [(ngModel)]="formAnswer" />
+            <small class="muted">Compared case-insensitively, whitespace trimmed.</small>
+          </div>
+        }
+
+        @if (formType === 'MULTIPLE_CHOICE') {
+          <div>
+            <label>Choices <span class="muted">(click a radio to mark it correct)</span></label>
+            @for (c of formChoices; track $index) {
+              <div class="choice-row">
+                <input type="radio"
+                       name="correctChoice"
+                       [checked]="c.correct"
+                       (change)="setCorrect($index)" />
+                <input type="text"
+                       [(ngModel)]="c.text"
+                       [name]="'choice' + $index"
+                       placeholder="Choice {{ $index + 1 }}" />
+                <button type="button"
+                        class="btn-icon"
+                        (click)="removeChoice($index)"
+                        [disabled]="formChoices.length <= 2">✕</button>
+              </div>
+            }
+            <button type="button" class="btn btn-secondary btn-sm" (click)="addChoice()">
+              + Add choice
+            </button>
+          </div>
+        }
+
+        @if (formError(); as fErr) {
+          <div class="error">{{ fErr }}</div>
+        }
+
+        <div class="actions">
+          <button class="btn btn-secondary" (click)="closeEditor()">Cancel</button>
+          <button class="btn" (click)="save()" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Save' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =========== Question list =========== -->
+  @if (questions().length === 0) {
+    <div class="card empty">
+      <p class="muted">No questions yet. Click “Add question” to create your first one.</p>
+    </div>
+  } @else {
+    <div class="card question-list">
+      @for (q of questions(); track q.id) {
+        <div class="question-row">
+          <div class="q-main">
+            <span class="type-badge" [class.mc]="q.type === 'MULTIPLE_CHOICE'" [class.id]="q.type === 'IDENTIFICATION'">
+              {{ q.type === 'MULTIPLE_CHOICE' ? 'MC' : 'ID' }}
+            </span>
+            <div class="q-body">
+              <p class="q-text">{{ q.text }}</p>
+              @if (q.type === 'MULTIPLE_CHOICE') {
+                <ul class="q-choices">
+                  @for (c of q.choices; track c.id) {
+                    <li [class.correct]="c.correct">{{ c.text }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="q-answer">Answer: <strong>{{ q.correctAnswerText }}</strong></p>
+              }
+              @if (q.explanation) {
+                <p class="q-explanation muted">💡 {{ q.explanation }}</p>
+              }
+            </div>
+          </div>
+          <div class="q-actions">
+            <button class="btn btn-secondary btn-sm" (click)="openEdit(q)">Edit</button>
+            <button class="btn btn-danger btn-sm" (click)="deleteQuestion(q)">Delete</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

@@ -1,0 +1,46 @@
+@let err = error();
+
+<h1>Categories</h1>
+<p class="muted">Pick a category to practice or take an actual exam.</p>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (err) {
+  <p class="error">{{ err }}</p>
+} @else if (categories().length === 0) {
+  <div class="card empty">
+    <h2>No categories yet</h2>
+    <p class="muted">Upload a question bank to get started.</p>
+    <a routerLink="/import" class="btn">Import questions</a>
+  </div>
+} @else {
+  <div class="category-grid">
+    @for (cat of categories(); track cat.id) {
+      <div class="card category-card">
+        <h2>{{ cat.name }}</h2>
+        @if (cat.description) {
+          <p class="muted">{{ cat.description }}</p>
+        }
+        <p class="count">{{ cat.questionCount }} question{{ cat.questionCount === 1 ? '' : 's' }}</p>
+
+        <div class="actions">
+          <button class="btn btn-secondary"
+                  (click)="start(cat, 'PRACTICE')"
+                  [disabled]="cat.questionCount === 0">
+            Practice
+          </button>
+          <button class="btn"
+                  (click)="start(cat, 'ACTUAL')"
+                  [disabled]="cat.questionCount === 0">
+            Take exam
+          </button>
+          <button class="btn btn-ghost"
+                  (click)="manage(cat)"
+                  title="Manage questions in this category">
+            ⚙︎
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}

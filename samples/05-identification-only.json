@@ -1,0 +1,41 @@
+{
+  "category": "Math Facts",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is 7 × 8?",
+      "explanation": "Classic multiplication table fact.",
+      "answer": "56"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the square root of 144?",
+      "explanation": "12 × 12 = 144.",
+      "answer": "12"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the value of π rounded to two decimal places?",
+      "explanation": "π ≈ 3.14159… → 3.14 to two decimal places.",
+      "answer": "3.14"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "How many degrees are in a triangle's interior angles total?",
+      "explanation": "The sum of interior angles of a triangle is always 180°.",
+      "answer": "180"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the smallest prime number?",
+      "explanation": "2 is the smallest and only even prime number.",
+      "answer": "2"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What number is a googol expressed as a power of 10?",
+      "explanation": "A googol is 10^100 — one followed by 100 zeros.",
+      "answer": "100"
+    }
+  ]
+}

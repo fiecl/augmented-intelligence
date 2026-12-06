@@ -1,0 +1,75 @@
+{
+  "category": "World Capitals",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of the Philippines?",
+      "explanation": "Manila is the capital; Quezon City is the most populous.",
+      "answer": "Manila"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of Japan?",
+      "explanation": "Tokyo has been Japan's capital since 1868.",
+      "answer": "Tokyo"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of Australia?",
+      "explanation": "Canberra — not Sydney (common trap).",
+      "answer": "Canberra"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of Brazil?",
+      "explanation": "Brasília — purpose-built in the 1950s and made capital in 1960.",
+      "answer": "Brasilia"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of Canada?",
+      "explanation": "Ottawa, Ontario — not Toronto (common trap).",
+      "answer": "Ottawa"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What is the capital of South Africa?",
+      "explanation": "South Africa has three capitals. Pretoria is the executive capital, Cape Town is legislative, Bloemfontein is judicial.",
+      "choices": [
+        { "text": "Johannesburg", "correct": false },
+        { "text": "Cape Town", "correct": false },
+        { "text": "Pretoria", "correct": true },
+        { "text": "Durban", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of Kazakhstan?",
+      "explanation": "Astana (renamed Nur-Sultan 2019-2022, then back to Astana).",
+      "answer": "Astana"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of Switzerland?",
+      "explanation": "Bern — not Zurich or Geneva (common traps).",
+      "answer": "Bern"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of Vietnam?",
+      "explanation": "Hanoi is the capital; Ho Chi Minh City is the most populous.",
+      "answer": "Hanoi"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What is the capital of Turkey?",
+      "explanation": "Ankara has been the capital since 1923, replacing Istanbul.",
+      "choices": [
+        { "text": "Istanbul", "correct": false },
+        { "text": "Ankara", "correct": true },
+        { "text": "Izmir", "correct": false },
+        { "text": "Bursa", "correct": false }
+      ]
+    }
+  ]
+}

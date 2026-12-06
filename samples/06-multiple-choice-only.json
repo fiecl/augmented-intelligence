@@ -1,0 +1,71 @@
+{
+  "category": "HTTP Status Codes",
+  "questions": [
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which HTTP status code means 'Not Found'?",
+      "explanation": "404 is the classic 'the resource you asked for doesn't exist' response.",
+      "choices": [
+        { "text": "400", "correct": false },
+        { "text": "403", "correct": false },
+        { "text": "404", "correct": true },
+        { "text": "500", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which status code indicates the request was successful and a new resource was created?",
+      "explanation": "201 Created is used when POST successfully creates a resource. 200 OK is for generic success.",
+      "choices": [
+        { "text": "200", "correct": false },
+        { "text": "201", "correct": true },
+        { "text": "204", "correct": false },
+        { "text": "301", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which status code means the server understood the request but refuses to authorize it?",
+      "explanation": "403 Forbidden = authenticated but not allowed. 401 Unauthorized = not authenticated at all.",
+      "choices": [
+        { "text": "401", "correct": false },
+        { "text": "402", "correct": false },
+        { "text": "403", "correct": true },
+        { "text": "404", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which status code indicates the client must authenticate first?",
+      "explanation": "401 Unauthorized is the 'you need to log in' response, usually accompanied by a WWW-Authenticate header.",
+      "choices": [
+        { "text": "400", "correct": false },
+        { "text": "401", "correct": true },
+        { "text": "403", "correct": false },
+        { "text": "407", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What does a 5xx status code family represent?",
+      "explanation": "5xx = Server errors. The client's request was valid but the server failed to fulfill it.",
+      "choices": [
+        { "text": "Client errors", "correct": false },
+        { "text": "Server errors", "correct": true },
+        { "text": "Redirects", "correct": false },
+        { "text": "Informational responses", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which status code means the resource has moved permanently to a new URL?",
+      "explanation": "301 Moved Permanently signals the client (and search engines) to update bookmarks/links. 302 is temporary.",
+      "choices": [
+        { "text": "301", "correct": true },
+        { "text": "302", "correct": false },
+        { "text": "304", "correct": false },
+        { "text": "307", "correct": false }
+      ]
+    }
+  ]
+}

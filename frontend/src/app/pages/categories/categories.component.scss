@@ -1,0 +1,53 @@
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.category-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  .count {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin: 0;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    align-items: center;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: #6b7280;
+    border: 1px solid #e5e7eb;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-left: auto;
+
+    &:hover {
+      background: #f3f4f6;
+      color: #0ea5e9;
+    }
+  }
+}
+
+.empty {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  margin-top: 1.5rem;
+
+  .btn {
+    margin-top: 1rem;
+    text-decoration: none;
+    display: inline-block;
+  }
+}

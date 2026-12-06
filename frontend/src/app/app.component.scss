@@ -1,0 +1,61 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 0.75rem 1.5rem;
+  background: #1f2937;
+  color: #f9fafb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+  .brand a {
+    color: #f9fafb;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+
+  .nav {
+    display: flex;
+    gap: 1.25rem;
+    flex: 1;
+
+    a {
+      color: #d1d5db;
+      text-decoration: none;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      transition: background 0.15s;
+
+      &:hover { background: #374151; color: #fff; }
+      &.active { color: #fff; background: #0ea5e9; }
+    }
+  }
+
+  .user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .who {
+      font-size: 0.875rem;
+      color: #9ca3af;
+    }
+
+    .link {
+      background: none;
+      border: none;
+      color: #0ea5e9;
+      cursor: pointer;
+      font-size: 0.875rem;
+      padding: 0.25rem 0.5rem;
+
+      &:hover { text-decoration: underline; }
+    }
+  }
+}
+
+.shell {
+  max-width: 960px;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}

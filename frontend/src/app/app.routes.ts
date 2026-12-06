@@ -1,0 +1,43 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './guards/auth.guard';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'categories', pathMatch: 'full' },
+
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./pages/register/register.component').then(m => m.RegisterComponent)
+  },
+
+  {
+    path: 'categories',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/categories/categories.component').then(m => m.CategoriesComponent)
+  },
+  {
+    path: 'import',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/import/import.component').then(m => m.ImportComponent)
+  },
+  {
+    path: 'manage/:categoryId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/manage/manage.component').then(m => m.ManageComponent)
+  },
+  {
+    path: 'exam/:categoryId/:mode',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/exam/exam.component').then(m => m.ExamComponent)
+  },
+  {
+    path: 'history',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/history/history.component').then(m => m.HistoryComponent)
+  },
+
+  { path: '**', redirectTo: 'categories' }
+];

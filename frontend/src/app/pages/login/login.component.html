@@ -1,0 +1,28 @@
+<div class="card auth-card">
+  <h1>Welcome back</h1>
+  <p class="muted">Log in to continue practicing.</p>
+
+  <form class="form" (ngSubmit)="submit()">
+    <div>
+      <label for="username">Username</label>
+      <input id="username" name="username" [(ngModel)]="username" required autocomplete="username" />
+    </div>
+
+    <div>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" />
+    </div>
+
+    @if (error(); as err) {
+      <div class="error">{{ err }}</div>
+    }
+
+    <button type="submit" class="btn" [disabled]="loading()">
+      {{ loading() ? 'Logging in...' : 'Log in' }}
+    </button>
+  </form>
+
+  <p class="muted" style="margin-top: 1rem;">
+    No account? <a routerLink="/register">Register here</a>
+  </p>
+</div>

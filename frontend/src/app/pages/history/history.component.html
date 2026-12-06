@@ -1,0 +1,50 @@
+@let err = error();
+
+<h1>Exam history</h1>
+<p class="muted">Your past actual-mode exam attempts.</p>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (err) {
+  <p class="error">{{ err }}</p>
+} @else if (sessions().length === 0) {
+  <div class="card empty">
+    <p class="muted">No actual exams taken yet. Practice doesn't show up here.</p>
+  </div>
+} @else {
+  <div class="card history-table">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Score</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of sessions(); track s.sessionId) {
+          <tr>
+            <td>{{ s.startedAt | date:'medium' }}</td>
+            <td>{{ s.categoryName }}</td>
+            <td>
+              <strong>{{ s.correctCount }} / {{ s.totalQuestions }}</strong>
+              <span class="muted"> ({{ percent(s) }}%)</span>
+            </td>
+            <td>
+              @if (s.completedAt) {
+                <span class="badge done">Completed</span>
+              } @else {
+                <span class="badge pending">In progress</span>
+              }
+            </td>
+            <td>
+              <button class="btn-link-danger" (click)="deleteSession(s)" title="Delete this session">✕</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

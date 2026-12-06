@@ -1,0 +1,95 @@
+{
+  "category": "JavaScript Fundamentals",
+  "questions": [
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What is the output of: typeof null",
+      "explanation": "This is a famous JavaScript quirk. typeof null returns 'object' due to a bug in the original implementation that was kept for backward compatibility.",
+      "choices": [
+        { "text": "'null'", "correct": false },
+        { "text": "'undefined'", "correct": false },
+        { "text": "'object'", "correct": true },
+        { "text": "'boolean'", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which operator checks for strict equality (no type coercion)?",
+      "explanation": "=== compares both value and type. == performs type coercion first.",
+      "choices": [
+        { "text": "==", "correct": false },
+        { "text": "===", "correct": true },
+        { "text": "=", "correct": false },
+        { "text": "!=", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What keyword declares a block-scoped variable that can be reassigned?",
+      "explanation": "'let' is block-scoped and reassignable. 'const' is block-scoped but not reassignable. 'var' is function-scoped.",
+      "answer": "let"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What does Array.prototype.map() return?",
+      "explanation": "map() creates and returns a new array of the same length with each element transformed by the callback. It does not mutate the original.",
+      "choices": [
+        { "text": "The original array mutated", "correct": false },
+        { "text": "A new array of the same length", "correct": true },
+        { "text": "undefined", "correct": false },
+        { "text": "A single accumulated value", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "Which method of Array returns a new array with elements that pass a test?",
+      "explanation": "filter() returns a new array containing only elements for which the predicate returns true.",
+      "answer": "filter"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What is a 'closure' in JavaScript?",
+      "explanation": "A closure is created when an inner function retains access to its outer function's scope even after the outer function has returned.",
+      "choices": [
+        { "text": "A function that always returns null", "correct": false },
+        { "text": "A function with access to its outer scope even after the outer function returned", "correct": true },
+        { "text": "A method to close a window", "correct": false },
+        { "text": "A private class member", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which of these creates a shallow copy of an object?",
+      "explanation": "Both { ...obj } (spread) and Object.assign({}, obj) create shallow copies. JSON.parse(JSON.stringify(obj)) creates a deep copy but loses functions/Dates/etc.",
+      "choices": [
+        { "text": "obj.copy()", "correct": false },
+        { "text": "{ ...obj }", "correct": true },
+        { "text": "obj.slice()", "correct": false },
+        { "text": "new Object(obj)", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What async primitive, introduced in ES2015, represents a future value?",
+      "explanation": "A Promise represents a value that may be available now, later, or never.",
+      "answer": "Promise"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What does the 'await' keyword do?",
+      "explanation": "await pauses the async function until the promise resolves, then returns the resolved value (or throws if rejected).",
+      "choices": [
+        { "text": "Delays the whole program by N ms", "correct": false },
+        { "text": "Pauses an async function until a promise resolves", "correct": true },
+        { "text": "Converts a callback to a promise", "correct": false },
+        { "text": "Cancels a pending promise", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What does 'JSON' stand for?",
+      "explanation": "JSON = JavaScript Object Notation.",
+      "answer": "JavaScript Object Notation"
+    }
+  ]
+}

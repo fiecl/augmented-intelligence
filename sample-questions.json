@@ -1,0 +1,39 @@
+{
+  "category": "Spring Boot Basics",
+  "questions": [
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which annotation marks a class as a REST controller?",
+      "explanation": "@RestController combines @Controller + @ResponseBody, so return values are serialized to the response body directly.",
+      "choices": [
+        { "text": "@Controller", "correct": false },
+        { "text": "@RestController", "correct": true },
+        { "text": "@Service", "correct": false },
+        { "text": "@Component", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What file does Spring Boot use for configuration by default?",
+      "explanation": "application.properties or application.yml — both live in src/main/resources.",
+      "choices": [
+        { "text": "config.xml", "correct": false },
+        { "text": "application.yml", "correct": true },
+        { "text": "springboot.conf", "correct": false },
+        { "text": "settings.json", "correct": false }
+      ]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the default port for a Spring Boot web application?",
+      "explanation": "Spring Boot binds Tomcat to 8080 by default. Change with server.port in application.yml.",
+      "answer": "8080"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "Which build tool configuration file is used for a Maven project?",
+      "explanation": "pom.xml (Project Object Model) is the Maven build descriptor.",
+      "answer": "pom.xml"
+    }
+  ]
+}

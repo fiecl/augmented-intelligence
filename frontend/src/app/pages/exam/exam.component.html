@@ -1,0 +1,109 @@
+@let err = error();
+@let sess = session();
+@let res = result();
+
+@if (loading()) {
+  <p class="muted">Starting exam...</p>
+} @else if (err) {
+  <div class="card">
+    <p class="error">{{ err }}</p>
+    <button class="btn btn-secondary" (click)="goHome()">Back to categories</button>
+  </div>
+} @else if (finished() && sess) {
+  <!-- =========== Results screen =========== -->
+  <div class="card results">
+    <h1>Exam complete</h1>
+    <p class="score">
+      {{ correctCount() }} / {{ sess.questions.length }} correct
+    </p>
+    <p class="muted">Category: {{ sess.categoryName }} · Mode: {{ sess.mode }}</p>
+
+    <div class="actions">
+      <button class="btn btn-secondary" (click)="goHome()">Back to categories</button>
+      @if (sess.mode === 'ACTUAL') {
+        <button class="btn" (click)="goHistory()">See history</button>
+      }
+    </div>
+  </div>
+} @else if (sess) {
+  <!-- =========== Question screen =========== -->
+  <div class="card exam">
+    <div class="header">
+      <div>
+        <h2>{{ sess.categoryName }}</h2>
+        <p class="muted mode-tag">{{ sess.mode }}</p>
+      </div>
+      <div class="progress">{{ progress() }}</div>
+    </div>
+
+    @if (currentQuestion(); as q) {
+      <p class="question-text">{{ q.text }}</p>
+
+      <!-- Multiple choice -->
+      @if (q.type === 'MULTIPLE_CHOICE') {
+        <div class="choices">
+          @for (c of q.choices; track c.id) {
+            <label
+              class="choice"
+              [class.selected]="isChoiceSelected(c.id)"
+              [class.correct]="res && res.correctAnswer === c.text"
+              [class.wrong]="res && isChoiceSelected(c.id) && res.correctAnswer !== c.text"
+              [class.disabled]="res !== null">
+              <input type="radio"
+                     name="choice"
+                     [value]="c.id"
+                     [checked]="isChoiceSelected(c.id)"
+                     (change)="selectedChoiceId.set(c.id)"
+                     [disabled]="res !== null" />
+              <span>{{ c.text }}</span>
+            </label>
+          }
+        </div>
+      }
+
+      <!-- Identification -->
+      @if (q.type === 'IDENTIFICATION') {
+        <div class="identification">
+          <input
+            type="text"
+            placeholder="Type your answer..."
+            [value]="textAnswer()"
+            (input)="textAnswer.set($any($event.target).value)"
+            [disabled]="res !== null"
+            (keydown.enter)="res === null && submitAnswer()"
+            autofocus />
+        </div>
+      }
+
+      <!-- Feedback -->
+      @if (res) {
+        <div class="feedback" [class.correct]="res.correct" [class.wrong]="!res.correct">
+          <div class="verdict">
+            {{ res.correct ? '✓ Correct' : '✗ Incorrect' }}
+          </div>
+          @if (!res.correct) {
+            <p><strong>Correct answer:</strong> {{ res.correctAnswer }}</p>
+          }
+          @if (res.explanation) {
+            <p class="explanation"><strong>Explanation:</strong> {{ res.explanation }}</p>
+          }
+        </div>
+      }
+
+      <!-- Actions -->
+      <div class="actions">
+        @if (res === null) {
+          <button class="btn" (click)="submitAnswer()"
+                  [disabled]="(q.type === 'MULTIPLE_CHOICE' && !selectedChoiceId()) ||
+                              (q.type === 'IDENTIFICATION' && !textAnswer().trim())">
+            Submit answer
+          </button>
+        } @else {
+          <button class="btn" (click)="next()">
+            {{ currentIndex() === sess.questions.length - 1 ? 'Finish' : 'Next question' }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+}
