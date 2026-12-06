@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -195,12 +197,19 @@ public class ExamService {
     }
 
     private QuestionDto toQuestionDto(Question q) {
-        List<ChoiceDto> choices = q.getQuestionType() == QuestionType.MULTIPLE_CHOICE
-                ? q.getChoices().stream()
-                    .sorted(java.util.Comparator.comparingInt(QuestionChoice::getDisplayOrder))
-                    .map(c -> new ChoiceDto(c.getId(), c.getChoiceText()))
-                    .toList()
-                : List.of();
+        List<ChoiceDto> choices;
+        if (q.getQuestionType() == QuestionType.MULTIPLE_CHOICE) {
+            // Shuffle per request so the correct answer isn't always in the same slot
+            List<ChoiceDto> shuffled = new ArrayList<>(
+                    q.getChoices().stream()
+                            .map(c -> new ChoiceDto(c.getId(), c.getChoiceText()))
+                            .toList()
+            );
+            Collections.shuffle(shuffled);
+            choices = shuffled;
+        } else {
+            choices = List.of();
+        }
         return new QuestionDto(q.getId(), q.getQuestionType(), q.getQuestionText(), choices);
     }
 
