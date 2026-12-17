@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Category } from '../models/category.model';
@@ -24,5 +24,13 @@ export class CategoryService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  /** Download the category's full question bank as an importable JSON file. */
+  exportJson(id: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.baseUrl}/${id}/export`, {
+      responseType: 'blob',
+      observe: 'response'
+    });
   }
 }

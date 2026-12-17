@@ -26,6 +26,9 @@ export interface SessionDetail {
   categoryName: string;
   startedAt: string;
   completedAt: string | null;
+  expiresAt: string | null;
+  timeLimitMinutes: number | null;
+  timeExpired: boolean;
   totalQuestions: number;
   correctCount: number;
   pointsEarned: number;

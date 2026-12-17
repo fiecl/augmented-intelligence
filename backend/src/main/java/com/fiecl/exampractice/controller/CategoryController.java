@@ -2,12 +2,16 @@ package com.fiecl.exampractice.controller;
 
 import com.fiecl.exampractice.dto.CategoryDto;
 import com.fiecl.exampractice.dto.QuestionDetailDto;
+import com.fiecl.exampractice.dto.QuestionImportDto;
 import com.fiecl.exampractice.dto.UpdateCategoryRequest;
 import com.fiecl.exampractice.service.CategoryService;
 import com.fiecl.exampractice.service.QuestionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,5 +49,24 @@ public class CategoryController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         categoryService.delete(id);
+    }
+
+    /**
+     * Download every question in this category as a JSON file that can be
+     * re-imported with POST /api/import/questions.
+     */
+    @GetMapping("/{id}/export")
+    public ResponseEntity<QuestionImportDto> export(@PathVariable Long id) {
+        QuestionImportDto payload = categoryService.export(id);
+        String safeName = payload.category()
+                .replaceAll("[^A-Za-z0-9._-]+", "_")
+                .replaceAll("^_+|_+$", "");
+        if (safeName.isBlank()) safeName = "category";
+        String filename = safeName + ".json";
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + filename + "\"")
+                .body(payload);
     }
 }

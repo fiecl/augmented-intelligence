@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,7 +19,7 @@ import {
   templateUrl: './exam.component.html',
   styleUrl: './exam.component.scss'
 })
-export class ExamComponent implements OnInit {
+export class ExamComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly examService = inject(ExamService);
@@ -44,6 +44,28 @@ export class ExamComponent implements OnInit {
   correctCount = signal(0);
   pointsEarnedTotal = signal(0);
   finished = signal(false);
+
+  /** Milliseconds remaining before the exam auto-submits. null = no timer. */
+  secondsRemaining = signal<number | null>(null);
+  /** True once the server (or client fallback) has forced completion from the timer. */
+  timeExpired = signal(false);
+  private tickHandle: ReturnType<typeof setInterval> | null = null;
+  private expiresAtMs: number | null = null;
+
+  readonly timerDisplay = computed<string | null>(() => {
+    const s = this.secondsRemaining();
+    if (s === null) return null;
+    const clamped = Math.max(0, s);
+    const m = Math.floor(clamped / 60);
+    const sec = clamped % 60;
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  });
+
+  readonly timerLow = computed(() => {
+    const s = this.secondsRemaining();
+    return s !== null && s <= 60 && s > 0;
+  });
+
 
   readonly currentQuestion = computed<QuestionDto | null>(() => {
     const s = this.session();
@@ -79,7 +101,7 @@ export class ExamComponent implements OnInit {
     const questionLimit = limitParam ? Number(limitParam) : undefined;
 
     this.examService.start({ categoryId, mode, questionLimit }).subscribe({
-      next: s => { this.session.set(s); this.loading.set(false); },
+      next: s => { this.session.set(s); this.loading.set(false); this.initTimer(s); },
       error: err => {
         this.loading.set(false);
         this.error.set(err?.error?.message ?? 'Could not start the exam.');
@@ -132,7 +154,13 @@ export class ExamComponent implements OnInit {
         if (r.correct) this.correctCount.update(c => c + 1);
         this.pointsEarnedTotal.update(p => +(p + Number(r.pointsEarned)).toFixed(2));
       },
-      error: err => this.error.set(err?.error?.message ?? 'Could not submit answer.')
+      error: err => {
+        if (err?.status === 409 && !this.finished()) {
+          this.handleTimeExpired();
+          return;
+        }
+        this.error.set(err?.error?.message ?? 'Could not submit answer.');
+      }
     });
   }
 
@@ -158,6 +186,7 @@ export class ExamComponent implements OnInit {
     const s = this.session();
     if (!s) return;
 
+    this.stopTimer();
     this.finished.set(true);
 
     if (s.sessionId != null) {
@@ -264,6 +293,42 @@ export class ExamComponent implements OnInit {
       case 'MATCHING':
         return !!q.leftItems && this.matches().size === q.leftItems.length;
     }
+  }
+
+  // ===== timer =====
+
+  private initTimer(s: any): void {
+    if (!s || !s.expiresAt) return;
+    this.expiresAtMs = new Date(s.expiresAt).getTime();
+    this.updateSecondsRemaining();
+    this.tickHandle = setInterval(() => this.updateSecondsRemaining(), 1000);
+  }
+
+  private updateSecondsRemaining(): void {
+    if (this.expiresAtMs == null) return;
+    const diffMs = this.expiresAtMs - Date.now();
+    const sec = Math.max(0, Math.floor(diffMs / 1000));
+    this.secondsRemaining.set(sec);
+    if (sec <= 0 && !this.finished()) {
+      this.handleTimeExpired();
+    }
+  }
+
+  private handleTimeExpired(): void {
+    this.timeExpired.set(true);
+    this.stopTimer();
+    this.finish();
+  }
+
+  private stopTimer(): void {
+    if (this.tickHandle != null) {
+      clearInterval(this.tickHandle);
+      this.tickHandle = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.stopTimer();
   }
 
   goHome(): void { this.router.navigate(['/categories']); }

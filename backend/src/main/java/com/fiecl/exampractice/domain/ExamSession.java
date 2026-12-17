@@ -39,6 +39,15 @@ public class ExamSession {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    /** When this session's timer runs out. Null = no timer. */
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
+    /** True iff the session was completed because the timer expired. */
+    @Column(name = "time_expired", nullable = false)
+    @Builder.Default
+    private boolean timeExpired = false;
+
     @Column(name = "total_questions", nullable = false)
     private int totalQuestions;
 

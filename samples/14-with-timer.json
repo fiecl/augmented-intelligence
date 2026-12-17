@@ -1,0 +1,46 @@
+{
+  "category": "Timed drill - Basic chemistry",
+  "timeLimitMinutes": 10,
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the chemical symbol for gold?",
+      "answer": ["Au"],
+      "explanation": "From the Latin 'aurum', meaning shining dawn."
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which element has atomic number 1?",
+      "choices": [
+        { "text": "Helium", "correct": false },
+        { "text": "Hydrogen", "correct": true },
+        { "text": "Oxygen", "correct": false },
+        { "text": "Carbon", "correct": false }
+      ]
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "Water is H2O.",
+      "answer": ["true"]
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "Name any 3 noble gases.",
+      "items": ["Helium", "Neon", "Argon", "Krypton", "Xenon", "Radon"],
+      "scoringMode": "PARTIAL",
+      "points": 3,
+      "explanation": "List any three of the Group 18 elements."
+    },
+    {
+      "type": "MATCHING",
+      "text": "Match each element to its symbol.",
+      "pairs": [
+        { "left": "Iron",    "right": "Fe" },
+        { "left": "Sodium",  "right": "Na" },
+        { "left": "Potassium", "right": "K" },
+        { "left": "Silver",  "right": "Ag" }
+      ],
+      "points": 2
+    }
+  ]
+}

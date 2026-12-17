@@ -74,4 +74,5 @@ export interface UpdateQuestionRequest {
 export interface UpdateCategoryRequest {
   name: string;
   description?: string | null;
+  timeLimitMinutes?: number | null;
 }

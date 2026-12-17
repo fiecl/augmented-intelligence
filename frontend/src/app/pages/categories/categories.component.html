@@ -21,7 +21,15 @@
         @if (cat.description) {
           <p class="muted">{{ cat.description }}</p>
         }
-        <p class="count">{{ cat.questionCount }} question{{ cat.questionCount === 1 ? '' : 's' }}</p>
+
+        <div class="meta-row">
+          <span class="chip">{{ cat.questionCount }} question{{ cat.questionCount === 1 ? '' : 's' }}</span>
+          @if (cat.timeLimitMinutes) {
+            <span class="chip chip-timer" title="Actual-exam timer">
+              ⏱ {{ cat.timeLimitMinutes }} min
+            </span>
+          }
+        </div>
 
         @if (cat.questionCount > 0) {
           <div class="limit-row">
@@ -49,6 +57,12 @@
                   (click)="manage(cat)"
                   title="Manage questions in this category">
             ⚙︎
+          </button>
+          <button class="btn btn-ghost"
+                  (click)="export(cat)"
+                  [disabled]="cat.questionCount === 0 || exporting() === cat.id"
+                  title="Download this category as a JSON file">
+            @if (exporting() === cat.id) { … } @else { ⬇ }
           </button>
         </div>
       </div>

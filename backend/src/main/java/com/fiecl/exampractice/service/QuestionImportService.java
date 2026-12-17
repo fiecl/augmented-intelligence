@@ -23,6 +23,12 @@ public class QuestionImportService {
     public int importBatch(QuestionImportDto dto) {
         Category category = categoryService.findOrCreateByName(dto.category().trim());
 
+        // If a positive timer is given in the file, apply it (set once on first import;
+        // subsequent imports can update it the same way).
+        if (dto.timeLimitMinutes() != null && dto.timeLimitMinutes() > 0) {
+            category.setTimeLimitMinutes(dto.timeLimitMinutes());
+        }
+
         List<Question> toSave = dto.questions().stream()
                 .map(q -> buildQuestion(q, category))
                 .toList();

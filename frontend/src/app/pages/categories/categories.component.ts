@@ -20,6 +20,7 @@ export class CategoriesComponent implements OnInit {
   categories = signal<Category[]>([]);
   loading = signal(true);
   error = signal<string | null>(null);
+  exporting = signal<number | null>(null);
 
   // User's chosen question count per category; null = "All"
   limits: Record<number, number | null> = {};
@@ -28,7 +29,6 @@ export class CategoriesComponent implements OnInit {
     this.categoryService.list().subscribe({
       next: cats => {
         this.categories.set(cats);
-        // Default each category to "All"
         for (const c of cats) this.limits[c.id] = null;
         this.loading.set(false);
       },
@@ -39,7 +39,6 @@ export class CategoriesComponent implements OnInit {
     });
   }
 
-  /** Dropdown options for a category: 5, 10, 20, 50 (filtered to < total), and null for "All". */
   limitOptions(category: Category): (number | null)[] {
     const presets: (number | null)[] = [5, 10, 20, 50].filter(n => n < category.questionCount);
     return [...presets, null];
@@ -58,5 +57,45 @@ export class CategoriesComponent implements OnInit {
 
   manage(category: Category): void {
     this.router.navigate(['/manage', category.id]);
+  }
+
+  export(category: Category): void {
+    this.exporting.set(category.id);
+    this.categoryService.exportJson(category.id).subscribe({
+      next: resp => {
+        const blob = resp.body ?? new Blob();
+        // Use the Content-Disposition filename when present, else derive from the category name
+        let filename = this.deriveFilename(resp.headers.get('Content-Disposition'))
+                      ?? this.safeFilename(category.name);
+        this.triggerDownload(blob, filename);
+        this.exporting.set(null);
+      },
+      error: err => {
+        this.exporting.set(null);
+        this.error.set(err?.error?.message ?? 'Export failed.');
+      }
+    });
+  }
+
+  private deriveFilename(header: string | null): string | null {
+    if (!header) return null;
+    const m = header.match(/filename\*?=(?:UTF-\d+''|")?([^";]+)/i);
+    return m ? decodeURIComponent(m[1].replace(/"/g, '')) : null;
+  }
+
+  private safeFilename(name: string): string {
+    const slug = name.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+    return (slug || 'category') + '.json';
+  }
+
+  private triggerDownload(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 }

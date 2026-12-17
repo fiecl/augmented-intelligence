@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,6 +27,8 @@ public class ExamService {
 
     private static final int UNLIMITED = Integer.MAX_VALUE;
     private static final int SCALE = 2;
+    /** Grace period for clock skew / network latency when enforcing the timer. */
+    private static final Duration SERVER_GRACE = Duration.ofSeconds(3);
 
     private final CategoryRepository categoryRepository;
     private final QuestionRepository questionRepository;
@@ -50,6 +53,11 @@ public class ExamService {
 
         Long sessionId = null;
         Instant startedAt = Instant.now();
+        Instant expiresAt = null;
+        if (category.getTimeLimitMinutes() != null && category.getTimeLimitMinutes() > 0) {
+            expiresAt = startedAt.plus(Duration.ofMinutes(category.getTimeLimitMinutes()));
+        }
+
         BigDecimal pointsPossible = questions.stream()
                 .map(Question::getPoints)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -60,6 +68,7 @@ public class ExamService {
                     .category(category)
                     .mode(ExamMode.ACTUAL)
                     .startedAt(startedAt)
+                    .expiresAt(expiresAt)
                     .totalQuestions(questions.size())
                     .correctCount(0)
                     .pointsEarned(BigDecimal.ZERO)
@@ -70,7 +79,8 @@ public class ExamService {
         }
 
         return new ExamSessionDto(sessionId, req.mode(), category.getId(), category.getName(),
-                startedAt, null, questions.size(), 0,
+                startedAt, null, expiresAt, category.getTimeLimitMinutes(), false,
+                questions.size(), 0,
                 BigDecimal.ZERO, pointsPossible, questionDtos);
     }
 
@@ -78,6 +88,27 @@ public class ExamService {
     public AnswerResultDto submitAnswer(String username, SubmitAnswerRequest req) {
         Question question = questionRepository.findById(req.questionId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+
+        // --- Timer enforcement for ACTUAL sessions ---
+        ExamSession session = null;
+        if (req.sessionId() != null) {
+            session = sessionRepository.findById(req.sessionId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
+            if (!session.getUser().getUsername().equals(username)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not your session");
+            }
+            if (session.getCompletedAt() != null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This session is already completed");
+            }
+            if (session.getExpiresAt() != null
+                    && Instant.now().isAfter(session.getExpiresAt().plus(SERVER_GRACE))) {
+                // Auto-complete on first expired submit
+                session.setTimeExpired(true);
+                session.setCompletedAt(Instant.now());
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Time is up — this exam has been automatically submitted.");
+            }
+        }
 
         AnswerOutcome outcome = switch (question.getQuestionType()) {
             case MULTIPLE_CHOICE -> gradeMultipleChoice(question, req);
@@ -88,7 +119,6 @@ public class ExamService {
             case MATCHING -> gradeMatching(question, req);
         };
 
-        // Apply scoring mode + question's point value to get final points earned
         BigDecimal pointsPossible = question.getPoints();
         BigDecimal pointsEarned = computePointsEarned(
                 outcome.correctCount, outcome.wrongCount, outcome.totalExpected,
@@ -97,12 +127,7 @@ public class ExamService {
         boolean fullyCorrect = outcome.correctCount == outcome.totalExpected
                 && outcome.wrongCount == 0;
 
-        if (req.sessionId() != null) {
-            ExamSession session = sessionRepository.findById(req.sessionId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
-            if (!session.getUser().getUsername().equals(username)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not your session");
-            }
+        if (session != null) {
             ExamAnswer answer = ExamAnswer.builder()
                     .question(question)
                     .userAnswer(outcome.userAnswerForLog)
@@ -160,7 +185,7 @@ public class ExamService {
         return BigDecimal.valueOf(num).divide(BigDecimal.valueOf(den), 6, RoundingMode.HALF_UP);
     }
 
-    // ===== grading (now returns counts the scorer uses) =====
+    // ===== grading =====
 
     private AnswerOutcome gradeMultipleChoice(Question q, SubmitAnswerRequest req) {
         if (req.choiceId() == null) throw badReq("choiceId required for MULTIPLE_CHOICE");
@@ -355,6 +380,9 @@ public class ExamService {
                 session.getCategory().getName(),
                 session.getStartedAt(),
                 session.getCompletedAt(),
+                session.getExpiresAt(),
+                session.getCategory().getTimeLimitMinutes(),
+                session.isTimeExpired(),
                 session.getTotalQuestions(),
                 session.getCorrectCount(),
                 session.getPointsEarned(),
@@ -421,21 +449,16 @@ public class ExamService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not your session");
         }
 
-        session.setCompletedAt(Instant.now());
+        if (session.getCompletedAt() == null) {
+            session.setCompletedAt(Instant.now());
+            // Mark as time-expired if the deadline had passed
+            if (session.getExpiresAt() != null
+                    && session.getCompletedAt().isAfter(session.getExpiresAt())) {
+                session.setTimeExpired(true);
+            }
+        }
 
-        return new ExamSessionDto(
-                session.getId(),
-                session.getMode(),
-                session.getCategory().getId(),
-                session.getCategory().getName(),
-                session.getStartedAt(),
-                session.getCompletedAt(),
-                session.getTotalQuestions(),
-                session.getCorrectCount(),
-                session.getPointsEarned(),
-                session.getPointsPossible(),
-                List.of()
-        );
+        return toSessionSummary(session);
     }
 
     @Transactional(readOnly = true)
@@ -444,20 +467,27 @@ public class ExamService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
 
         return sessionRepository.findByUserIdOrderByStartedAtDesc(user.getId()).stream()
-                .map(s -> new ExamSessionDto(
-                        s.getId(),
-                        s.getMode(),
-                        s.getCategory().getId(),
-                        s.getCategory().getName(),
-                        s.getStartedAt(),
-                        s.getCompletedAt(),
-                        s.getTotalQuestions(),
-                        s.getCorrectCount(),
-                        s.getPointsEarned(),
-                        s.getPointsPossible(),
-                        List.of()
-                ))
+                .map(this::toSessionSummary)
                 .toList();
+    }
+
+    private ExamSessionDto toSessionSummary(ExamSession s) {
+        return new ExamSessionDto(
+                s.getId(),
+                s.getMode(),
+                s.getCategory().getId(),
+                s.getCategory().getName(),
+                s.getStartedAt(),
+                s.getCompletedAt(),
+                s.getExpiresAt(),
+                s.getCategory().getTimeLimitMinutes(),
+                s.isTimeExpired(),
+                s.getTotalQuestions(),
+                s.getCorrectCount(),
+                s.getPointsEarned(),
+                s.getPointsPossible(),
+                List.of()
+        );
     }
 
     private QuestionDto toQuestionDto(Question q) {

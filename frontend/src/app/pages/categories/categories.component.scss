@@ -16,6 +16,32 @@
     margin: 0;
   }
 
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.1rem 0;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+  }
+
+  .chip-timer {
+    background: #fff7ed;
+    color: #c2410c;
+    border-color: #fed7aa;
+    font-variant-numeric: tabular-nums;
+  }
+
   .actions {
     display: flex;
     gap: 0.5rem;
@@ -31,12 +57,21 @@
     padding: 0.4rem 0.6rem;
     border-radius: 6px;
     cursor: pointer;
-    margin-left: auto;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: #f3f4f6;
       color: #0ea5e9;
     }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  /* Push the first ghost button (manage ⚙︎) to the right; let download sit beside it */
+  .actions > .btn-ghost:first-of-type {
+    margin-left: auto;
   }
 }
 

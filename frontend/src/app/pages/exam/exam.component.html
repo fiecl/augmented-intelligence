@@ -13,6 +13,9 @@
   <div class="card results">
     <h1>Exam complete</h1>
     <p class="score">{{ pointsEarnedTotal() }} / {{ sess.pointsPossible }} points</p>
+    @if (timeExpired()) {
+      <p class="time-up-note">⏱ Time was up — remaining questions were left unanswered.</p>
+    }
     <p class="muted">
       {{ correctCount() }} of {{ sess.questions.length }} questions fully correct ·
       Category: {{ sess.categoryName }} · Mode: {{ sess.mode }}

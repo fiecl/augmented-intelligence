@@ -1,7 +1,14 @@
 package com.fiecl.exampractice.service;
 
+import com.fiecl.exampractice.domain.AcceptedAnswer;
 import com.fiecl.exampractice.domain.Category;
+import com.fiecl.exampractice.domain.MatchPair;
+import com.fiecl.exampractice.domain.Question;
+import com.fiecl.exampractice.domain.QuestionChoice;
+import com.fiecl.exampractice.domain.QuestionType;
+import com.fiecl.exampractice.domain.ScoringMode;
 import com.fiecl.exampractice.dto.CategoryDto;
+import com.fiecl.exampractice.dto.QuestionImportDto;
 import com.fiecl.exampractice.dto.UpdateCategoryRequest;
 import com.fiecl.exampractice.repository.CategoryRepository;
 import com.fiecl.exampractice.repository.QuestionRepository;
@@ -12,6 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -48,7 +58,6 @@ public class CategoryService {
         Category c = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
 
-        // If another category already uses the new name, reject
         categoryRepository.findByName(req.name().trim())
                 .filter(other -> !other.getId().equals(id))
                 .ifPresent(other -> {
@@ -58,6 +67,7 @@ public class CategoryService {
 
         c.setName(req.name().trim());
         c.setDescription(req.description());
+        c.setTimeLimitMinutes(req.timeLimitMinutes());
         return toDto(c);
     }
 
@@ -76,11 +86,99 @@ public class CategoryService {
         }
     }
 
+    /**
+     * Build an import-compatible JSON payload for every question in the given category.
+     * The output round-trips through QuestionImportService.importBatch() to recreate the category.
+     */
+    @Transactional(readOnly = true)
+    public QuestionImportDto export(Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+
+        List<Question> questions = questionRepository.findByCategoryId(id).stream()
+                .sorted(Comparator.comparing(Question::getId))
+                .toList();
+
+        List<QuestionImportDto.ImportedQuestion> items = new ArrayList<>(questions.size());
+        for (Question q : questions) {
+            items.add(toImportedQuestion(q));
+        }
+
+        return new QuestionImportDto(
+                category.getName(),
+                category.getTimeLimitMinutes(),
+                items);
+    }
+
+    private QuestionImportDto.ImportedQuestion toImportedQuestion(Question q) {
+        QuestionType type = q.getQuestionType();
+
+        List<String> answer = null;
+        List<String> items = null;
+        List<QuestionImportDto.ImportedChoice> choices = null;
+        List<QuestionImportDto.ImportedPair> pairs = null;
+
+        switch (type) {
+            case IDENTIFICATION -> {
+                List<String> accepted = q.getAcceptedAnswers().stream()
+                        .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                        .map(AcceptedAnswer::getAnswerText)
+                        .toList();
+                if (accepted.isEmpty() && q.getCorrectAnswerText() != null) {
+                    answer = List.of(q.getCorrectAnswerText());
+                } else {
+                    answer = accepted;
+                }
+            }
+            case TRUE_FALSE -> answer = List.of(q.getCorrectAnswerText());
+            case ENUMERATION -> items = q.getAcceptedAnswers().stream()
+                    .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                    .map(AcceptedAnswer::getAnswerText)
+                    .toList();
+            case MULTIPLE_CHOICE, MULTI_SELECT -> choices = q.getChoices().stream()
+                    .sorted(Comparator.comparingInt(QuestionChoice::getDisplayOrder))
+                    .map(c -> new QuestionImportDto.ImportedChoice(
+                            c.getChoiceText(), c.isCorrect(), c.getImageUrl()))
+                    .toList();
+            case MATCHING -> pairs = q.getMatchPairs().stream()
+                    .sorted(Comparator.comparingInt(MatchPair::getDisplayOrder))
+                    .map(p -> new QuestionImportDto.ImportedPair(p.getLeftText(), p.getRightText()))
+                    .toList();
+        }
+
+        // Only include scoringMode if it differs from the default for this type
+        ScoringMode mode = q.getScoringMode();
+        ScoringMode defaultMode = (type == QuestionType.ENUMERATION || type == QuestionType.MATCHING)
+                ? ScoringMode.PARTIAL
+                : ScoringMode.BINARY;
+        ScoringMode emittedMode = (mode == defaultMode) ? null : mode;
+
+        // Emit points only if non-1 (importer treats null as 1)
+        BigDecimal points = q.getPoints();
+        BigDecimal emittedPoints = (points == null || points.compareTo(BigDecimal.ONE) == 0)
+                ? null : points;
+
+        return new QuestionImportDto.ImportedQuestion(
+                type,
+                q.getQuestionText(),
+                q.getExplanation(),
+                q.getImageUrl(),
+                q.getHint(),
+                emittedPoints,
+                emittedMode,
+                answer,
+                items,
+                choices,
+                pairs
+        );
+    }
+
     private CategoryDto toDto(Category c) {
         return new CategoryDto(
                 c.getId(),
                 c.getName(),
                 c.getDescription(),
+                c.getTimeLimitMinutes(),
                 questionRepository.countByCategoryId(c.getId())
         );
     }

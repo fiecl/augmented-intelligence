@@ -15,18 +15,44 @@
   <div class="card cat-header">
     @if (renaming()) {
       <div class="rename-row">
-        <input [(ngModel)]="renameValue" [ngModelOptions]="{ standalone: true }" (keydown.enter)="saveRename()" />
-        <button class="btn" (click)="saveRename()">Save</button>
-        <button class="btn btn-secondary" (click)="cancelRename()">Cancel</button>
+        <div class="rename-fields">
+          <label>
+            <span class="field-label">Name</span>
+            <input [(ngModel)]="renameValue" [ngModelOptions]="{ standalone: true }" (keydown.enter)="saveRename()" />
+          </label>
+          <label>
+            <span class="field-label">Time limit (minutes) <small class="muted">— leave blank for no timer</small></span>
+            <input type="number" min="1" step="1"
+                   [(ngModel)]="renameTimeLimit"
+                   [ngModelOptions]="{ standalone: true }"
+                   placeholder="e.g. 30"
+                   (keydown.enter)="saveRename()" />
+          </label>
+        </div>
+        <div class="rename-actions">
+          <button class="btn" (click)="saveRename()">Save</button>
+          <button class="btn btn-secondary" (click)="cancelRename()">Cancel</button>
+        </div>
       </div>
     } @else {
       <div class="title-row">
         <div>
           <h1>{{ cat.name }}</h1>
-          <p class="muted">{{ questions().length }} question(s)</p>
+          <p class="muted">
+            {{ questions().length }} question(s)
+            @if (cat.timeLimitMinutes) {
+              · <span class="timer-tag">⏱ {{ cat.timeLimitMinutes }} min on actual exam</span>
+            }
+          </p>
         </div>
         <div class="header-actions">
-          <button class="btn btn-secondary" (click)="startRename()">Rename</button>
+          <button class="btn btn-secondary" (click)="startRename()">Edit</button>
+          <button class="btn btn-secondary"
+                  (click)="exportCategory()"
+                  [disabled]="exporting()"
+                  title="Download this category as a JSON file">
+            ⬇ Export
+          </button>
           <button class="btn btn-danger" (click)="deleteCategory()">Delete category</button>
         </div>
       </div>
@@ -40,7 +66,8 @@
   }
 
   <!-- Editor -->
-  @if (editorOpen()) {
+  <!-- Editor template (reused for both add at the top and inline edit under a row) -->
+  <ng-template #editorTpl>
     <div class="card editor">
       <h2>{{ editor().kind === 'add' ? 'Add question' : 'Edit question' }}</h2>
 
@@ -245,6 +272,11 @@
         </div>
       </div>
     </div>
+  </ng-template>
+
+  <!-- Add-mode editor sits at the top of the page -->
+  @if (editor().kind === 'add') {
+    <ng-container *ngTemplateOutlet="editorTpl"></ng-container>
   }
 
   <!-- Question list -->
@@ -325,6 +357,11 @@
             <button class="btn btn-danger btn-sm" (click)="deleteQuestion(q)">Delete</button>
           </div>
         </div>
+        @if (editor().kind === 'edit' && editorQuestionId() === q.id) {
+          <div class="inline-editor-slot">
+            <ng-container *ngTemplateOutlet="editorTpl"></ng-container>
+          </div>
+        }
       }
     </div>
   }

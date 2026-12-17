@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
@@ -22,7 +22,7 @@ type EditorState =
 @Component({
   selector: 'app-manage',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, NgTemplateOutlet, FormsModule, RouterLink],
   templateUrl: './manage.component.html',
   styleUrl: './manage.component.scss'
 })
@@ -40,6 +40,8 @@ export class ManageComponent implements OnInit {
 
   renaming = signal(false);
   renameValue = '';
+  renameTimeLimit: number | null = null;
+  exporting = signal(false);
 
   editor = signal<EditorState>({ kind: 'closed' });
 
@@ -59,6 +61,10 @@ export class ManageComponent implements OnInit {
   saving = signal(false);
 
   readonly editorOpen = computed(() => this.editor().kind !== 'closed');
+  readonly editorQuestionId = computed(() => {
+    const e = this.editor();
+    return e.kind === 'edit' ? e.questionId : null;
+  });
 
   ngOnInit(): void {
     this.categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
@@ -72,6 +78,7 @@ export class ManageComponent implements OnInit {
       next: cat => {
         this.category.set(cat);
         this.renameValue = cat.name;
+        this.renameTimeLimit = cat.timeLimitMinutes;
         this.questionService.listByCategory(this.categoryId).subscribe({
           next: qs => { this.questions.set(qs); this.loading.set(false); },
           error: () => { this.error.set('Could not load questions.'); this.loading.set(false); }
@@ -85,12 +92,49 @@ export class ManageComponent implements OnInit {
 
   startRename(): void {
     const cat = this.category(); if (!cat) return;
-    this.renameValue = cat.name; this.renaming.set(true);
+    this.renameValue = cat.name;
+    this.renameTimeLimit = cat.timeLimitMinutes;
+    this.renaming.set(true);
   }
   cancelRename(): void { this.renaming.set(false); }
+
+  /** Normalize the timer input: empty / 0 / negative = null (no timer). */
+  private sanitizeTimer(v: number | null | undefined): number | null {
+    if (v === null || v === undefined) return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    return Math.round(n);
+  }
+
+  exportCategory(): void {
+    const cat = this.category(); if (!cat) return;
+    this.exporting.set(true);
+    this.categoryService.exportJson(cat.id).subscribe({
+      next: resp => {
+        const blob = resp.body ?? new Blob();
+        const filename = this.safeFilename(cat.name);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.exporting.set(false);
+      },
+      error: err => {
+        this.exporting.set(false);
+        this.error.set(err?.error?.message ?? 'Export failed.');
+      }
+    });
+  }
+
+  private safeFilename(name: string): string {
+    const slug = name.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+    return (slug || 'category') + '.json';
+  }
+
   saveRename(): void {
     const cat = this.category(); if (!cat || !this.renameValue.trim()) return;
-    this.categoryService.update(cat.id, { name: this.renameValue.trim(), description: cat.description }).subscribe({
+    this.categoryService.update(cat.id, { name: this.renameValue.trim(), description: cat.description, timeLimitMinutes: this.sanitizeTimer(this.renameTimeLimit) }).subscribe({
       next: updated => { this.category.set(updated); this.renaming.set(false); },
       error: err => this.error.set(err?.error?.message ?? 'Rename failed.')
     });
@@ -133,6 +177,11 @@ export class ManageComponent implements OnInit {
       : this.defaultPairsFor(q.type);
     this.formError.set(null);
     this.editor.set({ kind: 'edit', questionId: q.id });
+    // After Angular renders the inline editor, bring it into view.
+    setTimeout(() => {
+      const el = document.querySelector('.inline-editor-slot .editor');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 0);
   }
 
   private resetForm(): void {

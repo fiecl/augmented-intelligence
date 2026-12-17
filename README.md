@@ -4,21 +4,33 @@ A local self-study application where you can:
 - Register / login (JWT auth)
 - Build question banks across multiple categories
 - Take **practice** or **actual** exams (actuals are persisted with scores + history)
-- Get immediate feedback on every answer — right/wrong + correct answer + your own explanation
+- Get immediate feedback on every answer — right / partial / wrong + correct answer + your own explanation
 - Upload question banks as JSON (any mix of types in one file)
+- **Export** any category back to a JSON file you can re-import (or share with a friend)
 - Choose how many questions per exam (5 / 10 / 20 / 50 / all)
+- Set an **optional per-category timer** that counts down during actual exams
+- Score with **custom point values** per question and three partial-credit modes
 - Manage your questions in a built-in admin UI (add / edit / delete per question or whole category)
 - Review past exams question-by-question in the history detail page
 
 ## Supported question types
 
-- **`IDENTIFICATION`** — short free-text answer; multiple accepted spellings; lenient matching (case / whitespace / punctuation / diacritic insensitive)
+- **`IDENTIFICATION`** — short free-text answer; multiple accepted spellings; lenient matching (case / whitespace / punctuation / diacritic insensitive); optional **hint** shown with the prompt
 - **`MULTIPLE_CHOICE`** — one correct option among many; choices shuffled on every exam
 - **`TRUE_FALSE`** — a statement to mark True or False
-- **`ENUMERATION`** — user lists N items; order doesn't matter; feedback shows which were right/missed/extra
-- **`MULTI_SELECT`** — check all that apply; user's set of choices must equal the set of correct ones
+- **`ENUMERATION`** — user lists N items; order doesn't matter; feedback shows which were right/missed/extra; partial-credit by default
+- **`MULTI_SELECT`** — check all that apply; grading mode configurable (binary, partial, right-minus-wrong)
+- **`MATCHING`** — drag-and-drop pairs; partial-credit by default
 
-All types support an optional **image** on the question, and MC / MULTI_SELECT also support images per choice.
+All types support an optional **image** on the question, MC / MULTI_SELECT also support per-choice images, and every question carries an optional **points** value (default 1) and **scoring mode**.
+
+## Scoring modes (per question)
+
+- **`BINARY`** (default for single-answer types) — full points iff perfectly correct, else 0
+- **`PARTIAL`** (default for ENUMERATION / MATCHING) — `(correct / total) × points`
+- **`RIGHT_MINUS_WRONG`** — `max(0, (correct − wrong) / total) × points` — SAT-style, discourages guessing
+
+See `samples/13-with-points.json` and `samples/14-with-timer.json` for examples.
 
 ## Stack
 
@@ -109,12 +121,16 @@ Once it's up:
 4. Go to **Categories** → pick a length (or leave "All") → click **Practice** or **Take exam**
 5. Answer questions, get immediate feedback
 
-### Try the new types
+### Try the newer features
 
-- `samples/07-true-false.json` — True/False prompts
-- `samples/08-enumeration.json` — list-N-items prompts
-- `samples/09-multi-select.json` — check-all-that-apply prompts
-- `samples/10-with-images.json` — questions and choices with images
+- `samples/11-matching.json` — drag-and-drop matching pairs
+- `samples/12-with-hints.json` — hints shown alongside the question
+- `samples/13-with-points.json` — weighted points + all three scoring modes
+- `samples/14-with-timer.json` — per-category countdown timer (10 min)
+
+### Export a category
+
+On the **Categories** page click the ⬇ button on any card, or on the **Manage** page click **Export**. You get a JSON file that re-imports to recreate the entire category, timer and all. Perfect for sharing a bank with a friend or backing up before experiments.
 
 ### Through the API (curl)
 
@@ -160,6 +176,7 @@ curl -s http://localhost:8080/api/categories -H "Authorization: Bearer $TOKEN"
 - [`DESIGN.md`](./DESIGN.md) — architecture, data model, extensibility
 - [`API.md`](./API.md) — full REST endpoint reference
 - [`DOCKER.md`](./DOCKER.md) — docker command cheat sheet
+- [`DOCKER-GUIDE.md`](./DOCKER-GUIDE.md) — deeper Docker concepts
 - [`UPDATING.md`](./UPDATING.md) — how to publish/pull updates (git + docker compose)
 - [`samples/README.md`](./samples/README.md) — JSON upload format reference
 
@@ -170,41 +187,62 @@ A single file can carry any mix of types under one category:
 ```json
 {
   "category": "Spring Boot Mixed Review",
+  "timeLimitMinutes": 20,
   "questions": [
     {
       "type": "TRUE_FALSE",
       "text": "Spring Boot defaults to port 8080.",
-      "answer": "true"
+      "answer": ["true"]
     },
     {
       "type": "IDENTIFICATION",
       "text": "What file does Maven use for build config?",
-      "answer": ["pom.xml"]
+      "answer": ["pom.xml", "the pom"],
+      "hint": "Starts with P"
     },
     {
       "type": "MULTIPLE_CHOICE",
       "text": "Which annotation marks a class as a REST controller?",
+      "points": 2,
       "choices": [
-        { "text": "@Controller", "correct": false },
+        { "text": "@Controller",     "correct": false },
         { "text": "@RestController", "correct": true }
       ]
     },
     {
       "type": "ENUMERATION",
       "text": "List three common HTTP methods used in REST.",
-      "items": ["GET", "POST", "PUT"]
+      "items": ["GET", "POST", "PUT"],
+      "points": 3,
+      "scoringMode": "PARTIAL"
     },
     {
       "type": "MULTI_SELECT",
       "text": "Which of these are Spring annotations?",
+      "scoringMode": "RIGHT_MINUS_WRONG",
       "choices": [
         { "text": "@Component", "correct": true },
-        { "text": "@Service", "correct": true },
-        { "text": "@Function", "correct": false }
+        { "text": "@Service",   "correct": true },
+        { "text": "@Function",  "correct": false }
+      ]
+    },
+    {
+      "type": "MATCHING",
+      "text": "Match each annotation to its primary role.",
+      "pairs": [
+        { "left": "@Entity",      "right": "JPA table mapping" },
+        { "left": "@RestController","right": "REST endpoint class" },
+        { "left": "@Autowired",   "right": "Dependency injection" }
       ]
     }
   ]
 }
 ```
+
+- `timeLimitMinutes` on the category is optional — leave it out for no timer.
+- `points` is optional — default is 1.
+- `scoringMode` is optional — defaults to `PARTIAL` for ENUMERATION / MATCHING, `BINARY` for everything else.
+- `hint` on a question is optional.
+- `imageUrl` can be set on a question and on each MC / MULTI_SELECT choice.
 
 Repeated imports append questions — they don't replace. Categories are created on-the-fly if they don't exist. See `samples/README.md` for the full schema per type.

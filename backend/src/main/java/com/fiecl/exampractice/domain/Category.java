@@ -24,6 +24,10 @@ public class Category {
     @Column(columnDefinition = "text")
     private String description;
 
+    /** Optional time limit for an actual exam, in minutes. Null = no timer. */
+    @Column(name = "time_limit_minutes")
+    private Integer timeLimitMinutes;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

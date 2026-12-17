@@ -18,6 +18,8 @@ Ready-to-import JSON files. Each file is one category you can upload independent
 | `10-with-images.json` | **Image-attached** (ID / MC / T/F) | 4 |
 | `11-matching.json` | **MATCHING** (drag-and-drop pairs) | 3 |
 | `12-with-hints.json` | **Hints** on ID / ENUM questions | 5 |
+| `13-with-points.json` | **Points + scoring modes** (BINARY, PARTIAL, RIGHT_MINUS_WRONG) | 6 |
+| `14-with-timer.json` | **Per-category timer** (10-min actual exam) | 5 |
 
 ## How to import
 
@@ -179,3 +181,40 @@ Both sides are normalized before comparison:
 - `TRUE_FALSE`: `answer` is the string `"true"` or `"false"`.
 - `ENUMERATION`: ≥ 2 `items`.
 - Repeated uploads **append** to the same category — never replace.
+
+
+## Optional fields
+
+### Per-category
+
+- `timeLimitMinutes` *(optional, integer, >= 1)* — turns on the actual-exam
+  countdown for this category. The countdown appears on the Exam screen, and
+  the exam auto-submits when it reaches 0. Omit the field (or set it to 0) to
+  disable the timer. Practice mode is never timed. Example: see
+  `14-with-timer.json`.
+
+### Per-question
+
+- `points` *(optional, number, default 1)* — how many points this question is
+  worth. Decimals are allowed (`0.5`, `1.5`, `2.5`, …). Useful for weighting
+  harder problems. Example: see `13-with-points.json`.
+- `scoringMode` *(optional)* — how partial credit is computed for questions
+  that have more than one piece to answer (ENUMERATION, MULTI_SELECT, MATCHING).
+  Options:
+  - `BINARY` — full points iff everything is correct, else 0. Default for
+    single-answer types.
+  - `PARTIAL` — `(correct / total) × points`. Default for ENUMERATION and
+    MATCHING.
+  - `RIGHT_MINUS_WRONG` — `max(0, (correct − wrong) / total) × points`.
+    SAT-style, discourages guessing.
+- `hint` *(optional)* — shown on the Exam screen with the question. Useful for
+  IDENTIFICATION (e.g. `"_ _ _ _"` or `"Starts with S"`).
+- `imageUrl` *(optional)* — URL of a picture shown with the question. Choices
+  can carry their own `imageUrl` too.
+
+## Round-tripping
+
+Any category can be exported as a JSON file from the **Categories** page
+(the ⬇ button) or the **Manage** page (the **Export** button). The export
+uses the same shape as these samples, so you can re-import to recreate the
+category elsewhere.
