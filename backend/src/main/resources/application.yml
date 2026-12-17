@@ -3,6 +3,9 @@ spring:
     name: exam-practice
   config:
     import: optional:file:../.env[.properties]
+  jackson:
+    deserialization:
+      ACCEPT_SINGLE_VALUE_AS_ARRAY: true
 
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:exam_practice}

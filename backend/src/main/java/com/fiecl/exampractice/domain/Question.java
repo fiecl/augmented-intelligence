@@ -3,6 +3,7 @@ package com.fiecl.exampractice.domain;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,13 +35,37 @@ public class Question {
     @Column(columnDefinition = "text")
     private String explanation;
 
-    /** Used for IDENTIFICATION questions; null for MULTIPLE_CHOICE. */
     @Column(name = "correct_answer_text", columnDefinition = "text")
     private String correctAnswerText;
+
+    @Column(name = "image_url", columnDefinition = "text")
+    private String imageUrl;
+
+    @Column(columnDefinition = "text")
+    private String hint;
+
+    /** Max points earnable for this question. Default 1.0. */
+    @Column(nullable = false, precision = 10, scale = 2)
+    @Builder.Default
+    private BigDecimal points = BigDecimal.ONE;
+
+    /** How partial credit is awarded. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "scoring_mode", nullable = false, length = 30)
+    @Builder.Default
+    private ScoringMode scoringMode = ScoringMode.BINARY;
 
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     private List<QuestionChoice> choices = new ArrayList<>();
+
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<AcceptedAnswer> acceptedAnswers = new ArrayList<>();
+
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<MatchPair> matchPairs = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -53,5 +78,15 @@ public class Question {
     public void addChoice(QuestionChoice choice) {
         choices.add(choice);
         choice.setQuestion(this);
+    }
+
+    public void addAcceptedAnswer(AcceptedAnswer a) {
+        acceptedAnswers.add(a);
+        a.setQuestion(this);
+    }
+
+    public void addMatchPair(MatchPair p) {
+        matchPairs.add(p);
+        p.setQuestion(this);
     }
 }

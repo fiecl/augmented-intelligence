@@ -1,0 +1,128 @@
+@let err = error();
+@let s = session();
+
+<div class="back">
+  <a routerLink="/history">← Back to history</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (err) {
+  <p class="error">{{ err }}</p>
+} @else if (s) {
+
+  <div class="card session-header">
+    <div class="title-row">
+      <div>
+        <h1>{{ s.categoryName }}</h1>
+        <p class="muted">{{ s.startedAt | date:'medium' }} · {{ s.mode }}</p>
+      </div>
+      <div class="score">
+        <span class="score-number">{{ s.pointsEarned }} / {{ s.pointsPossible }} pts</span>
+        <span class="muted">({{ percent() }}%)</span>
+        <div class="muted small">{{ s.correctCount }} of {{ s.totalQuestions }} fully correct</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-danger btn-sm" (click)="deleteSession()">Delete session</button>
+    </div>
+  </div>
+
+  @if (s.answers.length === 0) {
+    <div class="card empty">
+      <p class="muted">No answers recorded for this session.</p>
+    </div>
+  } @else {
+    <div class="answers">
+      @for (a of s.answers; track a.questionId; let i = $index) {
+        <div class="card answer-card" [class.correct]="a.correct" [class.wrong]="!a.correct && a.pointsEarned === 0" [class.partial]="!a.correct && a.pointsEarned > 0">
+          <div class="answer-head">
+            <span class="q-number">#{{ i + 1 }}</span>
+            <span class="verdict" [class.correct]="a.correct" [class.wrong]="!a.correct && a.pointsEarned === 0" [class.partial]="!a.correct && a.pointsEarned > 0">
+              @if (a.correct) { ✓ Correct }
+              @else if (a.pointsEarned > 0) { ⚠ Partial }
+              @else { ✗ Incorrect }
+              — {{ a.pointsEarned }} / {{ a.pointsPossible }} pts
+            </span>
+            <span class="type-tag">{{ a.type }}</span>
+          </div>
+
+          <p class="q-text">{{ a.questionText }}</p>
+
+          @if (a.imageUrl) {
+            <div class="q-image"><img [src]="a.imageUrl" alt="" /></div>
+          }
+
+          @if (a.hint) {
+            <p class="muted small">💡 Hint: <code>{{ a.hint }}</code></p>
+          }
+
+          @if (a.type === 'MULTIPLE_CHOICE' || a.type === 'MULTI_SELECT') {
+            <ul class="choices">
+              @for (c of a.choices; track c.id) {
+                <li
+                  [class.selected]="(a.userAnswer || '').split(', ').includes(c.text)"
+                  [class.right-answer]="c.correct">
+                  {{ c.text }}
+                  @if (c.correct) { <span class="tag right">correct</span> }
+                </li>
+              }
+            </ul>
+          } @else if (a.type === 'IDENTIFICATION' || a.type === 'TRUE_FALSE') {
+            <div class="id-row">
+              <div>
+                <div class="label">Your answer</div>
+                <div class="value" [class.correct]="a.correct" [class.wrong]="!a.correct">
+                  {{ a.userAnswer || '(blank)' }}
+                </div>
+              </div>
+              <div>
+                <div class="label">Correct answer</div>
+                <div class="value">
+                  {{ a.correctAnswer }}
+                  @if (a.type === 'IDENTIFICATION' && a.acceptedAnswers && a.acceptedAnswers.length > 1) {
+                    <div class="muted small">
+                      Also accepted: {{ a.acceptedAnswers.slice(1).join(', ') }}
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          } @else if (a.type === 'ENUMERATION') {
+            <div class="enum-row">
+              <div>
+                <div class="label">Your items</div>
+                <div class="value">{{ a.userAnswer || '(none)' }}</div>
+              </div>
+              <div>
+                <div class="label">Expected</div>
+                <div class="value">{{ a.acceptedAnswers.join(', ') }}</div>
+              </div>
+            </div>
+          } @else if (a.type === 'MATCHING') {
+            <div class="enum-row">
+              <div>
+                <div class="label">Your pairing</div>
+                <div class="value small-text">{{ a.userAnswer || '(none)' }}</div>
+              </div>
+              <div>
+                <div class="label">Correct pairs</div>
+                <div class="value">
+                  <ul class="match-list">
+                    @for (p of a.matchPairs; track p.id) {
+                      <li>{{ p.leftText }} → {{ p.rightText }}</li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (a.explanation) {
+            <p class="explanation">💬 {{ a.explanation }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+}

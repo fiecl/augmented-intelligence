@@ -1,13 +1,24 @@
 # Exam Practice App
 
 A local self-study application where you can:
-- Register / login
-- Take **practice** or **actual** exams (actual exams get stored with scores)
-- See immediate feedback on wrong answers
-- Upload question banks as JSON
-- Organize questions by category
-- Manage your questions in a built-in admin UI
-- Support identification and multiple-choice formats (more types extensible later)
+- Register / login (JWT auth)
+- Build question banks across multiple categories
+- Take **practice** or **actual** exams (actuals are persisted with scores + history)
+- Get immediate feedback on every answer — right/wrong + correct answer + your own explanation
+- Upload question banks as JSON (any mix of types in one file)
+- Choose how many questions per exam (5 / 10 / 20 / 50 / all)
+- Manage your questions in a built-in admin UI (add / edit / delete per question or whole category)
+- Review past exams question-by-question in the history detail page
+
+## Supported question types
+
+- **`IDENTIFICATION`** — short free-text answer; multiple accepted spellings; lenient matching (case / whitespace / punctuation / diacritic insensitive)
+- **`MULTIPLE_CHOICE`** — one correct option among many; choices shuffled on every exam
+- **`TRUE_FALSE`** — a statement to mark True or False
+- **`ENUMERATION`** — user lists N items; order doesn't matter; feedback shows which were right/missed/extra
+- **`MULTI_SELECT`** — check all that apply; user's set of choices must equal the set of correct ones
+
+All types support an optional **image** on the question, and MC / MULTI_SELECT also support images per choice.
 
 ## Stack
 
@@ -15,8 +26,6 @@ A local self-study application where you can:
 - **Frontend:** Angular 19 (standalone components + signals)
 - **Database:** PostgreSQL 17
 - **Packaging:** Docker + Docker Compose
-
-See [`DESIGN.md`](./DESIGN.md) for the full architecture and data model, and [`API.md`](./API.md) for the REST endpoint reference.
 
 ---
 
@@ -50,6 +59,8 @@ Then open: **http://localhost:4200**
 
 To stop: `Ctrl+C`, or `docker compose down` if running detached.
 To reset the database entirely: `docker compose down -v` (deletes the postgres volume).
+
+Full docker command reference: see [`DOCKER.md`](./DOCKER.md).
 
 ---
 
@@ -95,8 +106,15 @@ Once it's up:
 1. Open http://localhost:4200
 2. Register an account
 3. Go to **Import** and upload any file from `samples/` (e.g., `samples/01-aws-solutions-architect.json`)
-4. Go to **Categories** → click **Practice** on one
+4. Go to **Categories** → pick a length (or leave "All") → click **Practice** or **Take exam**
 5. Answer questions, get immediate feedback
+
+### Try the new types
+
+- `samples/07-true-false.json` — True/False prompts
+- `samples/08-enumeration.json` — list-N-items prompts
+- `samples/09-multi-select.json` — check-all-that-apply prompts
+- `samples/10-with-images.json` — questions and choices with images
 
 ### Through the API (curl)
 
@@ -140,34 +158,53 @@ curl -s http://localhost:8080/api/categories -H "Authorization: Bearer $TOKEN"
 
 - [`README.md`](./README.md) — you are here (setup + run)
 - [`DESIGN.md`](./DESIGN.md) — architecture, data model, extensibility
-- [`API.md`](./API.md) — REST endpoint reference
+- [`API.md`](./API.md) — full REST endpoint reference
+- [`DOCKER.md`](./DOCKER.md) — docker command cheat sheet
+- [`UPDATING.md`](./UPDATING.md) — how to publish/pull updates (git + docker compose)
 - [`samples/README.md`](./samples/README.md) — JSON upload format reference
 
-## Upload format
+## Upload format — mix types freely
 
-See `samples/README.md` for the full reference. Minimal shape:
+A single file can carry any mix of types under one category:
 
 ```json
 {
-  "category": "Spring Boot Basics",
+  "category": "Spring Boot Mixed Review",
   "questions": [
+    {
+      "type": "TRUE_FALSE",
+      "text": "Spring Boot defaults to port 8080.",
+      "answer": "true"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What file does Maven use for build config?",
+      "answer": ["pom.xml"]
+    },
     {
       "type": "MULTIPLE_CHOICE",
       "text": "Which annotation marks a class as a REST controller?",
-      "explanation": "@RestController combines @Controller + @ResponseBody.",
       "choices": [
         { "text": "@Controller", "correct": false },
         { "text": "@RestController", "correct": true }
       ]
     },
     {
-      "type": "IDENTIFICATION",
-      "text": "What is the default port for a Spring Boot web application?",
-      "explanation": "Spring Boot binds to 8080 by default.",
-      "answer": "8080"
+      "type": "ENUMERATION",
+      "text": "List three common HTTP methods used in REST.",
+      "items": ["GET", "POST", "PUT"]
+    },
+    {
+      "type": "MULTI_SELECT",
+      "text": "Which of these are Spring annotations?",
+      "choices": [
+        { "text": "@Component", "correct": true },
+        { "text": "@Service", "correct": true },
+        { "text": "@Function", "correct": false }
+      ]
     }
   ]
 }
 ```
 
-Repeated imports append questions — they don't replace. Categories are created on-the-fly if they don't exist.
+Repeated imports append questions — they don't replace. Categories are created on-the-fly if they don't exist. See `samples/README.md` for the full schema per type.

@@ -1,10 +1,12 @@
 package com.fiecl.exampractice.dto;
 
 import com.fiecl.exampractice.domain.QuestionType;
+import com.fiecl.exampractice.domain.ScoringMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record CreateQuestionRequest(
@@ -12,11 +14,23 @@ public record CreateQuestionRequest(
         @NotNull QuestionType type,
         @NotBlank String text,
         String explanation,
-        String answer,
-        @Valid List<ChoiceInput> choices
+        String imageUrl,
+        String hint,
+        BigDecimal points,
+        ScoringMode scoringMode,
+        List<String> answer,
+        List<String> items,
+        @Valid List<ChoiceInput> choices,
+        @Valid List<PairInput> pairs
 ) {
     public record ChoiceInput(
             @NotBlank String text,
-            boolean correct
+            boolean correct,
+            String imageUrl
+    ) {}
+
+    public record PairInput(
+            @NotBlank String left,
+            @NotBlank String right
     ) {}
 }

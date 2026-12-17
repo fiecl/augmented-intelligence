@@ -1,0 +1,135 @@
+{
+  "category": "BIOLOGY - A",
+  "questions": [
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "WBlood group antibodies (A, B, AB, O) that may destroy red blood cells bearing the antigen to which they are directed; also called “agglutinins.”",
+      "choices": [
+        { "text": "ABO blood groups", "correct": true },
+        { "text": "abortion", "correct": false },
+        { "text": "abscisic acid (ABA)", "correct": false },
+        { "text": "absorption spectrum", "correct": false }
+      ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "The termination of gestation before the fetus can survive on its own.",
+        "choices": [
+          { "text": "abscisic acid (ABA) ", "correct": false },
+          { "text": "absorption spectrum", "correct": false },
+          { "text": "abyssal zone", "correct": false },
+          { "text": "abortion", "correct": true }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "A plant hormone (C15H20O4) and weak acid that generally acts to inhibit growth, induces dormancy, and helps the plant tolerate stressful conditions by closing stomata",
+        "choices": [
+          { "text": "abscisic acid (ABA)", "correct": true },
+          { "text": "absorption spectrum", "correct": false },
+          { "text": "abyssal zone", "correct": false },
+          { "text": "acclimatization", "correct": false }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "Different pigments absorb light of different wavelengths. For example, chlorophyll effectively absorbs blue and red.",
+        "choices": [
+          { "text": "abyssal zone", "correct": false },
+          { "text": "acclimatization", "correct": false },
+          { "text": "accommodation", "correct": false },
+          { "text": "absorption spectrum", "correct": true }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "The portion of the ocean floor below 1,000–2,000 m (3,281–6,561 ft.), where light does not penetrate and where temperatures are cold and pressures are intense. ",
+        "choices": [
+          { "text": "acclimatization", "correct": false },
+          { "text": "accommodation", "correct": false },
+          { "text": "abyssal zone", "correct": true },
+          { "text": "achiral", "correct": false }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "is the progressive physiological adjustment or adaptation by an organism to a change in an environmental factor, such as temperature, or in conditions that would reduce the amount of oxygen to its cells.",
+        "choices": [
+          { "text": "accommodation", "correct": false },
+          { "text": "acetylcholine (ACh)", "correct": false },
+          { "text": "achiral", "correct": false },
+          { "text": "acclimatization", "correct": true }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "The automatic reflex adjustment that allows the focal length of the lens of an eye to change to focus on an object.",
+        "choices": [
+          { "text": "accommodation", "correct": true },
+          { "text": "abyssal zone", "correct": false },
+          { "text": "acclimatization", "correct": false },
+          { "text": "acidity constant", "correct": false }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "One of the most common neurotransmitters of the vertebrate nervous system, this is a chemical (CH3COOCH2CH2N+(CH3)3) that transmits impulses between the ends of two adjacent nerves or neuromuscular junctions.",
+        "choices": [
+          { "text": "acetyl CoA", "correct": false },
+          { "text": "acetylcholine (ACh)", "correct": true },
+          { "text": "acclimatization", "correct": false },
+          { "text": "acid", "correct": false }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "A compound formed in the mitochondria when the thiol group (–SH) of coenzyme A combines with an acetyl group (CH3CO–). It is important in the Krebs cycle in cellular respiration and plays a role in the synthesis and oxidation of fatty acids.",
+        "choices": [
+          { "text": "acetylcholine (ACh)", "correct": false },
+          { "text": "acidity constant ", "correct": false },
+          { "text": "acid-labile sulfide", "correct": false },
+          { "text": "acetyl CoA", "correct": true }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "A chemical capable of donating a HYDRON (proton, H+) or capable of forming a covalent bond with an electron pair. ",
+        "choices": [
+          { "text": "acid-labile sulfide", "correct": false },
+          { "text": "acidity constant", "correct": false },
+          { "text": "acid", "correct": true },
+          { "text": "acid precipitation", "correct": false }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "The equilibrium constant for splitting off a HYDRON from a BRØNSTED ACID.",
+        "choices": [
+          { "text": "acid-labile sulfide", "correct": false },
+          { "text": "acidity constant", "correct": true },
+          { "text": "acid", "correct": false },
+          { "text": "acid precipitation", "correct": false }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "Refers to sulfide LIGANDs, e.g., the BRIDGING LIGANDs in IRON–SULFUR PROTEINS, which are released as H2S at acid pH.",
+        "choices": [
+          { "text": "acid", "correct": false },
+          { "text": "acidity constant", "correct": false },
+          { "text": "acid precipitation", "correct": false },
+          { "text": "acid-labile sulfide", "correct": true }
+        ]
+    },
+    {
+        "type": "MULTIPLE_CHOICE",
+        "text": "refers to precipitation with a pH less than 5.6.",
+        "choices": [
+          { "text": "acid precipitation", "correct": true },
+          { "text": "acid", "correct": false },
+          { "text": "acidity constant", "correct": false },
+          { "text": "acid-labile sulfide", "correct": false }
+        ]
+    }
+  ]
+}

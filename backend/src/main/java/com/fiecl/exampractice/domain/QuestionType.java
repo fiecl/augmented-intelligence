@@ -1,11 +1,14 @@
 package com.fiecl.exampractice.domain;
 
 /**
- * Supported question formats.
- * New types (e.g., TRUE_FALSE, MULTI_SELECT, FILL_IN_BLANK) added here
- * must also be added to the V__N__xxx.sql CHECK constraint for questions.question_type.
+ * Supported question formats. New types must be added to the CHECK constraint
+ * on questions.question_type via a new Flyway migration.
  */
 public enum QuestionType {
     IDENTIFICATION,
-    MULTIPLE_CHOICE
+    MULTIPLE_CHOICE,
+    TRUE_FALSE,
+    ENUMERATION,
+    MULTI_SELECT,
+    MATCHING
 }

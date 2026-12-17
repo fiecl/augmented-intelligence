@@ -1,76 +1,181 @@
 # Sample Question Banks
 
-Ready-to-import JSON files showing different shapes and categories. Each file is a self-contained category you can upload independently.
+Ready-to-import JSON files. Each file is one category you can upload independently.
 
 ## Files
 
-| File | Category | Questions | Types used |
-|---|---|---|---|
-| `01-aws-solutions-architect.json` | AWS Solutions Architect | 10 | Mixed |
-| `02-javascript-fundamentals.json` | JavaScript Fundamentals | 10 | Mixed |
-| `03-postgresql-basics.json` | PostgreSQL Basics | 8 | Mixed |
-| `04-world-capitals.json` | World Capitals | 10 | Identification-heavy |
-| `05-identification-only.json` | Math Facts | 6 | Identification only |
-| `06-multiple-choice-only.json` | HTTP Status Codes | 6 | Multiple-choice only |
+| File | Type(s) demonstrated | Questions |
+|---|---|---|
+| `01-aws-solutions-architect.json` | ID + MC | 10 |
+| `02-javascript-fundamentals.json` | ID + MC | 10 |
+| `03-postgresql-basics.json` | ID + MC | 8 |
+| `04-world-capitals.json` | ID + MC (identification-heavy) | 10 |
+| `05-identification-only.json` | ID only | 6 |
+| `06-multiple-choice-only.json` | MC only | 6 |
+| `07-true-false.json` | **TRUE_FALSE** | 6 |
+| `08-enumeration.json` | **ENUMERATION** | 5 |
+| `09-multi-select.json` | **MULTI_SELECT** | 4 |
+| `10-with-images.json` | **Image-attached** (ID / MC / T/F) | 4 |
+| `11-matching.json` | **MATCHING** (drag-and-drop pairs) | 3 |
+| `12-with-hints.json` | **Hints** on ID / ENUM questions | 5 |
 
-## How to import them
+## How to import
 
 ### UI
-1. Start the frontend: `cd frontend && npm start`
-2. Open http://localhost:4200 → login → Import
-3. Upload a file or paste its contents
-4. Click Import
+1. `docker compose up` (or `npm start` in dev mode)
+2. http://localhost:4200 → login → Import → upload a file or paste its contents
 
 ### curl
 ```bash
-TOKEN="your-jwt-token-from-login"
-
-for file in samples/*.json; do
-  echo "Importing $file..."
+TOKEN="your-jwt"
+for f in samples/*.json; do
   curl -s -X POST http://localhost:8080/api/import/questions \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
-    -d @"$file"
-  echo
+    -d @"$f"
 done
 ```
 
-## JSON shape reference
+## Supported question types
+
+### `IDENTIFICATION` — short free-text answer
 
 ```jsonc
 {
-  "category": "<string, required>",
-  "questions": [
-    {
-      // MULTIPLE_CHOICE form:
-      "type": "MULTIPLE_CHOICE",
-      "text": "The question prompt",
-      "explanation": "Shown as feedback after answering (optional)",
-      "choices": [
-        { "text": "Option A", "correct": false },
-        { "text": "Option B", "correct": true },
-        { "text": "Option C", "correct": false }
-      ]
-    },
-    {
-      // IDENTIFICATION form:
-      "type": "IDENTIFICATION",
-      "text": "The question prompt",
-      "explanation": "Shown as feedback after answering (optional)",
-      "answer": "the correct answer (compared case-insensitively, trimmed)"
-    }
+  "type": "IDENTIFICATION",
+  "text": "What is the default Spring Boot web port?",
+  "explanation": "Can be changed with server.port.",
+  "answer": "8080"
+}
+```
+
+`answer` can also be an array of accepted spellings — any one matches:
+
+```json
+"answer": ["RDS", "Amazon RDS", "Relational Database Service"]
+```
+
+### `MULTIPLE_CHOICE` — one correct option among N
+
+```jsonc
+{
+  "type": "MULTIPLE_CHOICE",
+  "text": "Which annotation marks a class as a REST controller?",
+  "choices": [
+    { "text": "@Controller", "correct": false },
+    { "text": "@RestController", "correct": true },
+    { "text": "@Service", "correct": false }
   ]
 }
 ```
 
-### Validation rules
+Choices are **shuffled** on every exam start, so position isn't a cue.
 
-- `category` must be a non-blank string. If it already exists, new questions are **appended** to it (uploads are additive).
-- Each question needs `type` + `text`. `explanation` is optional.
-- `MULTIPLE_CHOICE` needs **≥ 2 choices** and **exactly 1** with `"correct": true`.
-- `IDENTIFICATION` needs a non-blank `answer`.
-- If any single question is malformed, the whole batch is rejected (transactional).
+### `TRUE_FALSE` — True or False
 
-## Making your own
+```jsonc
+{
+  "type": "TRUE_FALSE",
+  "text": "Spring Boot defaults to port 8080.",
+  "explanation": "Yes — Tomcat binds to 8080 unless overridden.",
+  "answer": "true"
+}
+```
 
-Copy any sample, change the `category` name, and replace the questions. Keep the shape identical. You can mix `MULTIPLE_CHOICE` and `IDENTIFICATION` in the same file freely.
+`answer` must be the string `"true"` or `"false"`.
+
+### `ENUMERATION` — list N items (order doesn't matter)
+
+```jsonc
+{
+  "type": "ENUMERATION",
+  "text": "Name the four pillars of OOP.",
+  "items": ["Encapsulation", "Inheritance", "Polymorphism", "Abstraction"]
+}
+```
+
+User must list **all** `items` (any order). Case / whitespace / punctuation / accent insensitive. Feedback shows which items the user got, which were missed, and any that weren't expected.
+
+### `MATCHING` — drag-and-drop pairs
+
+```jsonc
+{
+  "type": "MATCHING",
+  "text": "Match each technology to its purpose.",
+  "pairs": [
+    { "left": "Spring Boot",  "right": "REST API framework" },
+    { "left": "Kubernetes",   "right": "Container orchestration" },
+    { "left": "PostgreSQL",   "right": "Relational database" }
+  ]
+}
+```
+
+User sees two shuffled columns (left and right) and drags right items to match each left item. Needs ≥ 2 pairs. All pairs must be correct for the question to be marked right.
+
+### Optional `hint` field (any type)
+
+```jsonc
+{
+  "type": "IDENTIFICATION",
+  "text": "What is the capital of France?",
+  "hint": "_ _ _ _ _",
+  "answer": "Paris"
+}
+```
+
+Shown next to the question during the exam. Useful for letter patterns, word length cues, first-letter hints, etc.
+
+### `MULTI_SELECT` — check all that apply
+
+```jsonc
+{
+  "type": "MULTI_SELECT",
+  "text": "Which of these are AWS compute services?",
+  "choices": [
+    { "text": "EC2", "correct": true },
+    { "text": "Lambda", "correct": true },
+    { "text": "S3", "correct": false },
+    { "text": "Fargate", "correct": true }
+  ]
+}
+```
+
+User's set of selected choices must **exactly match** the set of correct choices. Partial credit not awarded (yet).
+
+## Image support (any type)
+
+Add `imageUrl` to the question, the choice, or both. Any public URL or `data:` URI:
+
+```jsonc
+{
+  "type": "MULTIPLE_CHOICE",
+  "text": "Which famous landmark is pictured?",
+  "imageUrl": "https://upload.wikimedia.org/.../eiffel.jpg",
+  "choices": [
+    { "text": "Statue of Liberty", "correct": false },
+    { "text": "Eiffel Tower", "correct": true,
+      "imageUrl": "https://..../thumbnail.jpg" }
+  ]
+}
+```
+
+Image URLs must be reachable from the user's browser.
+
+## Answer matching rules (shared by ID / TRUE_FALSE / ENUMERATION)
+
+Both sides are normalized before comparison:
+
+- **Case insensitive** — `JavaScript` matches `javascript`
+- **Whitespace** — leading/trailing trimmed, internal runs collapsed
+- **Punctuation** — most punctuation stripped (hyphens kept)
+- **Diacritics** — `brasília` matches `brasilia`
+
+## Validation on import
+
+- Each file is one transaction — if a single question is invalid, the whole batch rolls back.
+- `MULTIPLE_CHOICE`: ≥ 2 choices, **exactly 1** correct.
+- `MULTI_SELECT`: ≥ 2 choices, ≥ 1 correct.
+- `IDENTIFICATION`: non-blank `answer` (string or array).
+- `TRUE_FALSE`: `answer` is the string `"true"` or `"false"`.
+- `ENUMERATION`: ≥ 2 `items`.
+- Repeated uploads **append** to the same category — never replace.

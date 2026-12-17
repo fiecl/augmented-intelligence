@@ -1,0 +1,206 @@
+.back {
+  margin-bottom: 1rem;
+  a {
+    text-decoration: none;
+    font-size: 0.9rem;
+    color: #6b7280;
+    &:hover { color: #0ea5e9; }
+  }
+}
+
+.session-header {
+  margin-bottom: 1.5rem;
+
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+
+    h1 { margin: 0 0 0.25rem; }
+    .muted { margin: 0; font-size: 0.875rem; }
+  }
+
+  .score {
+    text-align: right;
+    .score-number {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #0ea5e9;
+    }
+  }
+
+  .header-actions {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .btn-sm {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+  }
+}
+
+.empty {
+  text-align: center;
+  padding: 2rem;
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.answer-card {
+  border-left: 4px solid transparent;
+
+  &.correct { border-left-color: #22c55e; }
+  &.wrong   { border-left-color: #ef4444; }
+  &.partial { border-left-color: #f59e0b; }
+
+  .answer-head {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+
+    .q-number {
+      background: #e5e7eb;
+      color: #374151;
+      padding: 0.15rem 0.55rem;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .verdict {
+      font-weight: 600;
+
+      &.correct { color: #166534; }
+      &.wrong   { color: #991b1b; }
+      &.partial { color: #78350f; }
+    }
+  }
+
+  .q-text {
+    margin: 0 0 1rem;
+    font-weight: 500;
+  }
+
+  .q-image {
+    margin: 0 0 1rem;
+    img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 6px;
+    }
+  }
+
+  .type-tag {
+    margin-left: auto;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    background: #f3f4f6;
+    color: #4b5563;
+  }
+
+  .enum-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+
+    .label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+      margin-bottom: 0.25rem;
+    }
+    .value {
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      background: #f9fafb;
+      font-size: 0.9rem;
+    }
+  }
+
+  .choices {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.75rem;
+
+    li {
+      padding: 0.5rem 0.75rem;
+      margin-bottom: 0.25rem;
+      border-radius: 4px;
+      background: #f9fafb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+
+      &.right-answer { background: #f0fdf4; color: #166534; }
+      &.selected:not(.right-answer) { background: #fef2f2; color: #991b1b; }
+
+      .tag {
+        font-size: 0.7rem;
+        padding: 0.1rem 0.4rem;
+        border-radius: 3px;
+        font-weight: 600;
+
+        &.right { background: #dcfce7; color: #166534; }
+        &.wrong { background: #fee2e2; color: #991b1b; }
+        &.ok    { background: #dbeafe; color: #1e40af; }
+      }
+    }
+  }
+
+  .id-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+
+    .label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+      margin-bottom: 0.25rem;
+    }
+
+    .value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      background: #f9fafb;
+
+      &.correct { background: #f0fdf4; color: #166534; }
+      &.wrong   { background: #fef2f2; color: #991b1b; }
+
+      .small {
+        font-family: inherit;
+        margin-top: 0.25rem;
+        font-size: 0.8rem;
+      }
+    }
+  }
+
+  .explanation {
+    margin: 0;
+    padding: 0.75rem;
+    background: #fffbeb;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: #78350f;
+  }
+}

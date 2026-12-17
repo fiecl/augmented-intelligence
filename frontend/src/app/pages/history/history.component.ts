@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
 import { ExamSessionDto } from '../../models/exam.model';
 
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, DatePipe, RouterLink],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss'
 })
@@ -31,7 +32,9 @@ export class HistoryComponent implements OnInit {
   }
 
   percent(s: ExamSessionDto): number {
-    return s.totalQuestions ? Math.round((s.correctCount / s.totalQuestions) * 100) : 0;
+    const possible = Number(s.pointsPossible ?? 0);
+    const earned = Number(s.pointsEarned ?? 0);
+    return possible > 0 ? Math.round((earned / possible) * 100) : 0;
   }
 
   deleteSession(s: ExamSessionDto): void {

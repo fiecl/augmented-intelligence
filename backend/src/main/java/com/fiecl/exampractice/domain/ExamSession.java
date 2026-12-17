@@ -3,6 +3,7 @@ package com.fiecl.exampractice.domain;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +42,17 @@ public class ExamSession {
     @Column(name = "total_questions", nullable = false)
     private int totalQuestions;
 
+    /** Questions where the user earned any credit (points_earned > 0). */
     @Column(name = "correct_count", nullable = false)
     private int correctCount;
+
+    @Column(name = "points_earned", nullable = false, precision = 10, scale = 2)
+    @Builder.Default
+    private BigDecimal pointsEarned = BigDecimal.ZERO;
+
+    @Column(name = "points_possible", nullable = false, precision = 10, scale = 2)
+    @Builder.Default
+    private BigDecimal pointsPossible = BigDecimal.ZERO;
 
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default

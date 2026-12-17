@@ -1,9 +1,6 @@
 package com.fiecl.exampractice.service;
 
-import com.fiecl.exampractice.domain.Category;
-import com.fiecl.exampractice.domain.Question;
-import com.fiecl.exampractice.domain.QuestionChoice;
-import com.fiecl.exampractice.domain.QuestionType;
+import com.fiecl.exampractice.domain.*;
 import com.fiecl.exampractice.dto.QuestionImportDto;
 import com.fiecl.exampractice.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
@@ -12,12 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Validates and persists a batch of questions uploaded as JSON.
- * Repeated uploads append, they don't replace.
- */
 @Service
 @RequiredArgsConstructor
 public class QuestionImportService {
@@ -43,33 +37,115 @@ public class QuestionImportService {
                 .questionType(dto.type())
                 .questionText(dto.text())
                 .explanation(dto.explanation())
+                .imageUrl(nullIfBlank(dto.imageUrl()))
+                .hint(nullIfBlank(dto.hint()))
+                .points(resolvePoints(dto.points()))
+                .scoringMode(resolveScoringMode(dto.scoringMode(), dto.type()))
                 .build();
 
-        if (dto.type() == QuestionType.IDENTIFICATION) {
-            if (dto.answer() == null || dto.answer().isBlank()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "IDENTIFICATION question missing 'answer': " + dto.text());
-            }
-            q.setCorrectAnswerText(dto.answer().trim());
-        } else if (dto.type() == QuestionType.MULTIPLE_CHOICE) {
-            if (dto.choices() == null || dto.choices().size() < 2) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "MULTIPLE_CHOICE question needs at least 2 choices: " + dto.text());
-            }
-            long correctCount = dto.choices().stream().filter(QuestionImportDto.ImportedChoice::correct).count();
-            if (correctCount != 1) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "MULTIPLE_CHOICE question needs exactly 1 correct choice: " + dto.text());
-            }
-            int order = 0;
-            for (var c : dto.choices()) {
-                q.addChoice(QuestionChoice.builder()
-                        .choiceText(c.text())
-                        .correct(c.correct())
-                        .displayOrder(order++)
-                        .build());
-            }
+        switch (dto.type()) {
+            case IDENTIFICATION -> applyIdentification(q, dto.answer());
+            case MULTIPLE_CHOICE -> applyMultipleChoice(q, dto.choices(), false);
+            case TRUE_FALSE -> applyTrueFalse(q, dto.answer());
+            case ENUMERATION -> applyEnumeration(q, dto.items());
+            case MULTI_SELECT -> applyMultipleChoice(q, dto.choices(), true);
+            case MATCHING -> applyMatching(q, dto.pairs());
         }
         return q;
+    }
+
+    static BigDecimal resolvePoints(BigDecimal provided) {
+        if (provided == null) return BigDecimal.ONE;
+        if (provided.signum() <= 0) return BigDecimal.ONE;
+        return provided;
+    }
+
+    static ScoringMode resolveScoringMode(ScoringMode provided, QuestionType type) {
+        if (provided != null) return provided;
+        return switch (type) {
+            case ENUMERATION, MATCHING -> ScoringMode.PARTIAL;
+            default -> ScoringMode.BINARY;
+        };
+    }
+
+    private void applyIdentification(Question q, List<String> answer) {
+        List<String> cleaned = cleanAnswers(answer);
+        if (cleaned.isEmpty()) {
+            throw badRequest("IDENTIFICATION question missing 'answer': " + q.getQuestionText());
+        }
+        q.setCorrectAnswerText(cleaned.get(0));
+        int order = 0;
+        for (String a : cleaned) {
+            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(a).displayOrder(order++).build());
+        }
+    }
+
+    private void applyTrueFalse(Question q, List<String> answer) {
+        List<String> cleaned = cleanAnswers(answer);
+        if (cleaned.isEmpty()) throw badRequest("TRUE_FALSE missing 'answer'");
+        String a = cleaned.get(0).toLowerCase();
+        if (!a.equals("true") && !a.equals("false")) {
+            throw badRequest("TRUE_FALSE 'answer' must be 'true' or 'false'");
+        }
+        q.setCorrectAnswerText(a);
+    }
+
+    private void applyEnumeration(Question q, List<String> items) {
+        List<String> cleaned = cleanAnswers(items);
+        if (cleaned.size() < 2) throw badRequest("ENUMERATION needs at least 2 items");
+        int order = 0;
+        for (String item : cleaned) {
+            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(item).displayOrder(order++).build());
+        }
+    }
+
+    private void applyMultipleChoice(Question q,
+                                     List<QuestionImportDto.ImportedChoice> choices,
+                                     boolean allowMulti) {
+        if (choices == null || choices.size() < 2) throw badRequest("Needs at least 2 choices");
+        long correctCount = choices.stream().filter(QuestionImportDto.ImportedChoice::correct).count();
+        if (!allowMulti && correctCount != 1) {
+            throw badRequest("MULTIPLE_CHOICE needs exactly 1 correct choice");
+        }
+        if (allowMulti && correctCount < 1) {
+            throw badRequest("MULTI_SELECT needs at least 1 correct choice");
+        }
+        int order = 0;
+        for (var c : choices) {
+            q.addChoice(QuestionChoice.builder()
+                    .choiceText(c.text())
+                    .correct(c.correct())
+                    .displayOrder(order++)
+                    .imageUrl(nullIfBlank(c.imageUrl()))
+                    .build());
+        }
+    }
+
+    private void applyMatching(Question q, List<QuestionImportDto.ImportedPair> pairs) {
+        if (pairs == null || pairs.size() < 2) throw badRequest("MATCHING needs at least 2 pairs");
+        int order = 0;
+        for (var p : pairs) {
+            q.addMatchPair(MatchPair.builder()
+                    .leftText(p.left().trim())
+                    .rightText(p.right().trim())
+                    .displayOrder(order++)
+                    .build());
+        }
+    }
+
+    static List<String> cleanAnswers(List<String> raw) {
+        if (raw == null) return List.of();
+        return raw.stream()
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .toList();
+    }
+
+    static String nullIfBlank(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
+    }
+
+    private static ResponseStatusException badRequest(String msg) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
     }
 }

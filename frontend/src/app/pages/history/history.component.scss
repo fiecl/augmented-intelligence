@@ -52,6 +52,22 @@
   margin-top: 1rem;
 }
 
+.row-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.btn-link {
+  color: #0ea5e9;
+  text-decoration: none;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+
+  &:hover { background: #e0f2fe; }
+}
+
 .btn-link-danger {
   background: none;
   border: none;

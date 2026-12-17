@@ -11,11 +11,11 @@
   <p class="error">{{ err }}</p>
 } @else if (cat) {
 
-  <!-- =========== Category header =========== -->
+  <!-- Category header -->
   <div class="card cat-header">
     @if (renaming()) {
       <div class="rename-row">
-        <input [(ngModel)]="renameValue" (keydown.enter)="saveRename()" />
+        <input [(ngModel)]="renameValue" [ngModelOptions]="{ standalone: true }" (keydown.enter)="saveRename()" />
         <button class="btn" (click)="saveRename()">Save</button>
         <button class="btn btn-secondary" (click)="cancelRename()">Cancel</button>
       </div>
@@ -33,14 +33,13 @@
     }
   </div>
 
-  <!-- =========== Add question button =========== -->
   @if (!editorOpen()) {
     <div class="toolbar">
       <button class="btn" (click)="openAdd()">+ Add question</button>
     </div>
   }
 
-  <!-- =========== Editor form =========== -->
+  <!-- Editor -->
   @if (editorOpen()) {
     <div class="card editor">
       <h2>{{ editor().kind === 'add' ? 'Add question' : 'Edit question' }}</h2>
@@ -48,9 +47,16 @@
       <div class="form">
         <div>
           <label>Type</label>
-          <select [(ngModel)]="formType" [disabled]="editor().kind === 'edit'">
-            <option value="MULTIPLE_CHOICE">Multiple choice</option>
-            <option value="IDENTIFICATION">Identification</option>
+          <select [(ngModel)]="formType"
+                  [ngModelOptions]="{ standalone: true }"
+                  (change)="onTypeChange()"
+                  [disabled]="editor().kind === 'edit'">
+            <option value="MULTIPLE_CHOICE">Multiple choice (one correct)</option>
+            <option value="MULTI_SELECT">Multi-select (several correct)</option>
+            <option value="IDENTIFICATION">Identification (free text)</option>
+            <option value="TRUE_FALSE">True / False</option>
+            <option value="ENUMERATION">Enumeration (list items)</option>
+            <option value="MATCHING">Matching (drag-and-drop pairs)</option>
           </select>
           @if (editor().kind === 'edit') {
             <small class="muted">Type can't be changed on edit — delete and recreate instead.</small>
@@ -59,39 +65,136 @@
 
         <div>
           <label>Question text</label>
-          <textarea rows="3" [(ngModel)]="formText"></textarea>
+          <textarea rows="3" [(ngModel)]="formText" [ngModelOptions]="{ standalone: true }"></textarea>
         </div>
 
         <div>
-          <label>Explanation <span class="muted">(shown as feedback)</span></label>
-          <textarea rows="2" [(ngModel)]="formExplanation"></textarea>
+          <label>Image URL <span class="muted">(optional)</span></label>
+          <input type="text"
+                 [(ngModel)]="formImageUrl"
+                 [ngModelOptions]="{ standalone: true }"
+                 placeholder="https://example.com/image.png" />
         </div>
 
+        <div>
+          <label>Hint <span class="muted">(optional, shown with the question)</span></label>
+          <input type="text"
+                 [(ngModel)]="formHint"
+                 [ngModelOptions]="{ standalone: true }"
+                 placeholder="e.g., '_ _ _' or 'Starts with S'" />
+          <small class="muted">
+            Useful for IDENTIFICATION — pattern of letters, first letter, length cue, etc.
+          </small>
+        </div>
+
+        <div>
+          <label>Explanation <span class="muted">(optional, shown after answering)</span></label>
+          <textarea rows="2" [(ngModel)]="formExplanation" [ngModelOptions]="{ standalone: true }"></textarea>
+        </div>
+
+        <div class="scoring-row">
+          <div class="scoring-field">
+            <label>Points</label>
+            <input type="number" min="0.25" step="0.25"
+                   [(ngModel)]="formPoints"
+                   [ngModelOptions]="{ standalone: true }" />
+            <small class="muted">Default 1. Decimals OK (e.g., 0.5, 2.5).</small>
+          </div>
+          @if (isMultiAnswerType()) {
+            <div class="scoring-field">
+              <label>Scoring mode</label>
+              <select [(ngModel)]="formScoringMode" [ngModelOptions]="{ standalone: true }">
+                <option value="BINARY">Binary (all or nothing)</option>
+                <option value="PARTIAL">Partial (count correct)</option>
+                <option value="RIGHT_MINUS_WRONG">Right − Wrong (SAT-style)</option>
+              </select>
+              <small class="muted">
+                @switch (formScoringMode) {
+                  @case ('BINARY') { Full points only if 100% right. }
+                  @case ('PARTIAL') { (correct / total) × points. }
+                  @case ('RIGHT_MINUS_WRONG') { ((correct − wrong) / total) × points, floor 0. }
+                }
+              </small>
+            </div>
+          }
+        </div>
+
+        <!-- IDENTIFICATION -->
         @if (formType === 'IDENTIFICATION') {
           <div>
-            <label>Correct answer</label>
-            <input type="text" [(ngModel)]="formAnswer" />
-            <small class="muted">Compared case-insensitively, whitespace trimmed.</small>
+            <label>Accepted answer(s)</label>
+            <textarea rows="3"
+                      [(ngModel)]="formAnswer"
+                      [ngModelOptions]="{ standalone: true }"
+                      placeholder="One per line. First is the display answer."></textarea>
+            <small class="muted">Case / whitespace / punctuation / accent insensitive.</small>
           </div>
         }
 
-        @if (formType === 'MULTIPLE_CHOICE') {
+        <!-- TRUE_FALSE -->
+        @if (formType === 'TRUE_FALSE') {
           <div>
-            <label>Choices <span class="muted">(click a radio to mark it correct)</span></label>
+            <label>Correct answer</label>
+            <select [(ngModel)]="formTrueFalse" [ngModelOptions]="{ standalone: true }">
+              <option value="true">True</option>
+              <option value="false">False</option>
+            </select>
+          </div>
+        }
+
+        <!-- ENUMERATION -->
+        @if (formType === 'ENUMERATION') {
+          <div>
+            <label>Expected items</label>
+            <textarea rows="5"
+                      [(ngModel)]="formItems"
+                      [ngModelOptions]="{ standalone: true }"
+                      placeholder="One item per line"></textarea>
+            <small class="muted">User must list ALL (order doesn't matter).</small>
+          </div>
+        }
+
+        <!-- MC / MULTI_SELECT -->
+        @if (formType === 'MULTIPLE_CHOICE' || formType === 'MULTI_SELECT') {
+          <div>
+            <label>
+              Choices
+              <span class="muted">
+                @if (formType === 'MULTIPLE_CHOICE') { (one correct — radio button) }
+                @else { (several can be correct — checkboxes) }
+              </span>
+            </label>
             @for (c of formChoices; track $index) {
               <div class="choice-row">
-                <input type="radio"
-                       name="correctChoice"
-                       [checked]="c.correct"
-                       (change)="setCorrect($index)" />
-                <input type="text"
-                       [(ngModel)]="c.text"
-                       [name]="'choice' + $index"
-                       placeholder="Choice {{ $index + 1 }}" />
+                <div class="choice-marker">
+                  @if (formType === 'MULTIPLE_CHOICE') {
+                    <input type="radio"
+                           [name]="'correctChoice-' + editor().kind"
+                           [checked]="c.correct"
+                           (change)="setCorrectSingle($index)" />
+                  } @else {
+                    <input type="checkbox"
+                           [checked]="c.correct"
+                           (change)="toggleCorrectMulti($index)" />
+                  }
+                  <span class="choice-label">{{ $index + 1 }}</span>
+                </div>
+                <div class="choice-inputs">
+                  <input type="text"
+                         [value]="c.text"
+                         (input)="c.text = $any($event.target).value"
+                         placeholder="Choice text" />
+                  <input type="text"
+                         [value]="c.imageUrl || ''"
+                         (input)="c.imageUrl = $any($event.target).value"
+                         placeholder="🖼  Image URL (optional)"
+                         class="image-url-input" />
+                </div>
                 <button type="button"
                         class="btn-icon"
                         (click)="removeChoice($index)"
-                        [disabled]="formChoices.length <= 2">✕</button>
+                        [disabled]="formChoices.length <= 2"
+                        title="Remove choice">✕</button>
               </div>
             }
             <button type="button" class="btn btn-secondary btn-sm" (click)="addChoice()">
@@ -100,9 +203,39 @@
           </div>
         }
 
-        @if (formError(); as fErr) {
-          <div class="error">{{ fErr }}</div>
+        <!-- MATCHING -->
+        @if (formType === 'MATCHING') {
+          <div>
+            <label>Pairs <span class="muted">(each row is one correct match)</span></label>
+            @for (p of formPairs; track $index) {
+              <div class="pair-row">
+                <span class="pair-num">{{ $index + 1 }}</span>
+                <input type="text"
+                       [value]="p.left"
+                       (input)="p.left = $any($event.target).value"
+                       placeholder="Left item" />
+                <span class="pair-arrow">↔</span>
+                <input type="text"
+                       [value]="p.right"
+                       (input)="p.right = $any($event.target).value"
+                       placeholder="Right item" />
+                <button type="button"
+                        class="btn-icon"
+                        (click)="removePair($index)"
+                        [disabled]="formPairs.length <= 2"
+                        title="Remove pair">✕</button>
+              </div>
+            }
+            <button type="button" class="btn btn-secondary btn-sm" (click)="addPair()">
+              + Add pair
+            </button>
+            <small class="muted">
+              At exam time, left and right columns are shuffled independently — user drags right items to match.
+            </small>
+          </div>
         }
+
+        @if (formError(); as fErr) { <div class="error">{{ fErr }}</div> }
 
         <div class="actions">
           <button class="btn btn-secondary" (click)="closeEditor()">Cancel</button>
@@ -114,32 +247,76 @@
     </div>
   }
 
-  <!-- =========== Question list =========== -->
+  <!-- Question list -->
   @if (questions().length === 0) {
     <div class="card empty">
-      <p class="muted">No questions yet. Click “Add question” to create your first one.</p>
+      <p class="muted">No questions yet. Click "Add question" to create your first one.</p>
     </div>
   } @else {
     <div class="card question-list">
       @for (q of questions(); track q.id) {
         <div class="question-row">
           <div class="q-main">
-            <span class="type-badge" [class.mc]="q.type === 'MULTIPLE_CHOICE'" [class.id]="q.type === 'IDENTIFICATION'">
-              {{ q.type === 'MULTIPLE_CHOICE' ? 'MC' : 'ID' }}
+            <span class="type-badge"
+                  [class.mc]="q.type === 'MULTIPLE_CHOICE'"
+                  [class.id]="q.type === 'IDENTIFICATION'"
+                  [class.tf]="q.type === 'TRUE_FALSE'"
+                  [class.en]="q.type === 'ENUMERATION'"
+                  [class.ms]="q.type === 'MULTI_SELECT'"
+                  [class.ma]="q.type === 'MATCHING'">
+              @switch (q.type) {
+                @case ('MULTIPLE_CHOICE') { MC }
+                @case ('IDENTIFICATION') { ID }
+                @case ('TRUE_FALSE') { T/F }
+                @case ('ENUMERATION') { ENUM }
+                @case ('MULTI_SELECT') { MS }
+                @case ('MATCHING') { MATCH }
+              }
             </span>
             <div class="q-body">
-              <p class="q-text">{{ q.text }}</p>
-              @if (q.type === 'MULTIPLE_CHOICE') {
+              <p class="q-text">
+                {{ q.text }}
+                <span class="points-tag">{{ q.points }} pt{{ q.points === 1 ? '' : 's' }}</span>
+                @if (q.scoringMode !== 'BINARY') {
+                  <span class="mode-tag">{{ q.scoringMode === 'PARTIAL' ? 'partial' : 'right − wrong' }}</span>
+                }
+              </p>
+              @if (q.imageUrl) {
+                <img class="thumb" [src]="q.imageUrl" alt="" />
+              }
+              @if (q.hint) {
+                <p class="q-hint">💡 Hint: <code>{{ q.hint }}</code></p>
+              }
+
+              @if (q.type === 'MULTIPLE_CHOICE' || q.type === 'MULTI_SELECT') {
                 <ul class="q-choices">
                   @for (c of q.choices; track c.id) {
                     <li [class.correct]="c.correct">{{ c.text }}</li>
                   }
                 </ul>
-              } @else {
+              } @else if (q.type === 'IDENTIFICATION') {
+                <p class="q-answer">
+                  Answer: <strong>{{ q.correctAnswerText }}</strong>
+                  @if (q.acceptedAnswers && q.acceptedAnswers.length > 1) {
+                    <span class="muted"> (also: {{ q.acceptedAnswers.slice(1).join(', ') }})</span>
+                  }
+                </p>
+              } @else if (q.type === 'TRUE_FALSE') {
                 <p class="q-answer">Answer: <strong>{{ q.correctAnswerText }}</strong></p>
+              } @else if (q.type === 'ENUMERATION') {
+                <p class="q-answer">
+                  Items: <strong>{{ q.acceptedAnswers.join(', ') }}</strong>
+                </p>
+              } @else if (q.type === 'MATCHING') {
+                <ul class="q-pairs">
+                  @for (p of q.matchPairs; track p.id) {
+                    <li>{{ p.leftText }} <span class="arrow">↔</span> {{ p.rightText }}</li>
+                  }
+                </ul>
               }
+
               @if (q.explanation) {
-                <p class="q-explanation muted">💡 {{ q.explanation }}</p>
+                <p class="q-explanation muted">💬 {{ q.explanation }}</p>
               }
             </div>
           </div>

@@ -1,0 +1,53 @@
+{
+  "category": "Multi-Select — Check All That Apply",
+  "questions": [
+    {
+      "type": "MULTI_SELECT",
+      "text": "Which of these are AWS compute services? (select all that apply)",
+      "explanation": "EC2, Lambda, Fargate are all compute. S3 is storage, RDS is database.",
+      "choices": [
+        { "text": "EC2", "correct": true },
+        { "text": "Lambda", "correct": true },
+        { "text": "S3", "correct": false },
+        { "text": "Fargate", "correct": true },
+        { "text": "RDS", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTI_SELECT",
+      "text": "Which of the following are valid primitive types in Java?",
+      "explanation": "int, boolean, double are primitives. String is a class (reference type). Array is also a reference type.",
+      "choices": [
+        { "text": "int", "correct": true },
+        { "text": "String", "correct": false },
+        { "text": "boolean", "correct": true },
+        { "text": "double", "correct": true },
+        { "text": "Array", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTI_SELECT",
+      "text": "Which HTTP status codes indicate client-side errors? (4xx family)",
+      "explanation": "400, 401, 403, 404 are all 4xx client errors. 500 is server error. 200 is success.",
+      "choices": [
+        { "text": "200", "correct": false },
+        { "text": "400", "correct": true },
+        { "text": "401", "correct": true },
+        { "text": "404", "correct": true },
+        { "text": "500", "correct": false }
+      ]
+    },
+    {
+      "type": "MULTI_SELECT",
+      "text": "Which Spring Boot annotations relate to REST controllers?",
+      "explanation": "@RestController, @RequestMapping, @GetMapping all relate. @Service is for business logic.",
+      "choices": [
+        { "text": "@RestController", "correct": true },
+        { "text": "@RequestMapping", "correct": true },
+        { "text": "@Service", "correct": false },
+        { "text": "@GetMapping", "correct": true },
+        { "text": "@Entity", "correct": false }
+      ]
+    }
+  ]
+}

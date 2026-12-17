@@ -1,0 +1,40 @@
+{
+  "category": "Identification — With Hints",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the capital of France?",
+      "hint": "_ _ _ _ _",
+      "explanation": "Paris — on the river Seine.",
+      "answer": "Paris"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What AWS service provides managed relational databases?",
+      "hint": "3-letter acronym (or full name)",
+      "explanation": "RDS = Relational Database Service.",
+      "answer": ["RDS", "Amazon RDS", "Relational Database Service"]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "Which programming language is Spring Boot written in?",
+      "hint": "J _ _ _",
+      "explanation": "Java.",
+      "answer": "Java"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What's the default port for HTTPS?",
+      "hint": "3 digits, ends in 3",
+      "explanation": "443 — HTTP is 80, HTTPS is 443.",
+      "answer": "443"
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "Name the four pillars of OOP.",
+      "hint": "Starts with E, I, P, A",
+      "explanation": "Encapsulation, Inheritance, Polymorphism, Abstraction.",
+      "items": ["Encapsulation", "Inheritance", "Polymorphism", "Abstraction"]
+    }
+  ]
+}

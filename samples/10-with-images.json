@@ -1,0 +1,44 @@
+{
+  "category": "Image Questions — Visual Identification",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What animal is shown in the image?",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Cat_November_2010-1a.jpg/320px-Cat_November_2010-1a.jpg",
+      "explanation": "A domestic cat (Felis catus).",
+      "answer": ["cat", "domestic cat", "kitten"]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which famous landmark is pictured below?",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg/180px-Tour_Eiffel_Wikimedia_Commons.jpg",
+      "explanation": "The Eiffel Tower in Paris, France.",
+      "choices": [
+        { "text": "Statue of Liberty", "correct": false },
+        { "text": "Eiffel Tower", "correct": true },
+        { "text": "Big Ben", "correct": false },
+        { "text": "Tokyo Tower", "correct": false }
+      ]
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "The flag shown is the flag of Japan.",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/en/thumb/9/9e/Flag_of_Japan.svg/320px-Flag_of_Japan.svg.png",
+      "explanation": "Yes — a red circle (representing the sun) on a white field.",
+      "answer": "true"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which of these icons represents React?",
+      "explanation": "The atom-like logo is React's official icon.",
+      "choices": [
+        { "text": "A", "correct": true,
+          "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/React-icon.svg/320px-React-icon.svg.png" },
+        { "text": "B", "correct": false,
+          "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Vue.js_Logo_2.svg/320px-Vue.js_Logo_2.svg.png" },
+        { "text": "C", "correct": false,
+          "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Angular_full_color_logo.svg/320px-Angular_full_color_logo.svg.png" }
+      ]
+    }
+  ]
+}

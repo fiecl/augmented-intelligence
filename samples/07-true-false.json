@@ -1,0 +1,41 @@
+{
+  "category": "True or False — Tech Trivia",
+  "questions": [
+    {
+      "type": "TRUE_FALSE",
+      "text": "Spring Boot defaults to port 8080 for its embedded web server.",
+      "explanation": "Yes — Tomcat binds to 8080 unless overridden with server.port.",
+      "answer": "true"
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "In JavaScript, typeof null returns 'null'.",
+      "explanation": "False — typeof null returns 'object' due to a historical quirk.",
+      "answer": "false"
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "HTTP status 403 means the user is not authenticated.",
+      "explanation": "False — 403 Forbidden means authenticated but not permitted. 401 Unauthorized means not authenticated.",
+      "answer": "false"
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "PostgreSQL supports JSON as a native column type.",
+      "explanation": "True — Postgres has both JSON and JSONB column types.",
+      "answer": "true"
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "Docker containers share the host OS kernel.",
+      "explanation": "True — that's what makes them lightweight compared to VMs.",
+      "answer": "true"
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "TypeScript is a compiled language that runs directly in the browser.",
+      "explanation": "False — TypeScript must be compiled to JavaScript to run in a browser.",
+      "answer": "false"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "category": "Math — With Point Weights",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is 2 + 2?",
+      "points": 1,
+      "explanation": "Basic addition.",
+      "answer": "4"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "Solve for x: 3x + 7 = 22",
+      "points": 2,
+      "hint": "Subtract 7, then divide by 3",
+      "explanation": "3x = 15, x = 5.",
+      "answer": "5"
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "Name the first 4 prime numbers.",
+      "points": 2,
+      "scoringMode": "PARTIAL",
+      "explanation": "2, 3, 5, 7. Partial credit for getting some.",
+      "items": ["2", "3", "5", "7"]
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "List ALL exterior angles of a regular hexagon in degrees.",
+      "points": 3,
+      "scoringMode": "RIGHT_MINUS_WRONG",
+      "hint": "Each is 60°; there are 6 of them",
+      "explanation": "All six equal 60° — wrong guesses subtract from your score.",
+      "items": ["60", "60", "60", "60", "60", "60"]
+    },
+    {
+      "type": "MATCHING",
+      "text": "Match each operation to its identity element.",
+      "points": 2,
+      "pairs": [
+        { "left": "Addition",       "right": "0" },
+        { "left": "Multiplication", "right": "1" },
+        { "left": "Union",          "right": "∅ (empty set)" }
+      ]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "What is the derivative of x²?",
+      "points": 5,
+      "explanation": "Power rule: d/dx(x²) = 2x. Hard one, worth 5 pts!",
+      "choices": [
+        { "text": "x",   "correct": false },
+        { "text": "2x",  "correct": true },
+        { "text": "x²",  "correct": false },
+        { "text": "2",   "correct": false }
+      ]
+    }
+  ]
+}

@@ -14,10 +14,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Admin/management operations on questions: list-by-category, get-one,
- * create single, update, delete.
- */
 @Service
 @RequiredArgsConstructor
 public class QuestionService {
@@ -52,9 +48,13 @@ public class QuestionService {
                 .questionType(req.type())
                 .questionText(req.text())
                 .explanation(req.explanation())
+                .imageUrl(QuestionImportService.nullIfBlank(req.imageUrl()))
+                .hint(QuestionImportService.nullIfBlank(req.hint()))
+                .points(QuestionImportService.resolvePoints(req.points()))
+                .scoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), req.type()))
                 .build();
 
-        applyAnswerOrChoices(q, req.type(), req.answer(), req.choices());
+        applyByType(q, req.type(), req.answer(), req.items(), req.choices(), req.pairs());
 
         return toDetail(questionRepository.save(q));
     }
@@ -66,14 +66,17 @@ public class QuestionService {
 
         q.setQuestionText(req.text());
         q.setExplanation(req.explanation());
+        q.setImageUrl(QuestionImportService.nullIfBlank(req.imageUrl()));
+        q.setHint(QuestionImportService.nullIfBlank(req.hint()));
+        q.setPoints(QuestionImportService.resolvePoints(req.points()));
+        q.setScoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), q.getQuestionType()));
 
-        if (q.getQuestionType() == QuestionType.IDENTIFICATION) {
-            applyIdentificationAnswer(q, req.answer());
-        } else {
-            // orphanRemoval=true on the @OneToMany deletes the old choices
-            q.getChoices().clear();
-            applyMultipleChoice(q, req.choices());
-        }
+        q.getAcceptedAnswers().clear();
+        q.getChoices().clear();
+        q.getMatchPairs().clear();
+        q.setCorrectAnswerText(null);
+
+        applyByType(q, q.getQuestionType(), req.answer(), req.items(), req.choices(), req.pairs());
 
         return toDetail(q);
     }
@@ -88,46 +91,77 @@ public class QuestionService {
             questionRepository.flush();
         } catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot delete: this question has been answered in a past exam. " +
-                    "Delete the related exam session(s) first.");
+                    "Cannot delete: this question has been answered in a past exam.");
         }
     }
 
-    // ===== helpers =====
-
-    private void applyAnswerOrChoices(Question q, QuestionType type, String answer,
-                                      List<CreateQuestionRequest.ChoiceInput> choices) {
-        if (type == QuestionType.IDENTIFICATION) {
-            applyIdentificationAnswer(q, answer);
-        } else {
-            applyMultipleChoice(q, choices);
+    private void applyByType(Question q, QuestionType type,
+                             List<String> answer,
+                             List<String> items,
+                             List<CreateQuestionRequest.ChoiceInput> choices,
+                             List<CreateQuestionRequest.PairInput> pairs) {
+        switch (type) {
+            case IDENTIFICATION -> applyIdentification(q, answer);
+            case MULTIPLE_CHOICE -> applyChoices(q, choices, false);
+            case TRUE_FALSE -> applyTrueFalse(q, answer);
+            case ENUMERATION -> applyEnumeration(q, items);
+            case MULTI_SELECT -> applyChoices(q, choices, true);
+            case MATCHING -> applyMatching(q, pairs);
         }
     }
 
-    private void applyIdentificationAnswer(Question q, String answer) {
-        if (answer == null || answer.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "IDENTIFICATION questions require a non-blank 'answer'");
+    private void applyIdentification(Question q, List<String> answers) {
+        List<String> cleaned = QuestionImportService.cleanAnswers(answers);
+        if (cleaned.isEmpty()) throw badRequest("IDENTIFICATION requires at least one answer");
+        q.setCorrectAnswerText(cleaned.get(0));
+        int order = 0;
+        for (String a : cleaned) {
+            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(a).displayOrder(order++).build());
         }
-        q.setCorrectAnswerText(answer.trim());
     }
 
-    private void applyMultipleChoice(Question q, List<CreateQuestionRequest.ChoiceInput> choices) {
-        if (choices == null || choices.size() < 2) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "MULTIPLE_CHOICE questions need at least 2 choices");
+    private void applyTrueFalse(Question q, List<String> answers) {
+        List<String> cleaned = QuestionImportService.cleanAnswers(answers);
+        if (cleaned.isEmpty()) throw badRequest("TRUE_FALSE requires an answer");
+        String a = cleaned.get(0).toLowerCase();
+        if (!a.equals("true") && !a.equals("false")) {
+            throw badRequest("TRUE_FALSE answer must be 'true' or 'false'");
         }
+        q.setCorrectAnswerText(a);
+    }
+
+    private void applyEnumeration(Question q, List<String> items) {
+        List<String> cleaned = QuestionImportService.cleanAnswers(items);
+        if (cleaned.size() < 2) throw badRequest("ENUMERATION needs at least 2 items");
+        int order = 0;
+        for (String item : cleaned) {
+            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(item).displayOrder(order++).build());
+        }
+    }
+
+    private void applyChoices(Question q, List<CreateQuestionRequest.ChoiceInput> choices, boolean allowMulti) {
+        if (choices == null || choices.size() < 2) throw badRequest("Needs at least 2 choices");
         long correctCount = choices.stream().filter(CreateQuestionRequest.ChoiceInput::correct).count();
-        if (correctCount != 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "MULTIPLE_CHOICE questions need exactly 1 correct choice");
-        }
-        q.setCorrectAnswerText(null);
+        if (!allowMulti && correctCount != 1) throw badRequest("MULTIPLE_CHOICE needs exactly 1 correct");
+        if (allowMulti && correctCount < 1) throw badRequest("MULTI_SELECT needs at least 1 correct");
         int order = 0;
         for (var c : choices) {
             q.addChoice(QuestionChoice.builder()
                     .choiceText(c.text())
                     .correct(c.correct())
+                    .displayOrder(order++)
+                    .imageUrl(QuestionImportService.nullIfBlank(c.imageUrl()))
+                    .build());
+        }
+    }
+
+    private void applyMatching(Question q, List<CreateQuestionRequest.PairInput> pairs) {
+        if (pairs == null || pairs.size() < 2) throw badRequest("MATCHING needs at least 2 pairs");
+        int order = 0;
+        for (var p : pairs) {
+            q.addMatchPair(MatchPair.builder()
+                    .leftText(p.left().trim())
+                    .rightText(p.right().trim())
                     .displayOrder(order++)
                     .build());
         }
@@ -141,11 +175,29 @@ public class QuestionService {
                 q.getQuestionType(),
                 q.getQuestionText(),
                 q.getExplanation(),
+                q.getImageUrl(),
+                q.getHint(),
+                q.getPoints(),
+                q.getScoringMode(),
                 q.getCorrectAnswerText(),
+                q.getAcceptedAnswers().stream()
+                        .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                        .map(AcceptedAnswer::getAnswerText)
+                        .toList(),
                 q.getChoices().stream()
                         .sorted(Comparator.comparingInt(QuestionChoice::getDisplayOrder))
-                        .map(c -> new ChoiceDetailDto(c.getId(), c.getChoiceText(), c.isCorrect(), c.getDisplayOrder()))
+                        .map(c -> new ChoiceDetailDto(c.getId(), c.getChoiceText(), c.isCorrect(),
+                                                      c.getDisplayOrder(), c.getImageUrl()))
+                        .toList(),
+                q.getMatchPairs().stream()
+                        .sorted(Comparator.comparingInt(MatchPair::getDisplayOrder))
+                        .map(p -> new MatchPairDetailDto(p.getId(), p.getLeftText(), p.getRightText(),
+                                                         p.getDisplayOrder()))
                         .toList()
         );
+    }
+
+    private static ResponseStatusException badRequest(String msg) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
     }
 }

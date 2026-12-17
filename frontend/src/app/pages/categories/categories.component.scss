@@ -51,3 +51,30 @@
     display: inline-block;
   }
 }
+
+.limit-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+
+  label {
+    color: #6b7280;
+    margin: 0;
+  }
+
+  select {
+    padding: 0.3rem 0.5rem;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+      border-color: #0ea5e9;
+    }
+  }
+}

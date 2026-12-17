@@ -28,4 +28,8 @@ public class QuestionChoice {
 
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
+
+    /** Optional image for this choice (in addition to or instead of choice_text). */
+    @Column(name = "image_url", columnDefinition = "text")
+    private String imageUrl;
 }

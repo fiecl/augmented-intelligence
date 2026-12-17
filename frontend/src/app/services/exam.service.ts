@@ -8,6 +8,7 @@ import {
   StartExamRequest,
   SubmitAnswerRequest
 } from '../models/exam.model';
+import { SessionDetail } from '../models/session-detail.model';
 
 @Injectable({ providedIn: 'root' })
 export class ExamService {
@@ -28,6 +29,10 @@ export class ExamService {
 
   history(): Observable<ExamSessionDto[]> {
     return this.http.get<ExamSessionDto[]>(`${this.baseUrl}/history`);
+  }
+
+  sessionDetail(sessionId: number): Observable<SessionDetail> {
+    return this.http.get<SessionDetail>(`${this.baseUrl}/sessions/${sessionId}`);
   }
 
   deleteSession(sessionId: number): Observable<void> {

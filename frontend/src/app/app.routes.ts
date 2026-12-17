@@ -38,6 +38,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./pages/history/history.component').then(m => m.HistoryComponent)
   },
+  {
+    path: 'history/:sessionId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/history-detail/history-detail.component').then(m => m.HistoryDetailComponent)
+  },
 
   { path: '**', redirectTo: 'categories' }
 ];

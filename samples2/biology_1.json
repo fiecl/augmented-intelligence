@@ -1,0 +1,167 @@
+{
+  "category": "Chapter 1 - The Science of Biology",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "All organisms maintain relatively constant internal conditions that are different from their environment, a process called ___",
+      "explanation": "",
+      "answer": "Homeostasis"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "What is the fundamental element of matter?",
+        "explanation": "",
+        "answer": "atom"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "When the fundamental elements of matter joined together into clusters, they are called?",
+        "explanation": "",
+        "answer": "molecules"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "Complex biological molecules are assembled into tiny structures called ___ ",
+        "explanation": "",
+        "answer": "organelles"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "What do you call the basic unit of life?",
+        "explanation": "",
+        "answer": "cell"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "B____ are an example of a single cell",
+        "explanation": "",
+        "answer": "bacteria"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "All animals and plants, as well as most fungi and algae, are ___ —composed of more than one cell",
+        "explanation": "",
+        "answer": "multicellular"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "These are groups of similar cells that act as a functional unit.",
+        "explanation": "",
+        "answer": "tissues"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "Tissues are grouped into ___, which are body structures composed of several different tissues that act as a structural and functional unit",
+        "explanation": "",
+        "answer": "organs"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "___ is an organ composed of nerve cells and a variety of associated tissues that form protective coverings and contribute blood",
+        "explanation": "",
+        "answer": "brain"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "At the third level of organization, organs are grouped into ___ ___.",
+        "explanation": "",
+        "answer": "organ systems"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "A group of organisms of the same species living in the same place",
+        "explanation": "",
+        "answer": "population"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "All populations of a particular kind of organism together form a ___",
+        "explanation": "",
+        "answer": "species"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "this consists of all the populations of different species living together in one place at a higher level of biological organization",
+        "explanation": "",
+        "answer": "biological community"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "At the highest tier of biological organization, populations of organisms interact with each other and their physical environment. Together populations and their environment constitute an ecological system, or ___",
+        "explanation": "",
+        "answer": "ecosystem"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "The entire planet can be thought of as an ecosystem that we call the ___",
+        "explanation": "",
+        "answer": "biosphere"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "This type of reasoning applies general principles to predict specific results",
+        "explanation": "",
+        "answer": "deductive"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "This type of reasoning uses specific observations to construct general scientific principles",
+        "explanation": "",
+        "answer": "inductive"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "After making careful observations, scientists construct a ___, which is a suggested explanation that accounts for those observations. A ___ is a proposition that might be true. ",
+        "explanation": "",
+        "answer": "hypothesis"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "Geneticists George Beadle and Edward Tatum studied the nature of genetic information to arrive at their “one-gene/___” hypothesis",
+        "explanation": "",
+        "answer": "one-enzyme"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "What do we call the test of a hypothesis?",
+        "explanation": "",
+        "answer": "experiment"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "Often scientists are interested in learning about processes that are influenced by many factors, or ___",
+        "explanation": "",
+        "answer": "variables"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "To evaluate alternative hypotheses, we keep the variable of interest constant in a ___ group",
+        "explanation": "",
+        "answer": "control"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "Scientists use the philosophical approach of ___ to understand a complex system by reducing it to its working parts",
+        "explanation": "",
+        "answer": "reductionism"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "Darwin's theory of ___ explains and describes how organisms on Earth have changed over time and acquired a diversity of new forms",
+        "explanation": "",
+        "answer": "evolution"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "___ was an English naturalist who, after 30 years of study and observation, wrote one of the most famous and influential books of all time.This book, On the Origin of Species by Means of Natural Selection",
+        "explanation": "",
+        "answer": "Charles Darwin"
+    },
+    {
+        "type": "IDENTIFICATION",
+        "text": "Darwin's contribution was a concept he called ___ selection, which he proposed as a coherent, logical explanation for this process, and he brought his ideas to wide public attention.",
+        "explanation": "",
+        "answer": "natural"
+    }
+  ]
+}

@@ -17,6 +17,7 @@ Authorization: Bearer <JWT>
 5. [Exams](#exams)
 6. [Error format](#error-format)
 7. [HTTP status codes used](#http-status-codes-used)
+8. [End-to-end curl example](#end-to-end-curl-example)
 
 ---
 
@@ -24,17 +25,11 @@ Authorization: Bearer <JWT>
 
 ### `POST /api/auth/register`
 
-Creates a new account and returns a token.
-
 **Auth:** none
 
 **Request:**
 ```json
-{
-  "username": "fiecl",
-  "email": "me@example.com",
-  "password": "test1234"
-}
+{ "username": "fiecl", "email": "me@example.com", "password": "test1234" }
 ```
 
 **Response `200 OK`:**
@@ -49,15 +44,7 @@ Creates a new account and returns a token.
 
 **Errors:** `409 Conflict` if username or email already in use.
 
-```bash
-curl -X POST http://localhost:8080/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"fiecl","email":"me@example.com","password":"test1234"}'
-```
-
 ### `POST /api/auth/login`
-
-Authenticates and returns a fresh token.
 
 **Auth:** none
 
@@ -76,7 +63,7 @@ Authenticates and returns a fresh token.
 
 ### `GET /api/categories`
 
-List all categories with their current question count.
+List all categories with current question counts.
 
 **Response `200 OK`:**
 ```json
@@ -84,10 +71,6 @@ List all categories with their current question count.
   { "id": 1, "name": "Spring Boot Basics", "description": null, "questionCount": 4 },
   { "id": 2, "name": "AWS Solutions Architect", "description": null, "questionCount": 10 }
 ]
-```
-
-```bash
-curl http://localhost:8080/api/categories -H "Authorization: Bearer $TOKEN"
 ```
 
 ### `GET /api/categories/{id}`
@@ -100,40 +83,13 @@ Get a single category.
 
 ### `GET /api/categories/{id}/questions`
 
-List **all** questions in a category, with correct answers and choice flags included. For the Manage page.
+List **all** questions in a category with full admin view (correct answers, is_correct flags, image URLs).
 
-**Response `200 OK`:**
-```json
-[
-  {
-    "id": 7,
-    "categoryId": 1,
-    "categoryName": "Spring Boot Basics",
-    "type": "MULTIPLE_CHOICE",
-    "text": "Which annotation marks a class as a REST controller?",
-    "explanation": "@RestController combines @Controller + @ResponseBody.",
-    "correctAnswerText": null,
-    "choices": [
-      { "id": 25, "text": "@Controller",    "correct": false, "displayOrder": 0 },
-      { "id": 26, "text": "@RestController","correct": true,  "displayOrder": 1 }
-    ]
-  },
-  {
-    "id": 9,
-    "categoryId": 1,
-    "categoryName": "Spring Boot Basics",
-    "type": "IDENTIFICATION",
-    "text": "What is the default Spring Boot web port?",
-    "explanation": "Spring Boot binds to 8080 by default.",
-    "correctAnswerText": "8080",
-    "choices": []
-  }
-]
-```
+**Response `200 OK`:** array of `QuestionDetail` objects (see Questions section below for shape).
 
 ### `PUT /api/categories/{id}`
 
-Rename a category or update its description.
+Rename / update description.
 
 **Request:**
 ```json
@@ -142,41 +98,59 @@ Rename a category or update its description.
 
 **Response `200 OK`:** updated `Category`.
 
-**Errors:**
-- `404 Not Found` — no such category.
-- `409 Conflict` — another category already has that name.
+**Errors:** `404 Not Found`, `409 Conflict` (name collision).
 
 ### `DELETE /api/categories/{id}`
 
-Delete a category. Cascades to its questions and any exam sessions scoped to it.
+Delete category. Cascades to its questions and sessions scoped to it.
 
 **Response:** `204 No Content`.
 
-**Errors:**
-- `404 Not Found`.
-- `409 Conflict` — one of its questions has been answered in a past exam. (Fix: delete that exam's history row first, then retry.)
+**Errors:** `404`, `409` (a question has been answered in a past exam — delete the session first).
 
 ---
 
 ## Questions
 
+### Shared shapes
+
+**`QuestionDetail`** — admin/management view:
+```jsonc
+{
+  "id": 7,
+  "categoryId": 1,
+  "categoryName": "Spring Boot Basics",
+  "type": "MULTIPLE_CHOICE",        // or IDENTIFICATION / TRUE_FALSE / ENUMERATION / MULTI_SELECT
+  "text": "Which annotation ...",
+  "explanation": "@RestController combines ...",
+  "imageUrl": "https://.../image.png",   // optional, nullable
+  "correctAnswerText": null,             // canonical display answer; null for MC/MULTI_SELECT/ENUMERATION
+  "acceptedAnswers": [],                 // populated for ID (spellings), ENUMERATION (items), TRUE_FALSE (one row)
+  "choices": [                            // populated for MC/MULTI_SELECT
+    { "id": 25, "text": "@Controller",    "correct": false, "displayOrder": 0, "imageUrl": null },
+    { "id": 26, "text": "@RestController","correct": true,  "displayOrder": 1, "imageUrl": null }
+  ]
+}
+```
+
 ### `GET /api/questions/{id}`
 
-Get a single question with its correct answer and choices (admin view).
-
-**Response `200 OK`:** `QuestionDetail` (same shape as entries from `/api/categories/{id}/questions`).
+**Response `200 OK`:** `QuestionDetail`.
 
 ### `POST /api/questions`
 
 Create a single question.
 
-**Request (multiple-choice):**
+**Requests by type:**
+
 ```json
+// MULTIPLE_CHOICE (exactly 1 correct)
 {
   "categoryId": 1,
   "type": "MULTIPLE_CHOICE",
   "text": "Which port does Spring Boot default to?",
   "explanation": "Can be changed with server.port.",
+  "imageUrl": null,
   "choices": [
     { "text": "80",   "correct": false },
     { "text": "8080", "correct": true },
@@ -185,64 +159,74 @@ Create a single question.
 }
 ```
 
-**Request (identification):**
 ```json
+// IDENTIFICATION — answer can be a string or array of accepted spellings
 {
   "categoryId": 1,
   "type": "IDENTIFICATION",
-  "text": "What build tool uses pom.xml?",
-  "explanation": "POM = Project Object Model.",
-  "answer": "Maven"
+  "text": "Which AWS service is a managed relational database?",
+  "answer": ["RDS", "Amazon RDS", "Relational Database Service"]
 }
 ```
 
-**Response `201 Created`:** created `QuestionDetail`.
-
-**Errors `400 Bad Request`:**
-- Multiple-choice with < 2 choices
-- Multiple-choice without exactly 1 correct
-- Identification without an `answer`
-
-### `PUT /api/questions/{id}`
-
-Update an existing question's text / explanation / answer / choices.
-
-**Note:** The question `type` **cannot** be changed. Delete and recreate if you need a different type.
-
-**Request (multiple-choice):**
 ```json
+// TRUE_FALSE — answer is a one-element array containing "true" or "false"
 {
-  "text": "Updated question text",
-  "explanation": "Updated explanation",
+  "categoryId": 1,
+  "type": "TRUE_FALSE",
+  "text": "Spring Boot defaults to port 8080.",
+  "answer": ["true"]
+}
+```
+
+```json
+// ENUMERATION — expected items (user must list them all)
+{
+  "categoryId": 1,
+  "type": "ENUMERATION",
+  "text": "Name the four pillars of OOP.",
+  "items": ["Encapsulation", "Inheritance", "Polymorphism", "Abstraction"]
+}
+```
+
+```json
+// MULTI_SELECT — one or more "correct": true choices
+{
+  "categoryId": 1,
+  "type": "MULTI_SELECT",
+  "text": "Which of these are AWS compute services?",
   "choices": [
-    { "text": "A", "correct": false },
-    { "text": "B", "correct": true  }
+    { "text": "EC2",    "correct": true },
+    { "text": "Lambda", "correct": true },
+    { "text": "S3",     "correct": false },
+    { "text": "Fargate","correct": true }
   ]
 }
 ```
 
-**Request (identification):**
-```json
-{
-  "text": "Updated question text",
-  "explanation": "Updated explanation",
-  "answer": "new answer"
-}
-```
+**Response `201 Created`:** `QuestionDetail`.
+
+**Errors `400 Bad Request`:**
+- MULTIPLE_CHOICE: < 2 choices, or not exactly 1 correct
+- MULTI_SELECT: < 2 choices, or 0 correct
+- IDENTIFICATION: missing/blank `answer`
+- TRUE_FALSE: missing/blank `answer`, or not `"true"`/`"false"`
+- ENUMERATION: < 2 items
+
+### `PUT /api/questions/{id}`
+
+Update an existing question's text / explanation / image / answer-or-choices.
+
+**Note:** `type` is **immutable**. Delete and recreate for a type change.
+
+Shape matches `POST` but without `categoryId` and `type`. All existing accepted_answers and choices are replaced.
 
 **Response `200 OK`:** updated `QuestionDetail`.
 
-**Behavior:** for multiple-choice, all existing choices are **replaced** by the new list. For identification, the new `answer` overwrites the old one.
-
 ### `DELETE /api/questions/{id}`
 
-Delete a question and its choices.
-
 **Response:** `204 No Content`.
-
-**Errors:**
-- `404 Not Found`.
-- `409 Conflict` — the question has been answered in past exams. (Fix: delete those sessions first.)
+**Errors:** `404`, `409` (answered in past exam).
 
 ---
 
@@ -250,39 +234,32 @@ Delete a question and its choices.
 
 ### `POST /api/import/questions`
 
-Batch upload a category's worth of questions. Creates the category if missing. Repeated uploads **append**.
+Batch upload a category's worth of questions (mixed types allowed). Creates the category if missing. Repeated uploads **append**.
 
-**Request:** see [`samples/`](samples/) folder for examples.
-
+**Request shape:**
 ```json
 {
-  "category": "Spring Boot Basics",
+  "category": "Your Category Name",
   "questions": [
-    {
-      "type": "MULTIPLE_CHOICE",
-      "text": "...",
-      "explanation": "...",
-      "choices": [
-        {"text":"A","correct":false},
-        {"text":"B","correct":true}
-      ]
-    },
-    {
-      "type": "IDENTIFICATION",
-      "text": "...",
-      "explanation": "...",
-      "answer": "..."
-    }
+    { "type": "MULTIPLE_CHOICE", "text": "...", "choices": [...] },
+    { "type": "IDENTIFICATION",  "text": "...", "answer": ["..."] },
+    { "type": "TRUE_FALSE",      "text": "...", "answer": ["true"] },
+    { "type": "ENUMERATION",     "text": "...", "items": ["..."] },
+    { "type": "MULTI_SELECT",    "text": "...", "choices": [...] }
   ]
 }
 ```
 
+Each question supports optional `explanation` and optional `imageUrl`. Choices support optional `imageUrl`.
+
+See `samples/README.md` and the `samples/*.json` files for complete examples.
+
 **Response `200 OK`:**
 ```json
-{ "imported": 4, "category": "Spring Boot Basics" }
+{ "imported": 10, "category": "Your Category Name" }
 ```
 
-**Errors `400 Bad Request`:** validation failure (same rules as `POST /api/questions`). The whole batch rolls back atomically.
+**Errors `400 Bad Request`:** same per-type validation as `POST /api/questions`. Whole batch rolls back atomically.
 
 ---
 
@@ -290,7 +267,7 @@ Batch upload a category's worth of questions. Creates the category if missing. R
 
 ### `POST /api/exams/start`
 
-Start a new exam. Pulls `questionLimit` random questions from the category.
+Start a new exam. Returns the full set of questions in random order.
 
 **Request:**
 ```json
@@ -299,47 +276,79 @@ Start a new exam. Pulls `questionLimit` random questions from the category.
 
 Modes: `PRACTICE` (no persistence) or `ACTUAL` (creates a session row).
 
+**`questionLimit` is optional.** Omit it to get **all** questions in the category. Choices on MC/MULTI_SELECT are shuffled per question.
+
 **Response `200 OK`:**
 ```json
 {
-  "sessionId": null,
+  "sessionId": null,                 // null in PRACTICE; number in ACTUAL
   "mode": "PRACTICE",
   "categoryId": 1,
   "categoryName": "Spring Boot Basics",
-  "startedAt": "2026-12-06T07:40:00Z",
+  "startedAt": "2026-12-17T03:00:00Z",
   "completedAt": null,
-  "totalQuestions": 4,
+  "totalQuestions": 10,
   "correctCount": 0,
   "questions": [
     {
       "id": 7,
       "type": "MULTIPLE_CHOICE",
       "text": "...",
-      "choices": [{ "id": 25, "text": "..." }, { "id": 26, "text": "..." }]
+      "imageUrl": null,
+      "choices": [
+        { "id": 25, "text": "@Controller",    "imageUrl": null },
+        { "id": 26, "text": "@RestController","imageUrl": null }
+      ],
+      "expectedCount": null
+    },
+    {
+      "id": 9,
+      "type": "IDENTIFICATION",
+      "text": "...",
+      "imageUrl": null,
+      "choices": [],
+      "expectedCount": null
+    },
+    {
+      "id": 12,
+      "type": "ENUMERATION",
+      "text": "Name the four pillars of OOP",
+      "imageUrl": null,
+      "choices": [],
+      "expectedCount": 4
     }
   ]
 }
 ```
 
-Note: `choices` here do NOT include `correct` — this is the student-facing shape. `sessionId` is `null` for `PRACTICE`, a number for `ACTUAL`.
+Note: `choices` never include `is_correct` or `correct` — the client can't peek at the answer. `expectedCount` is populated for ENUMERATION only.
 
-**Errors `400 Bad Request`:** category has no questions.
+**Errors:** `400 Bad Request` if the category has no questions.
 
 ### `POST /api/exams/answer`
 
-Submit an answer for a question. Returns immediate feedback.
+Submit an answer; get feedback. Which fields you send depends on the question's type.
 
-**Request (multiple-choice):**
+**Requests by type:**
+
 ```json
+// MULTIPLE_CHOICE
 { "sessionId": 42, "questionId": 7, "choiceId": 26 }
-```
 
-**Request (identification):**
-```json
+// IDENTIFICATION
 { "sessionId": 42, "questionId": 9, "textAnswer": "8080" }
+
+// TRUE_FALSE
+{ "sessionId": 42, "questionId": 10, "textAnswer": "true" }
+
+// ENUMERATION
+{ "sessionId": 42, "questionId": 12, "textAnswers": ["Encapsulation", "Inheritance", "Polymorphism", "Abstraction"] }
+
+// MULTI_SELECT
+{ "sessionId": 42, "questionId": 14, "choiceIds": [25, 27, 28] }
 ```
 
-For `PRACTICE` mode, pass `"sessionId": null`.
+Use `"sessionId": null` for `PRACTICE` mode.
 
 **Response `200 OK`:**
 ```json
@@ -347,50 +356,88 @@ For `PRACTICE` mode, pass `"sessionId": null`.
   "questionId": 7,
   "correct": true,
   "correctAnswer": "@RestController",
-  "explanation": "@RestController combines @Controller + @ResponseBody."
+  "explanation": "...",
+  "correctChoiceIds": [26],            // MC / MULTI_SELECT only
+  "expectedItems": null,                // ENUMERATION only
+  "correctItems":  null,                // ENUMERATION only
+  "missedItems":   null,                // ENUMERATION only
+  "extraItems":    null                 // ENUMERATION only
 }
 ```
 
-The `correctAnswer` and `explanation` are included **whether or not** you were right — this is intentional, so practice teaches you.
+For ENUMERATION the four `*Items` fields are populated — `correctItems` are the ones you listed that matched, `missedItems` are expected items you didn't list, `extraItems` are items you listed that weren't expected.
 
 ### `POST /api/exams/{sessionId}/complete`
 
 Mark an actual-mode session complete (sets `completed_at`, returns final score).
 
-**Response `200 OK`:** the finished `ExamSession` (with `questions: []`).
+**Response `200 OK`:** the finished `ExamSession` summary.
 
-**Errors:**
-- `404 Not Found`.
-- `403 Forbidden` if the session belongs to someone else.
+**Errors:** `404`, `403` (not your session).
 
 ### `GET /api/exams/history`
 
-List your past **actual-mode** exam sessions, newest first.
+List your past **actual-mode** sessions, newest first.
 
-**Response `200 OK`:** array of `ExamSession` objects (with `questions: []`).
+**Response `200 OK`:** array of `ExamSession` summary objects (no `questions`).
+
+### `GET /api/exams/sessions/{sessionId}`
+
+Full detail of a past session: metadata + every answered question with your answer vs the correct one.
+
+**Response `200 OK`:**
+```json
+{
+  "sessionId": 42,
+  "mode": "ACTUAL",
+  "categoryId": 1,
+  "categoryName": "Spring Boot Basics",
+  "startedAt": "...",
+  "completedAt": "...",
+  "totalQuestions": 10,
+  "correctCount": 7,
+  "answers": [
+    {
+      "questionId": 7,
+      "type": "MULTIPLE_CHOICE",
+      "questionText": "...",
+      "imageUrl": null,
+      "userAnswer": "@RestController",
+      "correctAnswer": "@RestController",
+      "acceptedAnswers": [],
+      "choices": [
+        { "id": 25, "text": "@Controller",    "correct": false, "displayOrder": 0, "imageUrl": null },
+        { "id": 26, "text": "@RestController","correct": true,  "displayOrder": 1, "imageUrl": null }
+      ],
+      "correct": true,
+      "explanation": "...",
+      "answeredAt": "..."
+    }
+  ]
+}
+```
+
+**Errors:** `404`, `403` (not your session).
 
 ### `DELETE /api/exams/{sessionId}`
 
-Delete an exam session from your history. Also cascades to its answers.
+Delete a past session from your history (cascades to its answers).
 
 **Response:** `204 No Content`.
-
-**Errors:**
-- `404 Not Found`.
-- `403 Forbidden` if the session isn't yours.
+**Errors:** `404`, `403`.
 
 ---
 
 ## Error format
 
-Spring Boot's default error shape:
+Spring Boot's default:
 
 ```json
 {
-  "timestamp": "2026-12-06T07:40:00.000+00:00",
+  "timestamp": "2026-12-17T03:00:00.000+00:00",
   "status": 400,
   "error": "Bad Request",
-  "message": "IDENTIFICATION questions require a non-blank 'answer'",
+  "message": "IDENTIFICATION requires at least one answer",
   "path": "/api/questions"
 }
 ```
@@ -399,16 +446,16 @@ Spring Boot's default error shape:
 
 ## HTTP status codes used
 
-| Code | Where you'll see it |
+| Code | Where |
 |---|---|
-| `200 OK` | Standard success. |
-| `201 Created` | `POST /api/questions`. |
-| `204 No Content` | All DELETE endpoints. |
-| `400 Bad Request` | Validation failure. |
-| `401 Unauthorized` | Missing / invalid / expired JWT, or bad login credentials. |
-| `403 Forbidden` | Trying to touch another user's session. |
-| `404 Not Found` | Lookup by ID missed. |
-| `409 Conflict` | Duplicate category name, duplicate username/email, or delete-blocked-by-FK. |
+| `200 OK` | Standard success |
+| `201 Created` | `POST /api/questions` |
+| `204 No Content` | All DELETE endpoints |
+| `400 Bad Request` | Validation failure |
+| `401 Unauthorized` | Missing / invalid / expired JWT, or bad login credentials |
+| `403 Forbidden` | Touching another user's session, or token rejected by the filter |
+| `404 Not Found` | Lookup by ID missed |
+| `409 Conflict` | Duplicate category / username / email, or delete-blocked-by-FK |
 
 ---
 
@@ -430,33 +477,19 @@ curl -s -X POST http://localhost:8080/api/import/questions \
 # 3. List categories
 curl -s http://localhost:8080/api/categories -H "Authorization: Bearer $TOKEN"
 
-# 4. Add one more question to category id=1
+# 4. Add one True/False question to category id=1
 curl -s -X POST http://localhost:8080/api/questions \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "categoryId": 1,
-    "type": "IDENTIFICATION",
-    "text": "What AWS service provides serverless functions?",
-    "explanation": "Lambda runs code in response to events.",
-    "answer": "Lambda"
+    "type": "TRUE_FALSE",
+    "text": "AWS Lambda runs serverless code.",
+    "explanation": "Yes — event-driven, no servers to manage.",
+    "answer": ["true"]
   }'
 
-# 5. Update a question (replace with your actual id)
-curl -s -X PUT http://localhost:8080/api/questions/11 \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "text": "Which AWS service runs serverless functions?",
-    "explanation": "Lambda — event-driven, no servers to manage.",
-    "answer": "AWS Lambda"
-  }'
-
-# 6. Delete a question
-curl -X DELETE http://localhost:8080/api/questions/11 \
-  -H "Authorization: Bearer $TOKEN"
-
-# 7. Start an actual exam
+# 5. Start an actual exam with 5 questions
 curl -s -X POST http://localhost:8080/api/exams/start \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \

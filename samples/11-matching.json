@@ -1,0 +1,36 @@
+{
+  "category": "Matching — Tech & Concepts",
+  "questions": [
+    {
+      "type": "MATCHING",
+      "text": "Match each technology to its primary purpose.",
+      "explanation": "These are each category leaders in their respective spaces.",
+      "pairs": [
+        { "left": "Spring Boot",  "right": "REST API framework for Java" },
+        { "left": "Kubernetes",   "right": "Container orchestration" },
+        { "left": "PostgreSQL",   "right": "Relational database" },
+        { "left": "Redis",        "right": "In-memory key-value store" }
+      ]
+    },
+    {
+      "type": "MATCHING",
+      "text": "Match each HTTP status code to its meaning.",
+      "pairs": [
+        { "left": "200", "right": "OK" },
+        { "left": "201", "right": "Created" },
+        { "left": "404", "right": "Not Found" },
+        { "left": "500", "right": "Internal Server Error" }
+      ]
+    },
+    {
+      "type": "MATCHING",
+      "text": "Match each AWS service to its category.",
+      "pairs": [
+        { "left": "S3",      "right": "Object storage" },
+        { "left": "Lambda",  "right": "Serverless compute" },
+        { "left": "RDS",     "right": "Managed relational database" },
+        { "left": "CloudFront", "right": "Content delivery network" }
+      ]
+    }
+  ]
+}

@@ -1,18 +1,21 @@
 package com.fiecl.exampractice.dto;
 
+import com.fiecl.exampractice.domain.ScoringMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Update a question's text/explanation and either its answer (IDENTIFICATION)
- * or its choices (MULTIPLE_CHOICE). Type cannot be changed via update — delete
- * and recreate instead if you need a different type.
- */
 public record UpdateQuestionRequest(
         @NotBlank String text,
         String explanation,
-        String answer,
-        @Valid List<CreateQuestionRequest.ChoiceInput> choices
+        String imageUrl,
+        String hint,
+        BigDecimal points,
+        ScoringMode scoringMode,
+        List<String> answer,
+        List<String> items,
+        @Valid List<CreateQuestionRequest.ChoiceInput> choices,
+        @Valid List<CreateQuestionRequest.PairInput> pairs
 ) {}

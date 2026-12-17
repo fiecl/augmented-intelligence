@@ -1,0 +1,35 @@
+{
+  "category": "Enumeration — Lists You Should Know",
+  "questions": [
+    {
+      "type": "ENUMERATION",
+      "text": "Name the three primary colors (in additive / RGB model).",
+      "explanation": "Red, Green, Blue — the primaries for additive color mixing (screens, light).",
+      "items": ["Red", "Green", "Blue"]
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "List the four pillars of object-oriented programming.",
+      "explanation": "Encapsulation, Inheritance, Polymorphism, Abstraction. Order doesn't matter.",
+      "items": ["Encapsulation", "Inheritance", "Polymorphism", "Abstraction"]
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "What are the five HTTP methods most commonly used in REST APIs?",
+      "explanation": "GET, POST, PUT, PATCH, DELETE are the big five. Others (HEAD, OPTIONS) are less common.",
+      "items": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "Name three common database normalization forms (1NF, 2NF, 3NF, etc.).",
+      "explanation": "1NF (atomic values), 2NF (no partial deps), 3NF (no transitive deps).",
+      "items": ["1NF", "2NF", "3NF"]
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "List all 4 base components of a URL (scheme, host, path, query).",
+      "explanation": "scheme (http/https), host (domain), path (/resource), query (?a=b).",
+      "items": ["scheme", "host", "path", "query"]
+    }
+  ]
+}

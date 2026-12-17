@@ -1,12 +1,12 @@
 # Exam Practice App — Design Document
 
-A detailed reference for the architecture, data model, API, and extensibility of this application. See [README.md](./README.md) for setup and run instructions.
+Architecture, data model, and extensibility reference. See [README.md](./README.md) for setup and [API.md](./API.md) for endpoint details.
 
 ---
 
 ## 1. Purpose
 
-A local self-study tool to let you practice knowledge-testing exams you've designed yourself. You upload a bank of questions (as JSON) organized by category, then take exams against them — in two modes, with immediate feedback.
+A local self-study tool to practice knowledge tests you design yourself. You upload a question bank organized by category, then take exams against it — in two modes, with immediate feedback and history tracking.
 
 ---
 
@@ -14,39 +14,65 @@ A local self-study tool to let you practice knowledge-testing exams you've desig
 
 ### 2.1 Accounts
 - Register with username + email + password
-- Login returns a JWT (valid for 24h by default, configurable in `.env` via `JWT_EXPIRATION_MS`)
-- All subsequent calls require `Authorization: Bearer <token>`
-- Passwords are stored as bcrypt hashes (never plain text)
+- Login returns a JWT (valid for 24h; `JWT_EXPIRATION_MS` in `.env` overrides)
+- All non-auth calls require `Authorization: Bearer <token>`
+- Passwords are stored as bcrypt hashes
 
 ### 2.2 Question categories
-- Every question belongs to one category (e.g., "AWS Solutions Architect", "Spring Boot Basics")
-- Categories are created on-demand during JSON import — no need to create them beforehand
-- Listing categories returns each with its current question count
+- Every question belongs to one category
+- Categories are created on-demand during JSON import — no need to pre-create
+- `GET /api/categories` lists all with current question counts
+- Full CRUD via the Manage page: rename / delete
 
 ### 2.3 Question types
-Currently supported:
-- **`IDENTIFICATION`** — free-text answer; compared case-insensitively, whitespace trimmed
-- **`MULTIPLE_CHOICE`** — configurable number of choices (minimum 2), exactly one correct
 
-Adding more types (e.g., `TRUE_FALSE`, `MULTI_SELECT`, `FILL_IN_BLANK`) is a 3-step change: see §8 Extensibility.
+| Type | Shape | Submit field | Grading |
+|---|---|---|---|
+| `IDENTIFICATION` | short text answer | `textAnswer` | normalized match vs any accepted spelling |
+| `MULTIPLE_CHOICE` | choose one of N | `choiceId` | the `is_correct` flag of chosen choice |
+| `TRUE_FALSE` | true / false | `textAnswer` ("true"/"false") | normalized match vs stored bool string |
+| `ENUMERATION` | list N items | `textAnswers` (array) | normalized SET equality vs expected items |
+| `MULTI_SELECT` | check all that apply | `choiceIds` (array) | SET equality vs correct choice IDs |
 
-### 2.4 Exam modes
-- **`PRACTICE`** — questions are served, graded, feedback shown, but **nothing is persisted**. Ephemeral.
-- **`ACTUAL`** — an `exam_sessions` row is created on start, each answer is logged in `exam_answers`, and your score is tracked and retrievable via history.
+Adding a new type is a 3-step change — see §9 Extensibility.
 
-### 2.5 Immediate feedback
-On every answer submission (practice AND actual), the API returns:
-- Whether you got it right
-- What the correct answer was
-- The explanation you provided during import
+### 2.4 Lenient answer matching (ID / TRUE_FALSE / ENUMERATION)
+Both user input and stored answers are normalized before comparison:
+- Lowercased
+- Unicode diacritics stripped (`brasília` → `brasilia`)
+- Punctuation stripped (except hyphens)
+- Internal whitespace collapsed; leading/trailing trimmed
 
-This is by design — practice should teach, not just test.
+So `"Amazon RDS"`, `"amazon rds"`, `"  AMAZON   RDS!  "` all match the same stored answer. Implementation: `service/AnswerNormalizer.java`.
 
-### 2.6 Question bank upload
-Upload a JSON file at `POST /api/import/questions`. Repeated uploads **append** (don't replace). See §6 for the schema.
+### 2.5 Image support (any type)
+Questions can carry an `imageUrl`. MC/MULTI_SELECT choices can each carry their own `imageUrl`. Any public URL or `data:` URI; served inline by the frontend.
 
-### 2.7 Exam history (actual mode only)
-`GET /api/exams/history` returns your past actual-mode sessions, newest first, with scores.
+### 2.6 Exam modes
+- **`PRACTICE`** — questions served and graded; feedback shown; **nothing persisted**
+- **`ACTUAL`** — session row created; each answer logged; score tracked; appears in history
+
+### 2.7 Configurable exam length
+`POST /api/exams/start` accepts an optional `questionLimit`. If omitted, **all questions in the category** are served (randomized, no repeats within an attempt). The Categories page offers 5 / 10 / 20 / 50 / All.
+
+### 2.8 Choice shuffling
+`MULTIPLE_CHOICE` and `MULTI_SELECT` choices are shuffled per request so position isn't a cue.
+
+### 2.9 Immediate feedback
+Every answer submission returns:
+- Whether it was correct
+- The canonical correct answer (text)
+- Your own uploaded explanation
+- For `ENUMERATION`: which items you got right, missed, or added extra
+- For `MULTI_SELECT` / `MULTIPLE_CHOICE`: all correct choice IDs
+
+### 2.10 Exam history
+- `GET /api/exams/history` — all your past actual-mode sessions (summary)
+- `GET /api/exams/sessions/{id}` — full per-question breakdown with your answers, verdicts, and the correct answers
+- `DELETE /api/exams/{id}` — remove one session from your history
+
+### 2.11 Question bank upload
+`POST /api/import/questions` takes a single JSON with a `category` and an array of `questions` of any type mix. Repeated uploads append to the same category.
 
 ---
 
@@ -56,16 +82,18 @@ Upload a JSON file at `POST /api/import/questions`. Repeated uploads **append** 
 ┌──────────────┐        HTTPS/JSON        ┌────────────────────┐        JDBC         ┌───────────────┐
 │   Angular    │ ────────────────────────▶│   Spring Boot      │ ──────────────────▶ │ PostgreSQL 17 │
 │   frontend   │        JWT in headers    │   REST backend     │                     │  (Docker)     │
-│ (port 4200)  │                          │   (port 8080)      │                     │  (port 5433)  │
+│ (port 4200)  │                          │   (port 8080)      │                     │  (port 5432)  │
 └──────────────┘                          └────────────────────┘                     └───────────────┘
 ```
+
+All three services run as Docker containers orchestrated by `docker-compose.yml`. The frontend's nginx serves the built Angular bundle; the backend talks to Postgres over the docker network via service name resolution.
 
 ### 3.1 Backend layers
 
 ```
 controller/    REST endpoints — HTTP ↔ DTO translation
    │
-service/       Business logic — transactional boundaries
+service/       Business logic — transactional boundaries, grading
    │
 repository/    Spring Data JPA — database queries
    │
@@ -75,16 +103,19 @@ domain/        JPA entities — mapped to tables
 ### 3.2 Cross-cutting
 
 - `config/SecurityConfig` — Spring Security filter chain, CORS, JWT filter registration
-- `config/JwtAuthenticationFilter` — reads `Authorization: Bearer ...`, validates, sets SecurityContext
+- `config/JwtAuthenticationFilter` — reads `Authorization: Bearer …`, validates, sets SecurityContext
 - `security/JwtService` — generates/validates HS256 JWTs signed with `JWT_SECRET`
+- `service/AnswerNormalizer` — case/whitespace/punctuation/diacritic normalization for lenient matching
 - `dto/` — request/response records (Java records, immutable)
 
 ### 3.3 Database migrations
 
 All schema changes go through Flyway:
-- `src/main/resources/db/migration/V1__init.sql` — initial schema
-- Future changes: `V2__add_tags.sql`, `V3__add_difficulty.sql`, etc.
-- Spring Boot runs pending migrations on startup — never do `ddl-auto: create` or `update` in this project (we're on `validate`)
+- `V1__init.sql` — initial schema (users, categories, questions, choices, sessions, answers)
+- `V2__add_accepted_answers.sql` — multi-spelling support for IDENTIFICATION (new `question_accepted_answers` table; backfills existing answers)
+- `V3__new_question_types_and_images.sql` — widens question_type CHECK constraint for the 3 new types, adds `image_url` columns, adds `display_order` to accepted answers
+
+Spring Boot runs pending migrations on startup. `spring.jpa.hibernate.ddl-auto: validate` enforces that entities match the schema.
 
 ---
 
@@ -104,25 +135,26 @@ users ──┐
    exam_answers ────── 1 ──── questions
                                   │ 1
                                   │
-                                  ▼ many
-                          question_choices
+                                  ├─── many ─── question_choices
+                                  │              (MC / MULTI_SELECT)
+                                  │
+                                  └─── many ─── question_accepted_answers
+                                                 (IDENTIFICATION / ENUMERATION / TRUE_FALSE)
 ```
 
 ### 4.2 Tables
 
 #### `users`
-Stores accounts.
 
 | Column | Type | Notes |
 |---|---|---|
-| `id` | BIGSERIAL PK | Auto-increment |
+| `id` | BIGSERIAL PK | |
 | `username` | VARCHAR(50) | UNIQUE, NOT NULL |
 | `email` | VARCHAR(255) | UNIQUE, NOT NULL |
-| `password_hash` | VARCHAR(255) | bcrypt hash, NOT NULL |
+| `password_hash` | VARCHAR(255) | bcrypt hash |
 | `created_at` | TIMESTAMPTZ | DEFAULT NOW() |
 
 #### `categories`
-Groups questions by topic/exam.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -132,58 +164,70 @@ Groups questions by topic/exam.
 | `created_at` | TIMESTAMPTZ | DEFAULT NOW() |
 
 #### `questions`
-A single testable item.
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGSERIAL PK | |
 | `category_id` | BIGINT | FK → `categories.id`, CASCADE delete |
-| `question_type` | VARCHAR(30) | `IDENTIFICATION` or `MULTIPLE_CHOICE` (CHECK constraint) |
+| `question_type` | VARCHAR(30) | CHECK IN (`IDENTIFICATION`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `ENUMERATION`, `MULTI_SELECT`) |
 | `question_text` | TEXT | The prompt |
-| `explanation` | TEXT | Shown as feedback after answering; nullable |
-| `correct_answer_text` | TEXT | Used only for `IDENTIFICATION`; NULL for `MULTIPLE_CHOICE` |
+| `explanation` | TEXT | Shown after answering; nullable |
+| `correct_answer_text` | TEXT | Canonical answer (first accepted spelling for ID, `"true"`/`"false"` for TRUE_FALSE); NULL for MC/MULTI_SELECT/ENUMERATION |
+| `image_url` | TEXT | Optional image to display with the question |
 | `created_at` | TIMESTAMPTZ | DEFAULT NOW() |
 
 Index: `idx_questions_category` on `category_id`.
 
 #### `question_choices`
-Only relevant for `MULTIPLE_CHOICE` questions.
+Used by `MULTIPLE_CHOICE` and `MULTI_SELECT`.
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGSERIAL PK | |
 | `question_id` | BIGINT | FK → `questions.id`, CASCADE delete |
-| `choice_text` | TEXT | The option shown to the user |
-| `is_correct` | BOOLEAN | Exactly one per question should be true (enforced at import time) |
-| `display_order` | INTEGER | For stable ordering of choices |
+| `choice_text` | TEXT | The option text |
+| `is_correct` | BOOLEAN | Exactly 1 true for MC; ≥1 true for MULTI_SELECT |
+| `display_order` | INTEGER | Order as entered; the exam endpoint shuffles at serve time |
+| `image_url` | TEXT | Optional image for this choice |
 
 Index: `idx_choices_question` on `question_id`.
 
+#### `question_accepted_answers`
+Used by `IDENTIFICATION` (alternative spellings — OR semantics), `ENUMERATION` (expected items — AND-all semantics), and `TRUE_FALSE` (a single row with `"true"` or `"false"`).
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGSERIAL PK | |
+| `question_id` | BIGINT | FK → `questions.id`, CASCADE delete |
+| `answer_text` | TEXT | One accepted spelling / expected item |
+| `display_order` | INTEGER | Stable ordering for display; doesn't affect grading |
+
+Index: `idx_accepted_question` on `question_id`.
+
 #### `exam_sessions`
-Only created for `ACTUAL` mode exams.
+Only created for `ACTUAL` mode.
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGSERIAL PK | |
 | `user_id` | BIGINT | FK → `users.id` |
 | `category_id` | BIGINT | FK → `categories.id` |
-| `mode` | VARCHAR(20) | `PRACTICE` or `ACTUAL` (CHECK) — but practice sessions aren't stored, so in practice this is always `ACTUAL` |
+| `mode` | VARCHAR(20) | CHECK IN (`PRACTICE`, `ACTUAL`) — in practice always `ACTUAL` here |
 | `started_at` | TIMESTAMPTZ | DEFAULT NOW() |
-| `completed_at` | TIMESTAMPTZ | Nullable; set by `/complete` endpoint |
-| `total_questions` | INTEGER | Set at start |
+| `completed_at` | TIMESTAMPTZ | Nullable; set by `/complete` |
+| `total_questions` | INTEGER | Snapshot at start |
 | `correct_count` | INTEGER | Incremented per correct answer |
 
 Index: `idx_sessions_user` on `user_id`.
 
 #### `exam_answers`
-One row per answered question in an actual exam.
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGSERIAL PK | |
 | `session_id` | BIGINT | FK → `exam_sessions.id`, CASCADE delete |
-| `question_id` | BIGINT | FK → `questions.id`, RESTRICT delete (keep answer history) |
-| `user_answer` | TEXT | Either the chosen choice text or the typed identification answer |
+| `question_id` | BIGINT | FK → `questions.id`, RESTRICT delete |
+| `user_answer` | TEXT | Logged as text (choice text for MC/MULTI_SELECT joined by ", "; typed string for ID/TF; CSV for ENUMERATION) |
 | `is_correct` | BOOLEAN | Computed at submit time |
 | `answered_at` | TIMESTAMPTZ | DEFAULT NOW() |
 
@@ -191,255 +235,152 @@ Index: `idx_answers_session` on `session_id`.
 
 ### 4.3 Design notes
 
-- **No junction table between exam_sessions and questions.** The questions attempted in a session are inferred from the `exam_answers` rows. If you abandon a session mid-exam, only the answered questions are recorded.
-- **Why `TIMESTAMPTZ` everywhere.** Timezone-aware timestamps avoid the "what time zone was this saved in?" problem. The backend writes in UTC (Hibernate configured for it).
-- **Why `CASCADE` vs `RESTRICT` on answers.** Deleting a session should delete its answers (CASCADE). But deleting a question that's been answered in past exams shouldn't quietly erase history (RESTRICT) — you'd have to delete the exams first, or soft-delete the question.
+- **No junction table between sessions and questions.** Questions attempted are inferred from `exam_answers`. Abandoned sessions only record answers that were actually submitted.
+- **TIMESTAMPTZ everywhere.** Backend writes in UTC (Hibernate configured for it). No "which timezone was this saved in?" problem.
+- **CASCADE vs RESTRICT on exam_answers.question_id.** Deleting a session → cascade-deletes its answers. Deleting a question still-referenced by any answer → RESTRICT, returns 409. You'd delete the referencing sessions first.
+- **Dual-purpose `question_accepted_answers` table.** Used both for identification spellings (OR match) and enumeration expected items (AND-all match). The question's `question_type` tells the service how to interpret the rows.
+- **`correct_answer_text` is for display.** The authoritative accepted answers live in `question_accepted_answers`. For legacy rows this column may still carry the actual answer; the service has a fallback.
 
 ---
 
-## 5. REST API Reference
+## 5. REST API — summary
 
-Base URL: `http://localhost:8080`
+For request/response shapes see [API.md](./API.md). Below is just the endpoint inventory.
 
-All endpoints require `Authorization: Bearer <JWT>` **except** the two auth endpoints.
+### Auth
+- `POST /api/auth/register`
+- `POST /api/auth/login`
 
-### 5.1 Authentication
+### Categories
+- `GET  /api/categories` — list all with question counts
+- `GET  /api/categories/{id}` — single
+- `GET  /api/categories/{id}/questions` — all questions with answer data (admin view)
+- `PUT  /api/categories/{id}` — rename / update description
+- `DELETE /api/categories/{id}` — cascade-delete category + questions + sessions
 
-#### `POST /api/auth/register`
-```json
-Request:  { "username": "fiecl", "email": "me@example.com", "password": "test1234" }
-Response: { "token": "eyJhbG...", "tokenType": "Bearer", "expiresInMs": 86400000, "username": "fiecl" }
-```
-Errors: `409 Conflict` if username or email already exists.
+### Questions
+- `GET  /api/questions/{id}` — admin view with correct answer
+- `POST /api/questions` — create one
+- `PUT  /api/questions/{id}` — update (type immutable)
+- `DELETE /api/questions/{id}`
 
-#### `POST /api/auth/login`
-```json
-Request:  { "username": "fiecl", "password": "test1234" }
-Response: same shape as register
-```
-Errors: `401 Unauthorized` on bad credentials.
+### Imports
+- `POST /api/import/questions` — batch, atomic
 
-### 5.2 Categories
-
-#### `GET /api/categories`
-Returns all categories with current question counts.
-```json
-Response: [
-  { "id": 1, "name": "Spring Boot Basics", "description": null, "questionCount": 4 }
-]
-```
-
-### 5.3 Import
-
-#### `POST /api/import/questions`
-Uploads a question bank (see §6 for shape).
-```json
-Response: { "imported": 4, "category": "Spring Boot Basics" }
-```
-Errors: `400 Bad Request` if validation fails (missing answer for identification, wrong number of correct choices, etc.)
-
-### 5.4 Exams
-
-#### `POST /api/exams/start`
-```json
-Request:  { "categoryId": 1, "mode": "PRACTICE", "questionLimit": 10 }
-Response: {
-  "sessionId": null,              // null in PRACTICE; a number in ACTUAL
-  "mode": "PRACTICE",
-  "categoryId": 1,
-  "categoryName": "Spring Boot Basics",
-  "startedAt": "2026-12-06T07:40:00Z",
-  "completedAt": null,
-  "totalQuestions": 4,
-  "correctCount": 0,
-  "questions": [
-    {
-      "id": 7,
-      "type": "MULTIPLE_CHOICE",
-      "text": "Which annotation marks a class as a REST controller?",
-      "choices": [
-        { "id": 25, "text": "@Controller" },
-        { "id": 26, "text": "@RestController" }
-      ]
-    },
-    {
-      "id": 9,
-      "type": "IDENTIFICATION",
-      "text": "What is the default Spring Boot web port?",
-      "choices": []
-    }
-  ]
-}
-```
-Notes:
-- `choices` never include `is_correct` — the client can't peek at the answer.
-- `questionLimit` is optional; defaults to 10.
-- Questions are randomized per session.
-
-#### `POST /api/exams/answer`
-```json
-Request:
-{
-  "sessionId": 42,          // omit (null) for PRACTICE
-  "questionId": 7,
-  "choiceId": 26,           // for MULTIPLE_CHOICE
-  "textAnswer": "8080"      // for IDENTIFICATION
-}
-
-Response:
-{
-  "questionId": 7,
-  "correct": true,
-  "correctAnswer": "@RestController",
-  "explanation": "@RestController combines @Controller + @ResponseBody..."
-}
-```
-
-#### `POST /api/exams/{sessionId}/complete`
-Marks an actual-mode session as complete, sets `completed_at`, returns the final score.
-
-#### `GET /api/exams/history`
-Returns your past `ACTUAL` exam sessions, newest first. `questions` field is empty here (summary only).
+### Exams
+- `POST /api/exams/start` — new exam (`questionLimit` optional; default = all)
+- `POST /api/exams/answer` — submit one answer, get feedback
+- `POST /api/exams/{sessionId}/complete` — mark complete, finalize score
+- `GET  /api/exams/history` — list past actual-mode sessions (summary)
+- `GET  /api/exams/sessions/{sessionId}` — full question-by-question breakdown
+- `DELETE /api/exams/{sessionId}` — remove from history
 
 ---
 
-## 6. JSON Import Format
-
-```json
-{
-  "category": "Spring Boot Basics",
-  "questions": [
-    {
-      "type": "MULTIPLE_CHOICE",
-      "text": "Which annotation marks a class as a REST controller?",
-      "explanation": "@RestController combines @Controller + @ResponseBody.",
-      "choices": [
-        { "text": "@Controller", "correct": false },
-        { "text": "@RestController", "correct": true },
-        { "text": "@Service", "correct": false },
-        { "text": "@Component", "correct": false }
-      ]
-    },
-    {
-      "type": "IDENTIFICATION",
-      "text": "What is the default port for a Spring Boot web application?",
-      "explanation": "Spring Boot binds to 8080 by default.",
-      "answer": "8080"
-    }
-  ]
-}
-```
-
-### Validation rules enforced at import:
-- `MULTIPLE_CHOICE`: must have **≥ 2** choices, **exactly 1** must have `"correct": true`
-- `IDENTIFICATION`: must have a non-blank `"answer"` field
-- Fails the whole batch atomically — if any one question is malformed, nothing is inserted (transactional)
-
----
-
-## 7. Authentication Flow
+## 6. Authentication Flow
 
 ```
 1. Client → POST /api/auth/login { username, password }
 2. Server validates bcrypt hash
 3. Server generates HS256 JWT signed with JWT_SECRET
    Payload: { sub: <username>, iat: <now>, exp: <now + 24h> }
-4. Client stores token (localStorage / memory)
+4. Client stores token in localStorage
 5. Client sends on every request: Authorization: Bearer <token>
 6. JwtAuthenticationFilter intercepts, validates signature + expiry
 7. Sets SecurityContext with username as principal
 8. @AuthenticationPrincipal String username in controllers receives it
 ```
 
-**Note:** The current filter does **not** load the user from DB on every request — it trusts the JWT. If you need to invalidate tokens before expiry (e.g., logout), you'd add a token blacklist or short expiry + refresh tokens.
+The Angular `authInterceptor` auto-attaches the Bearer header and on **401 or 403** clears localStorage and sends the user back to `/login` — handles expired tokens gracefully.
+
+The filter does not DB-look-up the user on every request — it trusts the JWT. For a logout-before-expiry use case you'd add a token blacklist or switch to short-lived + refresh tokens.
 
 ---
 
-## 8. Extensibility
+## 7. Grading logic (per type)
 
-### 8.1 Adding a new question type (e.g., `TRUE_FALSE`)
+All implemented in `service/ExamService.java`, dispatched from `submitAnswer()`.
 
-Three places to touch:
+### IDENTIFICATION
+```
+normalize(user_answer) in { normalize(a) : a ∈ question.accepted_answers }
+```
+`correctAnswer` returned = `question.correct_answer_text` (canonical).
 
-1. **`domain/QuestionType.java`** — add `TRUE_FALSE` to the enum
-2. **New Flyway migration** `V2__add_true_false.sql`:
-   ```sql
-   ALTER TABLE questions DROP CONSTRAINT chk_question_type;
-   ALTER TABLE questions ADD CONSTRAINT chk_question_type
-     CHECK (question_type IN ('IDENTIFICATION', 'MULTIPLE_CHOICE', 'TRUE_FALSE'));
-   ```
-3. **`service/ExamService.submitAnswer()`** — add a branch for grading the new type, and in `service/QuestionImportService` validate the import shape
+### MULTIPLE_CHOICE
+```
+chosen_choice.is_correct == true
+```
+`correctChoiceIds` returned so the UI can highlight the right one.
 
-### 8.2 Adding exam-level config (timer, pass threshold, etc.)
-Add columns to `exam_sessions` in a new migration. Add fields to `StartExamRequest` and `ExamSession`.
+### TRUE_FALSE
+```
+normalize(user_answer) == normalize(question.correct_answer_text)   // "true" | "false"
+```
 
-### 8.3 Reviewing past attempts in detail
-`exam_answers` already stores everything needed. Add `GET /api/exams/{sessionId}` returning the full session with question-by-question breakdown.
+### ENUMERATION
+```
+user_set  = { normalize(x) : x ∈ user_items }
+expected_set = { normalize(a) : a ∈ question.accepted_answers }
 
-### 8.4 Practice mode tracking (optional future feature)
-Currently practice sessions aren't stored. If you later want "questions you keep getting wrong" tracking, create a separate `practice_attempts` table keyed on `(user_id, question_id)` with a counter — avoids polluting `exam_sessions` and keeps practice fast.
+correct    = (user_set == expected_set)
+correctItems  = overlap
+missedItems   = expected - user
+extraItems    = user - expected
+```
+All four lists are returned so the UI can show rich feedback.
+
+### MULTI_SELECT
+```
+user_set    = Set(user.choiceIds)
+correct_set = { c.id : c ∈ question.choices, c.is_correct }
+
+correct = (user_set == correct_set)
+```
+No partial credit — must match the correct set exactly.
 
 ---
 
-## 9. Backend Project Structure
+## 8. Frontend architecture
 
-```
-backend/
-├── pom.xml
-└── src/
-    ├── main/
-    │   ├── java/com/fiecl/exampractice/
-    │   │   ├── ExamPracticeApplication.java        ← @SpringBootApplication entry point
-    │   │   ├── config/
-    │   │   │   ├── SecurityConfig.java             ← filter chain, CORS, password encoder
-    │   │   │   └── JwtAuthenticationFilter.java    ← per-request token validation
-    │   │   ├── controller/
-    │   │   │   ├── AuthController.java             ← /api/auth/*
-    │   │   │   ├── CategoryController.java         ← /api/categories
-    │   │   │   ├── ExamController.java             ← /api/exams/*
-    │   │   │   └── ImportController.java           ← /api/import/questions
-    │   │   ├── domain/
-    │   │   │   ├── User.java
-    │   │   │   ├── Category.java
-    │   │   │   ├── Question.java                   ← has @OneToMany choices
-    │   │   │   ├── QuestionChoice.java
-    │   │   │   ├── QuestionType.java               ← enum
-    │   │   │   ├── ExamMode.java                   ← enum (PRACTICE/ACTUAL)
-    │   │   │   ├── ExamSession.java                ← has @OneToMany answers
-    │   │   │   └── ExamAnswer.java
-    │   │   ├── dto/                                ← Java records, immutable
-    │   │   │   ├── RegisterRequest.java
-    │   │   │   ├── LoginRequest.java
-    │   │   │   ├── AuthResponse.java
-    │   │   │   ├── CategoryDto.java
-    │   │   │   ├── QuestionDto.java                ← what the client sees (no is_correct)
-    │   │   │   ├── ChoiceDto.java
-    │   │   │   ├── StartExamRequest.java
-    │   │   │   ├── SubmitAnswerRequest.java
-    │   │   │   ├── AnswerResultDto.java            ← immediate feedback
-    │   │   │   ├── ExamSessionDto.java
-    │   │   │   └── QuestionImportDto.java          ← upload shape
-    │   │   ├── repository/
-    │   │   │   ├── UserRepository.java
-    │   │   │   ├── CategoryRepository.java
-    │   │   │   ├── QuestionRepository.java         ← has native random query
-    │   │   │   ├── ExamSessionRepository.java
-    │   │   │   └── ExamAnswerRepository.java
-    │   │   ├── security/
-    │   │   │   └── JwtService.java                 ← sign/validate tokens
-    │   │   └── service/
-    │   │       ├── AuthService.java                ← register/login
-    │   │       ├── CategoryService.java
-    │   │       ├── QuestionImportService.java      ← validates + persists upload
-    │   │       └── ExamService.java                ← start/answer/complete/history
-    │   └── resources/
-    │       ├── application.yml                     ← config, reads .env
-    │       └── db/migration/
-    │           └── V1__init.sql                    ← schema
-    └── test/
-        └── java/com/fiecl/exampractice/
-            └── ExamPracticeApplicationTests.java
-```
+- **Standalone components + signals** (Angular 19 idiomatic)
+- **Lazy-loaded routes** — each page is its own bundle (`loadComponent`)
+- **`authInterceptor`** — attaches Bearer on every request; 401/403 → auto-logout
+- **`authGuard`** — blocks all non-auth routes when logged out
+- **No UI library** — pure SCSS with a small design system in `styles.scss` (buttons / cards / forms)
+- **Token in localStorage** — survives page refresh
+
+Key pages:
+- `/login`, `/register`
+- `/categories` — question banks + Practice / Take-exam / Manage (⚙︎) actions + length picker
+- `/import` — upload or paste JSON
+- `/manage/:categoryId` — rename/delete category, add/edit/delete questions
+- `/exam/:categoryId/:mode?limit=N` — question-at-a-time exam runner
+- `/history` — past sessions table with View / ✕ actions
+- `/history/:sessionId` — full per-question breakdown
+
+---
+
+## 9. Extensibility
+
+### 9.1 Adding a new question type (example: `MATCHING`)
+
+Three places:
+
+1. **`domain/QuestionType.java`** — add the enum value.
+2. **New Flyway migration** (`V4__add_matching.sql`): widen the CHECK constraint, add any new tables/columns the type needs.
+3. **`service/ExamService.java`** — add a case to `submitAnswer()`'s switch for grading, and extend `toQuestionDto()` to serialize the type's shape to the client.
+4. **Frontend** — extend `QuestionType` in `exam.model.ts`, add a rendering branch in `exam.component.html` and an editor branch in `manage.component.html`.
+5. **Sample JSON** in `samples/` so you have a known-good test file.
+
+### 9.2 Per-question metadata (difficulty, tags, time-limit)
+Add columns to `questions` via a new migration. Extend `Question` entity and the import/create/update DTOs. Add UI fields in the Manage form.
+
+### 9.3 Partial credit for MULTI_SELECT / ENUMERATION
+Currently binary (all-or-nothing). To add partial credit: in the grading, compute `score = correct_items / expected_items` and persist as a decimal on `exam_answers`. Change `exam_sessions.correct_count` to a `points` numeric column.
+
+### 9.4 Spaced repetition / weakness tracking
+Add a `user_question_stats` table keyed on `(user_id, question_id)` with `times_correct`, `times_incorrect`, `last_seen_at`. In the exam start query, weight question selection by those stats.
 
 ---
 
@@ -449,26 +390,28 @@ All read from `.env` at the project root (loaded via `spring.config.import` in `
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DB_HOST` | `localhost` | Postgres host |
-| `DB_PORT` | `5432` | Postgres port (we're using 5433 to avoid conflict with native install) |
-| `DB_NAME` | `exam_practice` | Database name |
+| `DB_HOST` | `localhost` | Postgres host (overridden to `postgres` inside the compose network) |
+| `DB_PORT` | `5432` | Postgres port (user may use 5433 to avoid clash with a native install) |
+| `DB_NAME` | `exam_practice` | DB name |
 | `DB_USER` | `postgres` | DB user |
-| `DB_PASSWORD` | *(required)* | DB password — set in `.env` |
-| `JWT_SECRET` | *(required)* | Signing secret, min 32 bytes |
+| `DB_PASSWORD` | *(required)* | Set in `.env` |
+| `JWT_SECRET` | *(required)* | HS256 signing key, min 32 bytes |
 | `JWT_EXPIRATION_MS` | `86400000` (24h) | Token lifetime |
 
 ---
 
 ## 11. What's NOT in this version (deliberately)
 
-- **Email verification** — local app, not needed
-- **Password reset** — local app
+- **Email verification / password reset** — local app
 - **Role-based access** — single-user mental model
 - **Token refresh** — tokens are long-lived enough
 - **Rate limiting** — local app
-- **Caching** — question counts are cheap; add Caffeine later if needed
-- **Pagination** — question banks are small; add `Pageable` support when they grow
-- **Soft delete** — hard deletes with `CASCADE`/`RESTRICT` are fine at this scale
-- **Audit log** — `created_at` columns are enough
+- **Caching** — question counts are cheap; add Caffeine when needed
+- **Pagination** — question banks are small; add `Pageable` when they grow
+- **Soft delete** — hard deletes with CASCADE/RESTRICT are fine at this scale
+- **File upload for images** — images are referenced by URL only
+- **Partial credit** — grading is binary
+- **Multi-blank fill-in-the-blank** — not implemented (schema would need per-blank storage)
+- **Matching / ordering types** — not implemented
 
 Add any of these when they become necessary, not before.

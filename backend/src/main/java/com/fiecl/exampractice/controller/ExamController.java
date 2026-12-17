@@ -42,6 +42,12 @@ public class ExamController {
         return examService.listHistory(username);
     }
 
+    @GetMapping("/sessions/{sessionId}")
+    public com.fiecl.exampractice.dto.SessionDetailDto sessionDetail(@AuthenticationPrincipal String username,
+                                                                     @PathVariable Long sessionId) {
+        return examService.getSessionDetail(username, sessionId);
+    }
+
     @DeleteMapping("/{sessionId}")
     @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void deleteSession(@AuthenticationPrincipal String username,

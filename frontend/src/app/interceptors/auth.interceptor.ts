@@ -5,8 +5,10 @@ import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 /**
- * Attaches the Bearer token to every outgoing API call,
- * and on a 401 bounces the user back to /login.
+ * Attaches the Bearer token to every outgoing API call.
+ *
+ * On 401 (invalid/missing token) OR 403 (expired or rejected) we log the user
+ * out and send them to /login so they can get a fresh token.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -19,7 +21,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authedReq).pipe(
     catchError(err => {
-      if (err.status === 401) {
+      if (err.status === 401 || err.status === 403) {
         auth.logout();
         router.navigate(['/login']);
       }

@@ -23,6 +23,17 @@
         }
         <p class="count">{{ cat.questionCount }} question{{ cat.questionCount === 1 ? '' : 's' }}</p>
 
+        @if (cat.questionCount > 0) {
+          <div class="limit-row">
+            <label>Length:</label>
+            <select [(ngModel)]="limits[cat.id]" [ngModelOptions]="{ standalone: true }">
+              @for (opt of limitOptions(cat); track opt) {
+                <option [ngValue]="opt">{{ limitLabel(opt, cat) }}</option>
+              }
+            </select>
+          </div>
+        }
+
         <div class="actions">
           <button class="btn btn-secondary"
                   (click)="start(cat, 'PRACTICE')"

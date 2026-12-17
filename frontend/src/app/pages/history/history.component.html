@@ -29,8 +29,9 @@
             <td>{{ s.startedAt | date:'medium' }}</td>
             <td>{{ s.categoryName }}</td>
             <td>
-              <strong>{{ s.correctCount }} / {{ s.totalQuestions }}</strong>
+              <strong>{{ s.pointsEarned }} / {{ s.pointsPossible }} pts</strong>
               <span class="muted"> ({{ percent(s) }}%)</span>
+              <div class="muted small">{{ s.correctCount }} of {{ s.totalQuestions }} fully correct</div>
             </td>
             <td>
               @if (s.completedAt) {
@@ -39,7 +40,8 @@
                 <span class="badge pending">In progress</span>
               }
             </td>
-            <td>
+            <td class="row-actions">
+              <a [routerLink]="['/history', s.sessionId]" class="btn-link">View</a>
               <button class="btn-link-danger" (click)="deleteSession(s)" title="Delete this session">✕</button>
             </td>
           </tr>
