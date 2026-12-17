@@ -286,9 +286,10 @@
     </div>
   } @else {
     <div class="card question-list">
-      @for (q of questions(); track q.id) {
+      @for (q of questions(); track q.id; let i = $index) {
         <div class="question-row">
           <div class="q-main">
+            <span class="q-number">{{ i + 1 }}</span>
             <span class="type-badge"
                   [class.mc]="q.type === 'MULTIPLE_CHOICE'"
                   [class.id]="q.type === 'IDENTIFICATION'"
