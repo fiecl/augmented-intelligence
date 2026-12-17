@@ -20,6 +20,8 @@ Ready-to-import JSON files. Each file is one category you can upload independent
 | `12-with-hints.json` | **Hints** on ID / ENUM questions | 5 |
 | `13-with-points.json` | **Points + scoring modes** (BINARY, PARTIAL, RIGHT_MINUS_WRONG) | 6 |
 | `14-with-timer.json` | **Per-category timer** (10-min actual exam) | 5 |
+| `15-cloze.json` | **CLOZE** (fill-in-the-blank, multiple blanks) | 3 |
+| `16-ordering.json` | **ORDERING** (put items in sequence) | 3 |
 
 ## How to import
 

@@ -1,19 +1,28 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './services/auth.service';
+import { Theme, ThemeService } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
 export class AppComponent {
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
 
-  logout(): void {
-    this.auth.logout();
-  }
+  readonly themeOptions: { value: Theme; label: string; icon: string }[] = [
+    { value: 'light',  label: 'Light',  icon: '☀️' },
+    { value: 'dark',   label: 'Dark',   icon: '🌙' },
+    { value: 'galaxy', label: 'Galaxy', icon: '🌌' }
+  ];
+
+  logout(): void { this.auth.logout(); }
+
+  setTheme(t: Theme): void { this.theme.set(t); }
 }

@@ -1,0 +1,32 @@
+{
+  "category": "Fill in the blank — basic facts",
+  "questions": [
+    {
+      "type": "CLOZE",
+      "text": "The capital of ___ is ___.",
+      "blanks": [
+        { "accepted": ["France"] },
+        { "accepted": ["Paris"] }
+      ],
+      "explanation": "Both blanks refer to the same country."
+    },
+    {
+      "type": "CLOZE",
+      "text": "Water is made of ___ atoms of hydrogen and ___ atom of oxygen.",
+      "blanks": [
+        { "accepted": ["2", "two"] },
+        { "accepted": ["1", "one"] }
+      ],
+      "points": 2
+    },
+    {
+      "type": "CLOZE",
+      "text": "In Spring Boot, the ___ annotation marks a class as a REST controller.",
+      "blanks": [
+        { "accepted": ["@RestController"] }
+      ],
+      "hint": "Starts with @",
+      "scoringMode": "BINARY"
+    }
+  ]
+}

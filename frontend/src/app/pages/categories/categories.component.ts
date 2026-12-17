@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
@@ -9,7 +9,7 @@ import { ExamMode } from '../../models/exam.model';
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, NgTemplateOutlet, FormsModule, RouterLink],
   templateUrl: './categories.component.html',
   styleUrl: './categories.component.scss'
 })
@@ -21,21 +21,47 @@ export class CategoriesComponent implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
   exporting = signal<number | null>(null);
+  searchText = signal<string>('');
+  favoriteQuestionsTotal = signal<number>(0);
 
-  // User's chosen question count per category; null = "All"
+  /** User's chosen question count per category; null = "All". */
   limits: Record<number, number | null> = {};
 
+  /** Filter by name/description + partition favorites to the top. */
+  readonly filteredCategories = computed<Category[]>(() => {
+    const term = this.searchText().trim().toLowerCase();
+    const all = this.categories();
+    if (!term) return all;
+    return all.filter(c =>
+      c.name.toLowerCase().includes(term) ||
+      (c.description ?? '').toLowerCase().includes(term)
+    );
+  });
+
+  readonly favoriteCategories = computed(() => this.filteredCategories().filter(c => c.favorite));
+  readonly otherCategories    = computed(() => this.filteredCategories().filter(c => !c.favorite));
+
   ngOnInit(): void {
+    this.reload();
+    this.refreshFavCount();
+  }
+
+  reload(): void {
+    this.loading.set(true);
     this.categoryService.list().subscribe({
       next: cats => {
         this.categories.set(cats);
-        for (const c of cats) this.limits[c.id] = null;
+        for (const c of cats) if (!(c.id in this.limits)) this.limits[c.id] = null;
         this.loading.set(false);
       },
-      error: () => {
-        this.loading.set(false);
-        this.error.set('Could not load categories.');
-      }
+      error: () => { this.loading.set(false); this.error.set('Could not load categories.'); }
+    });
+  }
+
+  refreshFavCount(): void {
+    this.categoryService.favoriteQuestionCount().subscribe({
+      next: r => this.favoriteQuestionsTotal.set(r.count),
+      error: () => { /* non-critical */ }
     });
   }
 
@@ -55,8 +81,31 @@ export class CategoriesComponent implements OnInit {
     });
   }
 
+  /** Review only this category's favorited questions (always practice mode). */
+  reviewFlagged(category: Category): void {
+    this.router.navigate(['/exam', category.id, 'PRACTICE'], {
+      queryParams: { flagged: '1' }
+    });
+  }
+
+  /** Review every favorited question across all categories. */
+  reviewFlaggedAll(): void {
+    this.router.navigate(['/exam', 'all', 'PRACTICE'], {
+      queryParams: { flagged: '1' }
+    });
+  }
+
   manage(category: Category): void {
     this.router.navigate(['/manage', category.id]);
+  }
+
+  toggleFavorite(category: Category): void {
+    this.categoryService.setFavorite(category.id, !category.favorite).subscribe({
+      next: updated => {
+        this.categories.update(list => list.map(c => c.id === updated.id ? updated : c));
+      },
+      error: err => this.error.set(err?.error?.message ?? 'Could not update favorite.')
+    });
   }
 
   export(category: Category): void {
@@ -64,8 +113,7 @@ export class CategoriesComponent implements OnInit {
     this.categoryService.exportJson(category.id).subscribe({
       next: resp => {
         const blob = resp.body ?? new Blob();
-        // Use the Content-Disposition filename when present, else derive from the category name
-        let filename = this.deriveFilename(resp.headers.get('Content-Disposition'))
+        const filename = this.deriveFilename(resp.headers.get('Content-Disposition'))
                       ?? this.safeFilename(category.name);
         this.triggerDownload(blob, filename);
         this.exporting.set(null);

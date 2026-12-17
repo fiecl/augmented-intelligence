@@ -11,8 +11,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 @Service
 @RequiredArgsConstructor
@@ -52,9 +56,10 @@ public class QuestionService {
                 .hint(QuestionImportService.nullIfBlank(req.hint()))
                 .points(QuestionImportService.resolvePoints(req.points()))
                 .scoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), req.type()))
+                .favorite(Boolean.TRUE.equals(req.favorite()))
                 .build();
 
-        applyByType(q, req.type(), req.answer(), req.items(), req.choices(), req.pairs());
+        applyByType(q, req.type(), req.answer(), req.items(), req.choices(), req.pairs(), req.blanks());
 
         return toDetail(questionRepository.save(q));
     }
@@ -70,13 +75,14 @@ public class QuestionService {
         q.setHint(QuestionImportService.nullIfBlank(req.hint()));
         q.setPoints(QuestionImportService.resolvePoints(req.points()));
         q.setScoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), q.getQuestionType()));
+        if (req.favorite() != null) q.setFavorite(req.favorite());
 
         q.getAcceptedAnswers().clear();
         q.getChoices().clear();
         q.getMatchPairs().clear();
         q.setCorrectAnswerText(null);
 
-        applyByType(q, q.getQuestionType(), req.answer(), req.items(), req.choices(), req.pairs());
+        applyByType(q, q.getQuestionType(), req.answer(), req.items(), req.choices(), req.pairs(), req.blanks());
 
         return toDetail(q);
     }
@@ -95,11 +101,54 @@ public class QuestionService {
         }
     }
 
+    @Transactional
+    public QuestionDetailDto setFavorite(Long id, boolean favorite) {
+        Question q = questionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+        q.setFavorite(favorite);
+        return toDetail(q);
+    }
+
+    /** Bulk delete; returns ids that couldn't be removed (referenced in exam history). */
+    @Transactional
+    public List<Long> bulkDelete(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        List<Long> failed = new ArrayList<>();
+        for (Long id : ids) {
+            try {
+                if (questionRepository.existsById(id)) {
+                    questionRepository.deleteById(id);
+                    questionRepository.flush();
+                }
+            } catch (DataIntegrityViolationException e) {
+                failed.add(id);
+            }
+        }
+        return failed;
+    }
+
+    /** Bulk field update: any of favorite / points / scoringMode. Null fields are skipped. */
+    @Transactional
+    public int bulkUpdate(List<Long> ids, Boolean favorite, BigDecimal points, ScoringMode scoringMode) {
+        if (ids == null || ids.isEmpty()) return 0;
+        int n = 0;
+        for (Long id : ids) {
+            Question q = questionRepository.findById(id).orElse(null);
+            if (q == null) continue;
+            if (favorite != null) q.setFavorite(favorite);
+            if (points != null && points.signum() > 0) q.setPoints(points);
+            if (scoringMode != null) q.setScoringMode(scoringMode);
+            n++;
+        }
+        return n;
+    }
+
     private void applyByType(Question q, QuestionType type,
                              List<String> answer,
                              List<String> items,
                              List<CreateQuestionRequest.ChoiceInput> choices,
-                             List<CreateQuestionRequest.PairInput> pairs) {
+                             List<CreateQuestionRequest.PairInput> pairs,
+                             List<CreateQuestionRequest.ClozeBlankInput> blanks) {
         switch (type) {
             case IDENTIFICATION -> applyIdentification(q, answer);
             case MULTIPLE_CHOICE -> applyChoices(q, choices, false);
@@ -107,6 +156,8 @@ public class QuestionService {
             case ENUMERATION -> applyEnumeration(q, items);
             case MULTI_SELECT -> applyChoices(q, choices, true);
             case MATCHING -> applyMatching(q, pairs);
+            case CLOZE -> applyCloze(q, blanks);
+            case ORDERING -> applyOrdering(q, items);
         }
     }
 
@@ -116,7 +167,8 @@ public class QuestionService {
         q.setCorrectAnswerText(cleaned.get(0));
         int order = 0;
         for (String a : cleaned) {
-            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(a).displayOrder(order++).build());
+            q.addAcceptedAnswer(AcceptedAnswer.builder()
+                    .answerText(a).displayOrder(order++).blankIndex(0).build());
         }
     }
 
@@ -135,7 +187,8 @@ public class QuestionService {
         if (cleaned.size() < 2) throw badRequest("ENUMERATION needs at least 2 items");
         int order = 0;
         for (String item : cleaned) {
-            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(item).displayOrder(order++).build());
+            q.addAcceptedAnswer(AcceptedAnswer.builder()
+                    .answerText(item).displayOrder(order++).blankIndex(0).build());
         }
     }
 
@@ -167,7 +220,71 @@ public class QuestionService {
         }
     }
 
+    private void applyCloze(Question q, List<CreateQuestionRequest.ClozeBlankInput> blanks) {
+        int placeholderCount = QuestionImportService.countBlanks(q.getQuestionText());
+        if (placeholderCount == 0) {
+            throw badRequest("CLOZE text must contain at least one '___' placeholder");
+        }
+        if (blanks == null || blanks.isEmpty()) {
+            throw badRequest("CLOZE needs at least one blank with accepted answers");
+        }
+        if (blanks.size() != placeholderCount) {
+            throw badRequest("CLOZE: " + placeholderCount + " blank(s) in text but " + blanks.size()
+                    + " blank answer sets provided");
+        }
+        for (int i = 0; i < blanks.size(); i++) {
+            List<String> accepted = QuestionImportService.cleanAnswers(blanks.get(i).accepted());
+            if (accepted.isEmpty()) {
+                throw badRequest("CLOZE blank " + (i + 1) + " needs at least one accepted answer");
+            }
+            int order = 0;
+            for (String a : accepted) {
+                q.addAcceptedAnswer(AcceptedAnswer.builder()
+                        .answerText(a).displayOrder(order++).blankIndex(i).build());
+            }
+        }
+    }
+
+    private void applyOrdering(Question q, List<String> items) {
+        List<String> cleaned = QuestionImportService.cleanAnswers(items);
+        if (cleaned.size() < 2) throw badRequest("ORDERING needs at least 2 items");
+        int order = 0;
+        for (String item : cleaned) {
+            q.addAcceptedAnswer(AcceptedAnswer.builder()
+                    .answerText(item).displayOrder(order++).blankIndex(0).build());
+        }
+    }
+
     private QuestionDetailDto toDetail(Question q) {
+        List<String> sortedAccepted = q.getAcceptedAnswers().stream()
+                .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                .map(AcceptedAnswer::getAnswerText)
+                .toList();
+
+        // Cloze blanks grouped by index
+        List<QuestionDetailDto.ClozeBlankDto> clozeBlanks = List.of();
+        if (q.getQuestionType() == QuestionType.CLOZE) {
+            Map<Integer, List<String>> grouped = new TreeMap<>();
+            q.getAcceptedAnswers().stream()
+                    .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                    .forEach(a -> grouped.computeIfAbsent(a.getBlankIndex(), k -> new ArrayList<>())
+                            .add(a.getAnswerText()));
+            clozeBlanks = grouped.entrySet().stream()
+                    .map(e -> new QuestionDetailDto.ClozeBlankDto(e.getKey(), e.getValue()))
+                    .toList();
+        }
+
+        // Ordering items in correct order
+        List<String> orderingItems = (q.getQuestionType() == QuestionType.ORDERING)
+                ? sortedAccepted
+                : List.of();
+
+        // For CLOZE and ORDERING the acceptedAnswers flat list is misleading in the admin view.
+        List<String> flatAccepted = (q.getQuestionType() == QuestionType.CLOZE
+                                    || q.getQuestionType() == QuestionType.ORDERING)
+                ? List.of()
+                : sortedAccepted;
+
         return new QuestionDetailDto(
                 q.getId(),
                 q.getCategory().getId(),
@@ -179,11 +296,11 @@ public class QuestionService {
                 q.getHint(),
                 q.getPoints(),
                 q.getScoringMode(),
+                q.isFavorite(),
                 q.getCorrectAnswerText(),
-                q.getAcceptedAnswers().stream()
-                        .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
-                        .map(AcceptedAnswer::getAnswerText)
-                        .toList(),
+                flatAccepted,
+                clozeBlanks,
+                orderingItems,
                 q.getChoices().stream()
                         .sorted(Comparator.comparingInt(QuestionChoice::getDisplayOrder))
                         .map(c -> new ChoiceDetailDto(c.getId(), c.getChoiceText(), c.isCorrect(),

@@ -17,8 +17,15 @@ public record QuestionDetailDto(
         String hint,
         BigDecimal points,
         ScoringMode scoringMode,
+        boolean favorite,
         String correctAnswerText,
         List<String> acceptedAnswers,
+        /** For CLOZE: per-blank accepted answers. Empty for other types. */
+        List<ClozeBlankDto> clozeBlanks,
+        /** For ORDERING: items in their CORRECT display order (shown to admin only). */
+        List<String> orderingItems,
         List<ChoiceDetailDto> choices,
         List<MatchPairDetailDto> matchPairs
-) {}
+) {
+    public record ClozeBlankDto(int blankIndex, List<String> acceptedAnswers) {}
+}

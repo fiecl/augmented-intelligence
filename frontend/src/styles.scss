@@ -1,54 +1,263 @@
+/* ===========================================================================
+   Theme tokens — every page/component references these CSS custom properties.
+   The active theme is set via the `data-theme` attribute on <html>, applied by
+   the ThemeService on boot and whenever the user switches.
+   =========================================================================== */
+
+:root,
+html[data-theme="light"] {
+  --bg-page:        #f3f4f6;
+  --bg-card:        #ffffff;
+  --bg-elevated:    #f9fafb;
+  --bg-input:       #ffffff;
+  --bg-topbar:      #1f2937;
+
+  --text-primary:   #111827;
+  --text-secondary: #374151;
+  --text-muted:     #6b7280;
+  --text-inverse:   #f9fafb;
+
+  --border:         #e5e7eb;
+  --border-strong:  #d1d5db;
+
+  --accent:         #0ea5e9;
+  --accent-hover:   #0284c7;
+  --accent-soft:    rgba(14, 165, 233, 0.15);
+
+  --danger:         #ef4444;
+  --danger-hover:   #dc2626;
+  --danger-text:    #b91c1c;
+  --danger-bg:      #fef2f2;
+  --danger-border:  #fecaca;
+
+  --success:        #10b981;
+  --success-text:   #15803d;
+  --success-bg:     #d1fae5;
+
+  --warning-text:   #c2410c;
+  --warning-bg:     #fff7ed;
+  --warning-border: #fed7aa;
+
+  --amber-text:     #92400e;
+  --amber-bg:       #fef3c7;
+  --amber-border:   #fde68a;
+
+  --tag-bg:         #f1f5f9;
+  --tag-text:       #334155;
+
+  --mc-bg:          #dbeafe; --mc-text: #1e40af;
+  --id-bg:          #fce7f3; --id-text: #9d174d;
+  --tf-bg:          #fef3c7; --tf-text: #92400e;
+  --en-bg:          #d1fae5; --en-text: #065f46;
+  --ms-bg:          #ede9fe; --ms-text: #5b21b6;
+  --ma-bg:          #fed7aa; --ma-text: #9a3412;
+  --cz-bg:          #ccfbf1; --cz-text: #115e59;
+  --or-bg:          #e0e7ff; --or-text: #3730a3;
+
+  --shadow-sm:      0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+  --shadow-md:      0 4px 12px rgba(0,0,0,0.08);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+}
+
+html[data-theme="dark"] {
+  --bg-page:        #0f172a;
+  --bg-card:        #1e293b;
+  --bg-elevated:    #273449;
+  --bg-input:       #1e293b;
+  --bg-topbar:      #0b1424;
+
+  --text-primary:   #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted:     #94a3b8;
+  --text-inverse:   #f1f5f9;
+
+  --border:         #334155;
+  --border-strong:  #475569;
+
+  --accent:         #38bdf8;
+  --accent-hover:   #0ea5e9;
+  --accent-soft:    rgba(56, 189, 248, 0.2);
+
+  --danger:         #f87171;
+  --danger-hover:   #ef4444;
+  --danger-text:    #fca5a5;
+  --danger-bg:      rgba(127, 29, 29, 0.35);
+  --danger-border:  rgba(220, 38, 38, 0.4);
+
+  --success:        #34d399;
+  --success-text:   #6ee7b7;
+  --success-bg:     rgba(6, 95, 70, 0.4);
+
+  --warning-text:   #fb923c;
+  --warning-bg:     rgba(124, 45, 18, 0.4);
+  --warning-border: rgba(217, 119, 6, 0.5);
+
+  --amber-text:     #fcd34d;
+  --amber-bg:       rgba(120, 53, 15, 0.4);
+  --amber-border:   rgba(217, 119, 6, 0.5);
+
+  --tag-bg:         rgba(148, 163, 184, 0.18);
+  --tag-text:       #cbd5e1;
+
+  --mc-bg: rgba(30, 64, 175, 0.4);   --mc-text: #93c5fd;
+  --id-bg: rgba(157, 23, 77, 0.4);   --id-text: #fbcfe8;
+  --tf-bg: rgba(146, 64, 14, 0.4);   --tf-text: #fcd34d;
+  --en-bg: rgba(6, 95, 70, 0.4);     --en-text: #6ee7b7;
+  --ms-bg: rgba(91, 33, 182, 0.4);   --ms-text: #c4b5fd;
+  --ma-bg: rgba(154, 52, 18, 0.4);   --ma-text: #fdba74;
+  --cz-bg: rgba(17, 94, 89, 0.4);    --cz-text: #5eead4;
+  --or-bg: rgba(55, 48, 163, 0.4);   --or-text: #a5b4fc;
+
+  --shadow-sm:      0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md:      0 4px 12px rgba(0,0,0,0.55);
+}
+
+html[data-theme="galaxy"] {
+  --bg-page:        #05051a;
+  --bg-card:        rgba(20, 20, 50, 0.65);
+  --bg-elevated:    rgba(30, 30, 70, 0.80);
+  --bg-input:       rgba(20, 20, 50, 0.85);
+  --bg-topbar:      rgba(10, 10, 30, 0.75);
+
+  --text-primary:   #e9d5ff;
+  --text-secondary: #c7d2fe;
+  --text-muted:     #a5b4fc;
+  --text-inverse:   #f5f3ff;
+
+  --border:         rgba(139, 92, 246, 0.3);
+  --border-strong:  rgba(139, 92, 246, 0.55);
+
+  --accent:         #c084fc;
+  --accent-hover:   #a855f7;
+  --accent-soft:    rgba(192, 132, 252, 0.2);
+
+  --danger:         #f472b6;
+  --danger-hover:   #ec4899;
+  --danger-text:    #fbcfe8;
+  --danger-bg:      rgba(136, 19, 55, 0.4);
+  --danger-border:  rgba(190, 24, 93, 0.5);
+
+  --success:        #67e8f9;
+  --success-text:   #a5f3fc;
+  --success-bg:     rgba(21, 94, 117, 0.4);
+
+  --warning-text:   #fde047;
+  --warning-bg:     rgba(133, 77, 14, 0.4);
+  --warning-border: rgba(202, 138, 4, 0.5);
+
+  --amber-text:     #fde68a;
+  --amber-bg:       rgba(146, 64, 14, 0.4);
+  --amber-border:   rgba(217, 119, 6, 0.5);
+
+  --tag-bg:         rgba(139, 92, 246, 0.2);
+  --tag-text:       #e9d5ff;
+
+  --mc-bg: rgba(59, 130, 246, 0.35);  --mc-text: #bfdbfe;
+  --id-bg: rgba(236, 72, 153, 0.35);  --id-text: #fbcfe8;
+  --tf-bg: rgba(234, 179, 8, 0.35);   --tf-text: #fde68a;
+  --en-bg: rgba(16, 185, 129, 0.35);  --en-text: #a7f3d0;
+  --ms-bg: rgba(139, 92, 246, 0.35);  --ms-text: #ddd6fe;
+  --ma-bg: rgba(249, 115, 22, 0.35);  --ma-text: #fed7aa;
+  --cz-bg: rgba(20, 184, 166, 0.35);  --cz-text: #99f6e4;
+  --or-bg: rgba(99, 102, 241, 0.35);  --or-text: #c7d2fe;
+
+  --shadow-sm:      0 1px 3px rgba(0, 0, 0, 0.5), 0 0 12px rgba(139, 92, 246, 0.1);
+  --shadow-md:      0 4px 20px rgba(139, 92, 246, 0.25);
+}
+
+/* ===== Galaxy background: layered gradients + twinkling stars ===== */
+html[data-theme="galaxy"] body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139, 92, 246, 0.25), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 30%, rgba(236, 72, 153, 0.15), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 20% 70%, rgba(14, 165, 233, 0.12), transparent 60%),
+    radial-gradient(ellipse 100% 60% at 50% 110%, rgba(168, 85, 247, 0.2), transparent 60%),
+    var(--bg-page);
+  background-attachment: fixed;
+  position: relative;
+}
+html[data-theme="galaxy"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20% 30%,   #ffffff, transparent),
+    radial-gradient(1px 1px at 45% 10%,       #ffffff, transparent),
+    radial-gradient(1px 1px at 75% 45%,       #ffffff, transparent),
+    radial-gradient(2px 2px at 15% 70%,       #e9d5ff, transparent),
+    radial-gradient(1px 1px at 85% 80%,       #ffffff, transparent),
+    radial-gradient(1.5px 1.5px at 35% 85%,   #ffffff, transparent),
+    radial-gradient(1px 1px at 55% 25%,       #ffffff, transparent),
+    radial-gradient(1px 1px at 90% 15%,       #ffffff, transparent),
+    radial-gradient(1.5px 1.5px at 10% 50%,   #c7d2fe, transparent),
+    radial-gradient(1px 1px at 65% 65%,       #ffffff, transparent),
+    radial-gradient(2px 2px at 50% 50%,       #fbcfe8, transparent),
+    radial-gradient(1px 1px at 25% 15%,       #ffffff, transparent),
+    radial-gradient(1px 1px at 80% 60%,       #ffffff, transparent);
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  0%   { opacity: 0.55; }
+  50%  { opacity: 1; }
+  100% { opacity: 0.7; }
+}
+html[data-theme="galaxy"] .shell { position: relative; z-index: 1; }
+
 /* ===== Global resets & base ===== */
 *, *::before, *::after { box-sizing: border-box; }
-
 html, body { margin: 0; padding: 0; }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
                Helvetica, Arial, sans-serif;
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--bg-page);
+  color: var(--text-primary);
   line-height: 1.5;
+  min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-h1, h2, h3 { margin: 0 0 1rem; color: #111827; }
+h1, h2, h3 { margin: 0 0 1rem; color: var(--text-primary); }
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.35rem; }
 
-a { color: #0ea5e9; }
+a { color: var(--accent); }
 
 /* ===== Buttons ===== */
-button {
-  font-family: inherit;
-  font-size: 0.95rem;
-}
+button { font-family: inherit; font-size: 0.95rem; }
 
 .btn {
   display: inline-block;
   padding: 0.6rem 1.1rem;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: none;
-  background: #0ea5e9;
+  background: var(--accent);
   color: #fff;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, transform 0.05s;
+  transition: background 0.15s, transform 0.05s, box-shadow 0.15s;
 
-  &:hover:not(:disabled) { background: #0284c7; }
+  &:hover:not(:disabled) { background: var(--accent-hover); }
   &:active:not(:disabled) { transform: translateY(1px); }
-  &:disabled { background: #cbd5e1; cursor: not-allowed; }
+  &:disabled { background: var(--border-strong); color: var(--text-muted); cursor: not-allowed; }
 }
 
 .btn-secondary {
-  background: #e5e7eb;
-  color: #111827;
+  background: var(--border);
+  color: var(--text-primary);
 
-  &:hover:not(:disabled) { background: #d1d5db; }
+  &:hover:not(:disabled) { background: var(--border-strong); }
 }
 
 .btn-danger {
-  background: #ef4444;
-  &:hover:not(:disabled) { background: #dc2626; }
+  background: var(--danger);
+  &:hover:not(:disabled) { background: var(--danger-hover); }
 }
 
 /* ===== Forms ===== */
@@ -62,36 +271,166 @@ button {
     display: block;
     font-size: 0.875rem;
     font-weight: 500;
-    color: #374151;
+    color: var(--text-secondary);
     margin-bottom: 0.25rem;
   }
 
   input, textarea, select {
     width: 100%;
     padding: 0.55rem 0.75rem;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     font-size: 0.95rem;
     font-family: inherit;
-    background: #fff;
+    background: var(--bg-input);
+    color: var(--text-primary);
 
     &:focus {
       outline: none;
-      border-color: #0ea5e9;
-      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
   }
 }
 
+/* Native <option> elements don't inherit custom props reliably — give them
+   explicit theme colors so dropdowns in dark/galaxy don't show black-on-black. */
+option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
 /* ===== Card ===== */
 .card {
-  background: #fff;
-  border-radius: 8px;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
   padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease;
+}
+
+/* Galaxy glass effect on cards */
+html[data-theme="galaxy"] .card {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
 }
 
 /* ===== Messages ===== */
-.error  { color: #b91c1c; font-size: 0.9rem; }
-.success { color: #15803d; font-size: 0.9rem; }
-.muted  { color: #6b7280; font-size: 0.875rem; }
+.error   { color: var(--danger-text);  font-size: 0.9rem; }
+.success { color: var(--success-text); font-size: 0.9rem; }
+.muted   { color: var(--text-muted);   font-size: 0.875rem; }
+
+/* ===========================================================================
+   Motion tokens — shared easings, durations, and reusable keyframes.
+   Respect prefers-reduced-motion at the bottom.
+   =========================================================================== */
+:root {
+  --ease-smooth:  cubic-bezier(0.22, 1, 0.36, 1);   /* fast out, soft settle */
+  --ease-snappy:  cubic-bezier(0.34, 1.56, 0.64, 1); /* light overshoot */
+  --duration-fast: 150ms;
+  --duration-base: 260ms;
+  --duration-slow: 400ms;
+}
+
+/* Universal fade-up for cards/list items */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Feedback: correct/partial/wrong */
+@keyframes pop-in {
+  0%   { opacity: 0; transform: scale(0.85); }
+  60%  { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%, 45%, 75%  { transform: translateX(-6px); }
+  30%, 60%, 90%  { transform: translateX(6px); }
+}
+@keyframes soft-pulse {
+  0%, 100% { box-shadow: 0 0 0 0   var(--amber-border); }
+  50%      { box-shadow: 0 0 0 6px transparent; }
+}
+
+/* Celebration: a confident tada for perfect scores */
+@keyframes tada {
+  0%   { transform: scale(1); }
+  10%, 20% { transform: scale(0.92) rotate(-3deg); }
+  30%, 50%, 70%, 90% { transform: scale(1.08) rotate(3deg); }
+  40%, 60%, 80% { transform: scale(1.08) rotate(-3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Confetti bits that rain down briefly */
+@keyframes confetti-fall {
+  0%   { opacity: 1; transform: translate3d(0, -20px, 0) rotate(0); }
+  100% { opacity: 0; transform: translate3d(var(--dx, 0), 300px, 0) rotate(720deg); }
+}
+
+/* Soft skeleton shimmer for loading placeholders */
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+/* Animated spinner dot used in loading hints */
+@keyframes bounce-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40%           { transform: translateY(-5px); opacity: 1; }
+}
+
+/* ===== Global application of the tokens ===== */
+
+/* Smooth theme switching: cross-fade background/text when CSS vars change */
+body {
+  transition:
+    background-color var(--duration-base) var(--ease-smooth),
+    color            var(--duration-base) var(--ease-smooth);
+}
+
+/* Cards get a hover lift and a one-shot fade-in-up on mount */
+.card {
+  animation: fade-in-up var(--duration-base) var(--ease-smooth) both;
+  transition:
+    transform var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-fast) var(--ease-smooth),
+    background-color var(--duration-base) var(--ease-smooth),
+    border-color var(--duration-base) var(--ease-smooth);
+}
+
+/* Buttons: subtle scale on press (keeps the existing translateY(1px) too) */
+.btn {
+  transition:
+    background var(--duration-fast) var(--ease-smooth),
+    transform  var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-fast) var(--ease-smooth);
+
+  &:active:not(:disabled) { transform: scale(0.97); }
+}
+
+/* Form controls get a focused glow via the existing box-shadow,
+   just smooth the transition so it doesn't snap */
+.form input,
+.form textarea,
+.form select {
+  transition:
+    border-color var(--duration-fast) var(--ease-smooth),
+    box-shadow   var(--duration-fast) var(--ease-smooth);
+}
+
+/* Respect the user's motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

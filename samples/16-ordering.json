@@ -1,0 +1,38 @@
+{
+  "category": "Ordering — put them in sequence",
+  "questions": [
+    {
+      "type": "ORDERING",
+      "text": "Put the planets in order from closest to the Sun to farthest.",
+      "items": [
+        "Mercury", "Venus", "Earth", "Mars",
+        "Jupiter", "Saturn", "Uranus", "Neptune"
+      ],
+      "points": 4,
+      "scoringMode": "PARTIAL"
+    },
+    {
+      "type": "ORDERING",
+      "text": "Order the HTTP request lifecycle (TCP level, from first to last).",
+      "items": [
+        "DNS resolution",
+        "TCP handshake",
+        "TLS handshake",
+        "HTTP request sent",
+        "HTTP response received"
+      ],
+      "scoringMode": "RIGHT_MINUS_WRONG",
+      "points": 2
+    },
+    {
+      "type": "ORDERING",
+      "text": "Arrange these events chronologically (earliest first).",
+      "items": [
+        "Invention of the printing press",
+        "French Revolution",
+        "First moon landing",
+        "Invention of the World Wide Web"
+      ]
+    }
+  ]
+}

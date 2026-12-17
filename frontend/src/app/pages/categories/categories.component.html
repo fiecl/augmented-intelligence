@@ -1,7 +1,18 @@
 @let err = error();
 
-<h1>Categories</h1>
-<p class="muted">Pick a category to practice or take an actual exam.</p>
+<div class="page-head">
+  <div>
+    <h1>Categories</h1>
+    <p class="muted">Pick a category to practice or take an actual exam.</p>
+  </div>
+  @if (favoriteQuestionsTotal() > 0) {
+    <button class="btn btn-secondary review-all"
+            (click)="reviewFlaggedAll()"
+            title="Practice only your ⭐ flagged questions across every category">
+      ⭐ Review all flagged ({{ favoriteQuestionsTotal() }})
+    </button>
+  }
+</div>
 
 @if (loading()) {
   <p class="muted">Loading…</p>
@@ -14,58 +25,117 @@
     <a routerLink="/import" class="btn">Import questions</a>
   </div>
 } @else {
-  <div class="category-grid">
-    @for (cat of categories(); track cat.id) {
-      <div class="card category-card">
-        <h2>{{ cat.name }}</h2>
-        @if (cat.description) {
-          <p class="muted">{{ cat.description }}</p>
-        }
 
-        <div class="meta-row">
-          <span class="chip">{{ cat.questionCount }} question{{ cat.questionCount === 1 ? '' : 's' }}</span>
-          @if (cat.timeLimitMinutes) {
-            <span class="chip chip-timer" title="Actual-exam timer">
-              ⏱ {{ cat.timeLimitMinutes }} min
-            </span>
+  <!-- Search bar -->
+  <div class="search-bar">
+    🔎 <input type="text"
+              placeholder="Search categories by name or description…"
+              [value]="searchText()"
+              (input)="searchText.set($any($event.target).value)" />
+    @if (searchText().length > 0) {
+      <button type="button" class="clear-x" (click)="searchText.set('')" title="Clear">×</button>
+    }
+    <span class="result-count muted" *ngIf="searchText().length > 0">
+      {{ filteredCategories().length }} match(es)
+    </span>
+  </div>
+
+  @if (filteredCategories().length === 0) {
+    <p class="muted empty-search">No categories match "<strong>{{ searchText() }}</strong>".</p>
+  }
+
+  @if (favoriteCategories().length > 0) {
+    <h2 class="section-head">⭐ Favorites</h2>
+    <div class="category-grid">
+      @for (cat of favoriteCategories(); track cat.id; let i = $index) {
+        <ng-container *ngTemplateOutlet="catCard; context: { $implicit: cat, i: i }"></ng-container>
+      }
+    </div>
+  }
+
+  @if (otherCategories().length > 0) {
+    @if (favoriteCategories().length > 0) {
+      <h2 class="section-head">All categories</h2>
+    }
+    <div class="category-grid">
+      @for (cat of otherCategories(); track cat.id; let i = $index) {
+        <ng-container *ngTemplateOutlet="catCard; context: { $implicit: cat, i: i }"></ng-container>
+      }
+    </div>
+  }
+}
+
+<!-- Category card template -->
+<ng-template #catCard let-cat let-i="i">
+  <div class="card category-card" [class.is-fav]="cat.favorite" [style.--i]="i">
+    <div class="card-head">
+      <h2>{{ cat.name }}</h2>
+      <button class="fav-btn"
+              [class.on]="cat.favorite"
+              (click)="toggleFavorite(cat)"
+              [title]="cat.favorite ? 'Unpin from top' : 'Pin to top'">
+        {{ cat.favorite ? '★' : '☆' }}
+      </button>
+    </div>
+
+    @if (cat.description) {
+      <p class="muted">{{ cat.description }}</p>
+    }
+
+    <div class="meta-row">
+      <span class="chip">{{ cat.questionCount }} question{{ cat.questionCount === 1 ? '' : 's' }}</span>
+      @if (cat.favoriteQuestionCount > 0) {
+        <span class="chip chip-fav" title="Flagged questions in this category">
+          ⭐ {{ cat.favoriteQuestionCount }}
+        </span>
+      }
+      @if (cat.timeLimitMinutes) {
+        <span class="chip chip-timer" title="Actual-exam timer">
+          ⏱ {{ cat.timeLimitMinutes }} min
+        </span>
+      }
+    </div>
+
+    @if (cat.questionCount > 0) {
+      <div class="limit-row">
+        <label>Length:</label>
+        <select [(ngModel)]="limits[cat.id]" [ngModelOptions]="{ standalone: true }">
+          @for (opt of limitOptions(cat); track opt) {
+            <option [ngValue]="opt">{{ limitLabel(opt, cat) }}</option>
           }
-        </div>
-
-        @if (cat.questionCount > 0) {
-          <div class="limit-row">
-            <label>Length:</label>
-            <select [(ngModel)]="limits[cat.id]" [ngModelOptions]="{ standalone: true }">
-              @for (opt of limitOptions(cat); track opt) {
-                <option [ngValue]="opt">{{ limitLabel(opt, cat) }}</option>
-              }
-            </select>
-          </div>
-        }
-
-        <div class="actions">
-          <button class="btn btn-secondary"
-                  (click)="start(cat, 'PRACTICE')"
-                  [disabled]="cat.questionCount === 0">
-            Practice
-          </button>
-          <button class="btn"
-                  (click)="start(cat, 'ACTUAL')"
-                  [disabled]="cat.questionCount === 0">
-            Take exam
-          </button>
-          <button class="btn btn-ghost"
-                  (click)="manage(cat)"
-                  title="Manage questions in this category">
-            ⚙︎
-          </button>
-          <button class="btn btn-ghost"
-                  (click)="export(cat)"
-                  [disabled]="cat.questionCount === 0 || exporting() === cat.id"
-                  title="Download this category as a JSON file">
-            @if (exporting() === cat.id) { … } @else { ⬇ }
-          </button>
-        </div>
+        </select>
       </div>
     }
+
+    <div class="actions">
+      <button class="btn btn-secondary"
+              (click)="start(cat, 'PRACTICE')"
+              [disabled]="cat.questionCount === 0">
+        Practice
+      </button>
+      <button class="btn"
+              (click)="start(cat, 'ACTUAL')"
+              [disabled]="cat.questionCount === 0">
+        Take exam
+      </button>
+      @if (cat.favoriteQuestionCount > 0) {
+        <button class="btn btn-ghost review-btn"
+                (click)="reviewFlagged(cat)"
+                title="Practice only ⭐ flagged questions">
+          ⭐
+        </button>
+      }
+      <button class="btn btn-ghost"
+              (click)="manage(cat)"
+              title="Manage questions in this category">
+        ⚙︎
+      </button>
+      <button class="btn btn-ghost"
+              (click)="export(cat)"
+              [disabled]="cat.questionCount === 0 || exporting() === cat.id"
+              title="Download this category as a JSON file">
+        @if (exporting() === cat.id) { … } @else { ⬇ }
+      </button>
+    </div>
   </div>
-}
+</ng-template>

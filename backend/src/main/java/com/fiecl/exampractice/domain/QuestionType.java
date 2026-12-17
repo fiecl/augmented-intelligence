@@ -10,5 +10,9 @@ public enum QuestionType {
     TRUE_FALSE,
     ENUMERATION,
     MULTI_SELECT,
-    MATCHING
+    MATCHING,
+    /** Fill-in-the-blank: question text contains '___' placeholders; each blank has accepted answers. */
+    CLOZE,
+    /** Put items in the correct order; UI shuffles for presentation. */
+    ORDERING
 }

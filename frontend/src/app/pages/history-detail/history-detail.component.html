@@ -24,6 +24,12 @@
       </div>
     </div>
     <div class="header-actions">
+      @if (missedCount() > 0) {
+        <button class="btn btn-sm retake-btn" (click)="retakeMissed()"
+                title="Practice only the questions you missed this session">
+          🔁 Retake missed ({{ missedCount() }})
+        </button>
+      }
       <button class="btn btn-danger btn-sm" (click)="deleteSession()">Delete session</button>
     </div>
   </div>

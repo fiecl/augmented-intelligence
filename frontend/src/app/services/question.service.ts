@@ -7,6 +7,13 @@ import {
   QuestionDetail,
   UpdateQuestionRequest
 } from '../models/question-detail.model';
+import { ScoringMode } from '../models/exam.model';
+
+export interface BatchUpdateFields {
+  favorite?: boolean;
+  points?: number;
+  scoringMode?: ScoringMode;
+}
 
 @Injectable({ providedIn: 'root' })
 export class QuestionService {
@@ -31,5 +38,21 @@ export class QuestionService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/questions/${id}`);
+  }
+
+  setFavorite(id: number, favorite: boolean): Observable<QuestionDetail> {
+    return this.http.patch<QuestionDetail>(`${this.baseUrl}/questions/${id}/favorite`, { favorite });
+  }
+
+  batchDelete(ids: number[]): Observable<{ deleted: number; failedIds: number[] }> {
+    return this.http.post<{ deleted: number; failedIds: number[] }>(
+      `${this.baseUrl}/questions/batch-delete`, { ids }
+    );
+  }
+
+  batchUpdate(ids: number[], fields: BatchUpdateFields): Observable<{ updated: number }> {
+    return this.http.post<{ updated: number }>(
+      `${this.baseUrl}/questions/batch-update`, { ids, ...fields }
+    );
   }
 }

@@ -13,6 +13,8 @@ import java.util.List;
  *   ENUMERATION     : textAnswers
  *   MULTI_SELECT    : choiceIds
  *   MATCHING        : matchPairs — list of {leftId, rightId}
+ *   CLOZE           : textAnswers — one per blank, in order
+ *   ORDERING        : orderedItemIds — item IDs in the user's chosen order
  */
 public record SubmitAnswerRequest(
         Long sessionId,
@@ -21,7 +23,8 @@ public record SubmitAnswerRequest(
         List<Long> choiceIds,
         String textAnswer,
         List<String> textAnswers,
-        List<MatchSubmission> matchPairs
+        List<MatchSubmission> matchPairs,
+        List<Long> orderedItemIds
 ) {
     public record MatchSubmission(Long leftId, Long rightId) {}
 }

@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
+import { QuestionService } from '../../services/question.service';
 import {
   AnswerResult,
   ExamMode,
   ExamSessionDto,
   MatchItemDto,
+  OrderingItemDto,
   QuestionDto,
   SubmitAnswerRequest
 } from '../../models/exam.model';
@@ -23,6 +25,7 @@ export class ExamComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly examService = inject(ExamService);
+  private readonly questionService = inject(QuestionService);
 
   session = signal<ExamSessionDto | null>(null);
   currentIndex = signal(0);
@@ -39,6 +42,15 @@ export class ExamComponent implements OnInit, OnDestroy {
   matches = signal<Map<number, MatchItemDto>>(new Map());
   /** The id currently being dragged (from the pool or from a slot). */
   draggingItemId = signal<number | null>(null);
+
+  // --- CLOZE state: array of per-blank user inputs (one entry per '___') ---
+  clozeAnswers = signal<string[]>([]);
+
+  // Favorite status per question id in this exam
+  favoriteMap = signal<Map<number, boolean>>(new Map());
+
+  // --- ORDERING state: current order of items as the user has arranged them ---
+  orderingOrder = signal<OrderingItemDto[]>([]);
 
   result = signal<AnswerResult | null>(null);
   correctCount = signal(0);
@@ -66,6 +78,25 @@ export class ExamComponent implements OnInit, OnDestroy {
     return s !== null && s <= 60 && s > 0;
   });
 
+  /** True when the finished exam is a flawless run — triggers the celebration. */
+  readonly isPerfectScore = computed(() => {
+    const s = this.session();
+    if (!s || !this.finished()) return false;
+    const possible = Number(s.pointsPossible);
+    return possible > 0 && this.pointsEarnedTotal() >= possible;
+  });
+
+  /** Confetti bits: fixed count, randomized color/offset/delay for a quick burst. */
+  readonly confettiBits = Array.from({ length: 40 }, (_, i) => {
+    const colors = ['#f472b6', '#fbbf24', '#38bdf8', '#34d399', '#c084fc', '#f87171'];
+    return {
+      left: `${(i * 97) % 100}%`,
+      bg: colors[i % colors.length],
+      dx: `${((i * 17) % 200) - 100}px`,
+      delay: `${(i * 23) % 400}ms`
+    };
+  });
+
 
   readonly currentQuestion = computed<QuestionDto | null>(() => {
     const s = this.session();
@@ -89,24 +120,57 @@ export class ExamComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    const categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
+    const rawCategoryId = this.route.snapshot.paramMap.get('categoryId');
     const mode = this.route.snapshot.paramMap.get('mode') as ExamMode;
+    const flagged = this.route.snapshot.queryParamMap.get('flagged') === '1';
+    const retakeSessionId = this.route.snapshot.queryParamMap.get('retake');
 
-    if (!categoryId || (mode !== 'PRACTICE' && mode !== 'ACTUAL')) {
+    if (!rawCategoryId || (mode !== 'PRACTICE' && mode !== 'ACTUAL')) {
       this.router.navigate(['/categories']);
       return;
     }
 
+    // Special sentinel "all" means cross-category — only valid with flagged=1
+    const categoryId: number | null = rawCategoryId === 'all' ? null : Number(rawCategoryId);
+
     const limitParam = this.route.snapshot.queryParamMap.get('limit');
     const questionLimit = limitParam ? Number(limitParam) : undefined;
 
-    this.examService.start({ categoryId, mode, questionLimit }).subscribe({
-      next: s => { this.session.set(s); this.loading.set(false); this.initTimer(s); },
-      error: err => {
-        this.loading.set(false);
-        this.error.set(err?.error?.message ?? 'Could not start the exam.');
-      }
-    });
+    const onStarted = (s: ExamSessionDto) => {
+      this.session.set(s);
+      this.loading.set(false);
+      this.initTimer(s);
+      this.initPerQuestionState();
+    };
+    const onError = (err: any) => {
+      this.loading.set(false);
+      this.error.set(err?.error?.message ?? 'Could not start the exam.');
+    };
+
+    if (retakeSessionId) {
+      // Fetch the original session's detail, extract missed-question IDs, start with them.
+      this.examService.sessionDetail(Number(retakeSessionId)).subscribe({
+        next: detail => {
+          const missedIds = detail.answers
+            .filter(a => Number(a.pointsEarned) < Number(a.pointsPossible))
+            .map(a => a.questionId);
+          if (missedIds.length === 0) {
+            this.loading.set(false);
+            this.error.set('Nothing to retake — you got everything right in that session.');
+            return;
+          }
+          this.examService.start({
+            categoryId,
+            mode: 'PRACTICE',           // retakes are always practice
+            questionIds: missedIds
+          }).subscribe({ next: onStarted, error: onError });
+        },
+        error: onError
+      });
+    } else {
+      this.examService.start({ categoryId, mode, questionLimit, favoritesOnly: flagged })
+        .subscribe({ next: onStarted, error: onError });
+    }
   }
 
   submitAnswer(): void {
@@ -146,6 +210,13 @@ export class ExamComponent implements OnInit, OnDestroy {
         payload.matchPairs = Array.from(this.matches().entries())
           .map(([leftId, right]) => ({ leftId, rightId: right.id }));
         break;
+      case 'CLOZE':
+        payload.textAnswers = this.clozeAnswers().map(x => (x ?? '').trim());
+        if (payload.textAnswers.every(x => x.length === 0)) return;
+        break;
+      case 'ORDERING':
+        payload.orderedItemIds = this.orderingOrder().map(i => i.id);
+        break;
     }
 
     this.examService.submitAnswer(payload).subscribe({
@@ -179,7 +250,25 @@ export class ExamComponent implements OnInit, OnDestroy {
     this.trueFalseValue.set(null);
     this.matches.set(new Map());
     this.draggingItemId.set(null);
+    this.clozeAnswers.set([]);
+    this.orderingOrder.set([]);
     this.result.set(null);
+    this.initPerQuestionState();
+  }
+
+  /** Set up state for the CURRENT question (CLOZE blank array, ORDERING shuffled list). */
+  initPerQuestionState(): void {
+    const q = this.currentQuestion();
+    if (!q) return;
+    if (q.type === 'CLOZE') {
+      const n = q.clozeBlankCount ?? 0;
+      if (n > 0 && this.clozeAnswers().length !== n) {
+        this.clozeAnswers.set(Array.from({ length: n }, () => ''));
+      }
+    } else if (q.type === 'ORDERING') {
+      // Items come pre-shuffled from the server; keep as initial order
+      this.orderingOrder.set((q.orderingItems ?? []).slice());
+    }
   }
 
   private finish(): void {
@@ -292,6 +381,10 @@ export class ExamComponent implements OnInit, OnDestroy {
         return this.enumerationText().split('\n').some(x => x.trim().length > 0);
       case 'MATCHING':
         return !!q.leftItems && this.matches().size === q.leftItems.length;
+      case 'CLOZE':
+        return this.clozeAnswers().some(x => (x ?? '').trim().length > 0);
+      case 'ORDERING':
+        return this.orderingOrder().length === (q.orderingItems?.length ?? 0);
     }
   }
 
@@ -329,6 +422,65 @@ export class ExamComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopTimer();
+  }
+
+  // ===== Favorite / flag during exam =====
+  isFavorite(questionId: number | undefined): boolean {
+    if (questionId == null) return false;
+    return this.favoriteMap().get(questionId) ?? false;
+  }
+  toggleFavoriteCurrent(): void {
+    const q = this.currentQuestion();
+    if (!q) return;
+    const next = !this.isFavorite(q.id);
+    this.questionService.setFavorite(q.id, next).subscribe({
+      next: () => {
+        const m = new Map(this.favoriteMap());
+        m.set(q.id, next);
+        this.favoriteMap.set(m);
+      },
+      error: err => this.error.set(err?.error?.message ?? 'Could not update favorite.')
+    });
+  }
+
+  // ===== ORDERING drag-and-drop =====
+  onOrderingDragStart(event: DragEvent, index: number): void {
+    if (this.result() !== null) return;
+    event.dataTransfer?.setData('text/plain', String(index));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  }
+  onOrderingDragOver(event: DragEvent): void {
+    if (this.result() !== null) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  }
+  onOrderingDrop(event: DragEvent, targetIndex: number): void {
+    if (this.result() !== null) return;
+    event.preventDefault();
+    const raw = event.dataTransfer?.getData('text/plain');
+    const fromIndex = raw ? Number(raw) : -1;
+    if (fromIndex < 0 || fromIndex === targetIndex) return;
+    const list = this.orderingOrder().slice();
+    const [moved] = list.splice(fromIndex, 1);
+    list.splice(targetIndex, 0, moved);
+    this.orderingOrder.set(list);
+  }
+
+  isOrderingPosCorrect(item: OrderingItemDto, index: number): boolean {
+    return item.correctPosition === index;
+  }
+
+  /** Split CLOZE question text by '___' into text segments. There are (N+1) segments for N blanks. */
+  clozeSegments(text: string): string[] {
+    if (!text) return [''];
+    return text.split(/_{3,}/);
+  }
+
+  setClozeAnswer(index: number, value: string): void {
+    const arr = this.clozeAnswers().slice();
+    while (arr.length <= index) arr.push('');
+    arr[index] = value;
+    this.clozeAnswers.set(arr);
   }
 
   goHome(): void { this.router.navigate(['/categories']); }

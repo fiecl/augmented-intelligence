@@ -10,7 +10,18 @@
     <button class="btn btn-secondary" (click)="goHome()">Back to categories</button>
   </div>
 } @else if (finished() && sess) {
-  <div class="card results">
+  @if (isPerfectScore()) {
+    <div class="confetti">
+      @for (bit of confettiBits; track $index) {
+        <span class="bit"
+              [style.left]="bit.left"
+              [style.background]="bit.bg"
+              [style.--dx]="bit.dx"
+              [style.animation-delay]="bit.delay"></span>
+      }
+    </div>
+  }
+  <div class="card results" [class.perfect]="isPerfectScore()">
     <h1>Exam complete</h1>
     <p class="score">{{ pointsEarnedTotal() }} / {{ sess.pointsPossible }} points</p>
     @if (timeExpired()) {
@@ -34,7 +45,25 @@
         <h2>{{ sess.categoryName }}</h2>
         <p class="muted mode-tag">{{ sess.mode }}</p>
       </div>
-      <div class="progress">{{ progress() }}</div>
+      <div class="header-right">
+        @if (timerDisplay()) {
+          <div class="timer-badge"
+               [class.low]="timerLow()"
+               [class.expired]="timeExpired()">
+            ⏱ {{ timerDisplay() }}
+          </div>
+        }
+        <div class="progress-row">
+          <button type="button"
+                  class="fav-star"
+                  [class.on]="isFavorite(currentQuestion()?.id)"
+                  (click)="toggleFavoriteCurrent()"
+                  [title]="isFavorite(currentQuestion()?.id) ? 'Unflag this question' : 'Flag this question for later review'">
+            {{ isFavorite(currentQuestion()?.id) ? '★' : '☆' }}
+          </button>
+          <div class="progress">{{ progress() }}</div>
+        </div>
+      </div>
     </div>
 
     @if (currentQuestion(); as q) {
@@ -190,6 +219,45 @@
         </div>
       }
 
+      <!-- CLOZE -->
+      @if (q.type === 'CLOZE') {
+        <div class="cloze-wrap">
+          @let segs = clozeSegments(q.text);
+          <div class="cloze-sentence">
+            @for (seg of segs; track $index; let i = $index) {
+              <span class="cloze-seg">{{ seg }}</span>
+              @if (i < segs.length - 1) {
+                <input class="cloze-input"
+                       type="text"
+                       [value]="clozeAnswers()[i] ?? ''"
+                       (input)="setClozeAnswer(i, $any($event.target).value)"
+                       [disabled]="res !== null"
+                       placeholder="?" />
+              }
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ORDERING -->
+      @if (q.type === 'ORDERING') {
+        <p class="muted small-note">Drag items to put them in the correct order.</p>
+        <ol class="order-list">
+          @for (item of orderingOrder(); track item.id; let i = $index) {
+            <li class="order-row"
+                [class.correct]="res && isOrderingPosCorrect(item, i)"
+                [class.wrong]="res && !isOrderingPosCorrect(item, i)"
+                [draggable]="res === null"
+                (dragstart)="onOrderingDragStart($event, i)"
+                (dragover)="onOrderingDragOver($event)"
+                (drop)="onOrderingDrop($event, i)">
+              <span class="order-handle">⋮⋮</span>
+              <span class="order-text">{{ item.text }}</span>
+            </li>
+          }
+        </ol>
+      }
+
       <!-- Feedback -->
       @if (res; as r) {
         <div class="feedback" [class.correct]="r.correct" [class.partial]="!r.correct && r.pointsEarned > 0" [class.wrong]="!r.correct && r.pointsEarned === 0">
@@ -220,6 +288,29 @@
                   <li>{{ p.leftText }} → {{ p.rightText }}</li>
                 }
               </ul>
+            </div>
+          }
+          @if (r.clozeBlanks && q.type === 'CLOZE') {
+            <div class="cloze-feedback">
+              @for (b of r.clozeBlanks; track b.blankIndex) {
+                <div class="cloze-feedback-row" [class.correct]="b.correct" [class.wrong]="!b.correct">
+                  <strong>Blank {{ b.blankIndex + 1 }}:</strong>
+                  <span class="user">{{ b.userAnswer || '(blank)' }}</span>
+                  @if (!b.correct) {
+                    <span class="expected">→ {{ b.accepted.join(' / ') }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (r.correctOrdering && q.type === 'ORDERING') {
+            <div class="correct-ordering">
+              <p><strong>Correct order:</strong></p>
+              <ol>
+                @for (text of r.correctOrdering; track $index) {
+                  <li>{{ text }}</li>
+                }
+              </ol>
             </div>
           }
           @if (r.explanation) {

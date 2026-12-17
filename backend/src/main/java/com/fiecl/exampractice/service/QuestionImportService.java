@@ -23,8 +23,6 @@ public class QuestionImportService {
     public int importBatch(QuestionImportDto dto) {
         Category category = categoryService.findOrCreateByName(dto.category().trim());
 
-        // If a positive timer is given in the file, apply it (set once on first import;
-        // subsequent imports can update it the same way).
         if (dto.timeLimitMinutes() != null && dto.timeLimitMinutes() > 0) {
             category.setTimeLimitMinutes(dto.timeLimitMinutes());
         }
@@ -47,6 +45,7 @@ public class QuestionImportService {
                 .hint(nullIfBlank(dto.hint()))
                 .points(resolvePoints(dto.points()))
                 .scoringMode(resolveScoringMode(dto.scoringMode(), dto.type()))
+                .favorite(Boolean.TRUE.equals(dto.favorite()))
                 .build();
 
         switch (dto.type()) {
@@ -56,20 +55,21 @@ public class QuestionImportService {
             case ENUMERATION -> applyEnumeration(q, dto.items());
             case MULTI_SELECT -> applyMultipleChoice(q, dto.choices(), true);
             case MATCHING -> applyMatching(q, dto.pairs());
+            case CLOZE -> applyCloze(q, dto.blanks());
+            case ORDERING -> applyOrdering(q, dto.items());
         }
         return q;
     }
 
     static BigDecimal resolvePoints(BigDecimal provided) {
-        if (provided == null) return BigDecimal.ONE;
-        if (provided.signum() <= 0) return BigDecimal.ONE;
+        if (provided == null || provided.signum() <= 0) return BigDecimal.ONE;
         return provided;
     }
 
     static ScoringMode resolveScoringMode(ScoringMode provided, QuestionType type) {
         if (provided != null) return provided;
         return switch (type) {
-            case ENUMERATION, MATCHING -> ScoringMode.PARTIAL;
+            case ENUMERATION, MATCHING, CLOZE, ORDERING -> ScoringMode.PARTIAL;
             default -> ScoringMode.BINARY;
         };
     }
@@ -82,7 +82,8 @@ public class QuestionImportService {
         q.setCorrectAnswerText(cleaned.get(0));
         int order = 0;
         for (String a : cleaned) {
-            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(a).displayOrder(order++).build());
+            q.addAcceptedAnswer(AcceptedAnswer.builder()
+                    .answerText(a).displayOrder(order++).blankIndex(0).build());
         }
     }
 
@@ -101,7 +102,8 @@ public class QuestionImportService {
         if (cleaned.size() < 2) throw badRequest("ENUMERATION needs at least 2 items");
         int order = 0;
         for (String item : cleaned) {
-            q.addAcceptedAnswer(AcceptedAnswer.builder().answerText(item).displayOrder(order++).build());
+            q.addAcceptedAnswer(AcceptedAnswer.builder()
+                    .answerText(item).displayOrder(order++).blankIndex(0).build());
         }
     }
 
@@ -137,6 +139,53 @@ public class QuestionImportService {
                     .displayOrder(order++)
                     .build());
         }
+    }
+
+    private void applyCloze(Question q, List<QuestionImportDto.ImportedClozeBlank> blanks) {
+        int placeholderCount = countBlanks(q.getQuestionText());
+        if (placeholderCount == 0) {
+            throw badRequest("CLOZE question text must contain at least one '___' (triple underscore) blank");
+        }
+        if (blanks == null || blanks.isEmpty()) {
+            throw badRequest("CLOZE question missing 'blanks' array");
+        }
+        if (blanks.size() != placeholderCount) {
+            throw badRequest("CLOZE: " + placeholderCount + " blank(s) in text but " + blanks.size()
+                    + " blank answer sets provided");
+        }
+        for (int i = 0; i < blanks.size(); i++) {
+            List<String> accepted = cleanAnswers(blanks.get(i).accepted());
+            if (accepted.isEmpty()) {
+                throw badRequest("CLOZE blank " + (i + 1) + " needs at least one accepted answer");
+            }
+            int order = 0;
+            for (String a : accepted) {
+                q.addAcceptedAnswer(AcceptedAnswer.builder()
+                        .answerText(a)
+                        .displayOrder(order++)
+                        .blankIndex(i)
+                        .build());
+            }
+        }
+    }
+
+    private void applyOrdering(Question q, List<String> items) {
+        List<String> cleaned = cleanAnswers(items);
+        if (cleaned.size() < 2) throw badRequest("ORDERING needs at least 2 items");
+        int order = 0;
+        for (String item : cleaned) {
+            q.addAcceptedAnswer(AcceptedAnswer.builder()
+                    .answerText(item).displayOrder(order++).blankIndex(0).build());
+        }
+    }
+
+    /** Count occurrences of the "___" (3+ underscore) placeholder in the text. */
+    static int countBlanks(String text) {
+        if (text == null) return 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("_{3,}").matcher(text);
+        int n = 0;
+        while (m.find()) n++;
+        return n;
     }
 
     static List<String> cleanAnswers(List<String> raw) {

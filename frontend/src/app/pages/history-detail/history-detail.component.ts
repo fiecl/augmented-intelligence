@@ -28,6 +28,16 @@ export class HistoryDetailComponent implements OnInit {
     return possible > 0 ? Math.round((earned / possible) * 100) : 0;
   });
 
+  /** Questions where the user did NOT earn full points (incorrect or partial). */
+  readonly missedQuestionIds = computed<number[]>(() => {
+    const s = this.session();
+    if (!s) return [];
+    return s.answers
+      .filter(a => Number(a.pointsEarned) < Number(a.pointsPossible))
+      .map(a => a.questionId);
+  });
+  readonly missedCount = computed(() => this.missedQuestionIds().length);
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('sessionId'));
     if (!id) {
@@ -43,6 +53,16 @@ export class HistoryDetailComponent implements OnInit {
         this.loading.set(false);
         this.error.set(err?.error?.message ?? 'Could not load session details.');
       }
+    });
+  }
+
+  /** Start a fresh practice exam containing only the questions missed this session. */
+  retakeMissed(): void {
+    const s = this.session();
+    const ids = this.missedQuestionIds();
+    if (!s || ids.length === 0) return;
+    this.router.navigate(['/exam', s.categoryId, 'PRACTICE'], {
+      queryParams: { retake: s.sessionId }
     });
   }
 

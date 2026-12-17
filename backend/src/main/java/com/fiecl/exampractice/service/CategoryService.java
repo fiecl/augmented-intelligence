@@ -68,6 +68,20 @@ public class CategoryService {
         c.setName(req.name().trim());
         c.setDescription(req.description());
         c.setTimeLimitMinutes(req.timeLimitMinutes());
+        if (req.favorite() != null) c.setFavorite(req.favorite());
+        return toDto(c);
+    }
+
+    @Transactional(readOnly = true)
+    public long countFavoriteQuestions() {
+        return questionRepository.countByFavoriteTrue();
+    }
+
+    @Transactional
+    public CategoryDto setFavorite(Long id, boolean favorite) {
+        Category c = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+        c.setFavorite(favorite);
         return toDto(c);
     }
 
@@ -117,6 +131,7 @@ public class CategoryService {
         List<String> items = null;
         List<QuestionImportDto.ImportedChoice> choices = null;
         List<QuestionImportDto.ImportedPair> pairs = null;
+        List<QuestionImportDto.ImportedClozeBlank> blanks = null;
 
         switch (type) {
             case IDENTIFICATION -> {
@@ -131,7 +146,7 @@ public class CategoryService {
                 }
             }
             case TRUE_FALSE -> answer = List.of(q.getCorrectAnswerText());
-            case ENUMERATION -> items = q.getAcceptedAnswers().stream()
+            case ENUMERATION, ORDERING -> items = q.getAcceptedAnswers().stream()
                     .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
                     .map(AcceptedAnswer::getAnswerText)
                     .toList();
@@ -144,19 +159,33 @@ public class CategoryService {
                     .sorted(Comparator.comparingInt(MatchPair::getDisplayOrder))
                     .map(p -> new QuestionImportDto.ImportedPair(p.getLeftText(), p.getRightText()))
                     .toList();
+            case CLOZE -> {
+                java.util.TreeMap<Integer, java.util.List<String>> grouped = new java.util.TreeMap<>();
+                q.getAcceptedAnswers().stream()
+                        .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                        .forEach(a -> grouped.computeIfAbsent(a.getBlankIndex(),
+                                k -> new java.util.ArrayList<>()).add(a.getAnswerText()));
+                blanks = grouped.values().stream()
+                        .map(QuestionImportDto.ImportedClozeBlank::new)
+                        .toList();
+            }
         }
 
         // Only include scoringMode if it differs from the default for this type
         ScoringMode mode = q.getScoringMode();
-        ScoringMode defaultMode = (type == QuestionType.ENUMERATION || type == QuestionType.MATCHING)
-                ? ScoringMode.PARTIAL
-                : ScoringMode.BINARY;
+        ScoringMode defaultMode = switch (type) {
+            case ENUMERATION, MATCHING, CLOZE, ORDERING -> ScoringMode.PARTIAL;
+            default -> ScoringMode.BINARY;
+        };
         ScoringMode emittedMode = (mode == defaultMode) ? null : mode;
 
         // Emit points only if non-1 (importer treats null as 1)
         BigDecimal points = q.getPoints();
         BigDecimal emittedPoints = (points == null || points.compareTo(BigDecimal.ONE) == 0)
                 ? null : points;
+
+        // Emit favorite only when true
+        Boolean emittedFav = q.isFavorite() ? Boolean.TRUE : null;
 
         return new QuestionImportDto.ImportedQuestion(
                 type,
@@ -166,10 +195,12 @@ public class CategoryService {
                 q.getHint(),
                 emittedPoints,
                 emittedMode,
+                emittedFav,
                 answer,
                 items,
                 choices,
-                pairs
+                pairs,
+                blanks
         );
     }
 
@@ -179,7 +210,9 @@ public class CategoryService {
                 c.getName(),
                 c.getDescription(),
                 c.getTimeLimitMinutes(),
-                questionRepository.countByCategoryId(c.getId())
+                c.isFavorite(),
+                questionRepository.countByCategoryId(c.getId()),
+                questionRepository.countByCategoryIdAndFavoriteTrue(c.getId())
         );
     }
 }

@@ -27,6 +27,14 @@ export class CategoryService {
   }
 
   /** Download the category's full question bank as an importable JSON file. */
+  setFavorite(id: number, favorite: boolean): Observable<Category> {
+    return this.http.patch<Category>(`${this.baseUrl}/${id}/favorite`, { favorite });
+  }
+
+  favoriteQuestionCount(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(`${this.baseUrl}/favorites/count`);
+  }
+
   exportJson(id: number): Observable<HttpResponse<Blob>> {
     return this.http.get(`${this.baseUrl}/${id}/export`, {
       responseType: 'blob',

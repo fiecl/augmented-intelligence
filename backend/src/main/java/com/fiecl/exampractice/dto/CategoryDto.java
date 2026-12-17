@@ -5,5 +5,7 @@ public record CategoryDto(
         String name,
         String description,
         Integer timeLimitMinutes,
-        long questionCount
+        boolean favorite,
+        long questionCount,
+        long favoriteQuestionCount
 ) {}

@@ -18,10 +18,13 @@ public record CreateQuestionRequest(
         String hint,
         BigDecimal points,
         ScoringMode scoringMode,
+        Boolean favorite,
         List<String> answer,
         List<String> items,
         @Valid List<ChoiceInput> choices,
-        @Valid List<PairInput> pairs
+        @Valid List<PairInput> pairs,
+        /** For CLOZE: per-blank accepted answers (index 0 = first blank, etc.). */
+        @Valid List<ClozeBlankInput> blanks
 ) {
     public record ChoiceInput(
             @NotBlank String text,
@@ -32,5 +35,9 @@ public record CreateQuestionRequest(
     public record PairInput(
             @NotBlank String left,
             @NotBlank String right
+    ) {}
+
+    public record ClozeBlankInput(
+            @NotNull List<String> accepted
     ) {}
 }

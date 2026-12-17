@@ -34,4 +34,12 @@ public class AcceptedAnswer {
      */
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
+
+    /**
+     * For CLOZE questions: which blank this answer belongs to (0, 1, 2, …).
+     * 0 for everything else, so the column has a safe default.
+     */
+    @Column(name = "blank_index", nullable = false)
+    @Builder.Default
+    private int blankIndex = 0;
 }

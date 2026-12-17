@@ -39,6 +39,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/history/history.component').then(m => m.HistoryComponent)
   },
   {
+    path: 'stats',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/stats/stats.component').then(m => m.StatsComponent)
+  },
+  {
     path: 'history/:sessionId',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/history-detail/history-detail.component').then(m => m.HistoryDetailComponent)

@@ -9,6 +9,7 @@ import {
   SubmitAnswerRequest
 } from '../models/exam.model';
 import { SessionDetail } from '../models/session-detail.model';
+import { Stats } from '../models/stats.model';
 
 @Injectable({ providedIn: 'root' })
 export class ExamService {
@@ -29,6 +30,10 @@ export class ExamService {
 
   history(): Observable<ExamSessionDto[]> {
     return this.http.get<ExamSessionDto[]>(`${this.baseUrl}/history`);
+  }
+
+  stats(): Observable<Stats> {
+    return this.http.get<Stats>(`${this.baseUrl}/stats`);
   }
 
   sessionDetail(sessionId: number): Observable<SessionDetail> {

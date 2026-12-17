@@ -28,6 +28,11 @@ public class Category {
     @Column(name = "time_limit_minutes")
     private Integer timeLimitMinutes;
 
+    /** Pins this category to the top of the Categories page. */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean favorite = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

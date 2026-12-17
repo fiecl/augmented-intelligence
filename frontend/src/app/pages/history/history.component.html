@@ -24,8 +24,8 @@
         </tr>
       </thead>
       <tbody>
-        @for (s of sessions(); track s.sessionId) {
-          <tr>
+        @for (s of sessions(); track s.sessionId; let i = $index) {
+          <tr [style.--i]="i">
             <td>{{ s.startedAt | date:'medium' }}</td>
             <td>{{ s.categoryName }}</td>
             <td>

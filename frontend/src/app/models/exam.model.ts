@@ -4,7 +4,9 @@ export type QuestionType =
   | 'TRUE_FALSE'
   | 'ENUMERATION'
   | 'MULTI_SELECT'
-  | 'MATCHING';
+  | 'MATCHING'
+  | 'CLOZE'
+  | 'ORDERING';
 
 export type ScoringMode = 'BINARY' | 'PARTIAL' | 'RIGHT_MINUS_WRONG';
 
@@ -21,6 +23,12 @@ export interface MatchItemDto {
   text: string;
 }
 
+export interface OrderingItemDto {
+  id: number;
+  text: string;
+  correctPosition: number;
+}
+
 export interface QuestionDto {
   id: number;
   type: QuestionType;
@@ -32,12 +40,18 @@ export interface QuestionDto {
   expectedCount: number | null;
   leftItems: MatchItemDto[] | null;
   rightItems: MatchItemDto[] | null;
+  clozeBlankCount: number | null;
+  orderingItems: OrderingItemDto[] | null;
 }
 
 export interface StartExamRequest {
-  categoryId: number;
+  /** Null = "across all categories" (only valid with favoritesOnly=true). */
+  categoryId: number | null;
   mode: ExamMode;
   questionLimit?: number;
+  favoritesOnly?: boolean;
+  /** If set, use exactly these questions (e.g. "retake only what I got wrong"). */
+  questionIds?: number[];
 }
 
 export interface MatchSubmission {
@@ -53,11 +67,19 @@ export interface SubmitAnswerRequest {
   textAnswer?: string;
   textAnswers?: string[];
   matchPairs?: MatchSubmission[];
+  orderedItemIds?: number[];
 }
 
 export interface CorrectMatchPair {
   leftText: string;
   rightText: string;
+}
+
+export interface ClozeBlankResult {
+  blankIndex: number;
+  userAnswer: string;
+  correct: boolean;
+  accepted: string[];
 }
 
 export interface AnswerResult {
@@ -73,6 +95,8 @@ export interface AnswerResult {
   missedItems: string[] | null;
   extraItems: string[] | null;
   correctPairs: CorrectMatchPair[] | null;
+  clozeBlanks: ClozeBlankResult[] | null;
+  correctOrdering: string[] | null;
 }
 
 export interface ExamSessionDto {

@@ -29,6 +29,11 @@ public class CategoryController {
         return categoryService.listAll();
     }
 
+    @GetMapping("/favorites/count")
+    public java.util.Map<String, Long> favoriteQuestionCount() {
+        return java.util.Map.of("count", categoryService.countFavoriteQuestions());
+    }
+
     @GetMapping("/{id}")
     public CategoryDto get(@PathVariable Long id) {
         return categoryService.get(id);
@@ -50,6 +55,13 @@ public class CategoryController {
     public void delete(@PathVariable Long id) {
         categoryService.delete(id);
     }
+
+    @PatchMapping("/{id}/favorite")
+    public CategoryDto setFavorite(@PathVariable Long id, @RequestBody FavoriteBody body) {
+        return categoryService.setFavorite(id, body.favorite());
+    }
+
+    public record FavoriteBody(boolean favorite) {}
 
     /**
      * Download every question in this category as a JSON file that can be

@@ -12,7 +12,7 @@
 
   .count {
     font-size: 0.875rem;
-    color: #6b7280;
+    color: var(--text-muted);
     margin: 0;
   }
 
@@ -30,37 +30,47 @@
     font-size: 0.75rem;
     padding: 0.2rem 0.55rem;
     border-radius: 999px;
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--tag-bg);
+    color: var(--tag-text);
     border: 1px solid #e2e8f0;
   }
 
   .chip-timer {
-    background: #fff7ed;
-    color: #c2410c;
-    border-color: #fed7aa;
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    border-color: var(--warning-border);
     font-variant-numeric: tabular-nums;
   }
 
   .actions {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;           /* let icon buttons drop to a 2nd row if needed */
+    gap: 0.4rem;
     margin-top: auto;
     padding-top: 0.75rem;
     align-items: center;
   }
 
+  /* Primary action buttons: tighter padding so they fit alongside icons */
+  .actions > .btn:not(.btn-ghost):not(.btn-danger) {
+    padding: 0.45rem 0.8rem;
+    font-size: 0.875rem;
+  }
+
   .btn-ghost {
     background: transparent;
-    color: #6b7280;
-    border: 1px solid #e5e7eb;
-    padding: 0.4rem 0.6rem;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.55rem;
     border-radius: 6px;
     cursor: pointer;
+    min-width: 2.2rem;         /* square-ish icon buttons */
+    text-align: center;
+    flex-shrink: 0;
 
     &:hover:not(:disabled) {
-      background: #f3f4f6;
-      color: #0ea5e9;
+      background: var(--bg-page);
+      color: var(--accent);
     }
 
     &:disabled {
@@ -69,7 +79,7 @@
     }
   }
 
-  /* Push the first ghost button (manage ⚙︎) to the right; let download sit beside it */
+  /* Icon-button group gets pushed to the right side of its row */
   .actions > .btn-ghost:first-of-type {
     margin-left: auto;
   }
@@ -95,21 +105,160 @@
   font-size: 0.875rem;
 
   label {
-    color: #6b7280;
+    color: var(--text-muted);
     margin: 0;
   }
 
   select {
     padding: 0.3rem 0.5rem;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--border-strong);
     border-radius: 4px;
-    background: #fff;
+    background: var(--bg-input);
+    color: var(--text-primary);
     font-size: 0.875rem;
     cursor: pointer;
 
+    /* Native <option> elements don't inherit custom props reliably — give them
+       an explicit solid background/color so dropdowns in dark/galaxy don't
+       show black-on-black. */
+    option {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
     &:focus {
       outline: none;
-      border-color: #0ea5e9;
+      border-color: var(--accent);
     }
   }
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  h1 { margin: 0 0 0.25rem; }
+  p  { margin: 0; }
+
+  .review-all {
+    flex-shrink: 0;
+  }
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.4rem 0.75rem;
+  margin: 1rem 0;
+  color: var(--text-muted);
+
+  input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    &::placeholder { color: var(--text-muted); }
+  }
+  .clear-x {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 0 0.25rem;
+
+    &:hover { color: var(--text-primary); }
+  }
+  .result-count {
+    font-size: 0.8rem;
+  }
+}
+
+.empty-search {
+  text-align: center;
+  padding: 1rem;
+}
+
+.section-head {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.category-card {
+  &.is-fav {
+    border: 1px solid var(--accent);
+    box-shadow: var(--shadow-md), 0 0 0 3px var(--accent-soft);
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+
+    h2 { margin: 0; flex: 1; }
+  }
+
+  .fav-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 0.3rem 0.55rem;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: var(--radius-md);
+    transition: color 0.15s, background 0.15s;
+
+    &.on {
+      color: #f59e0b;
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+    }
+    &:hover { color: #f59e0b; }
+  }
+
+  .chip-fav {
+    background: rgba(245, 158, 11, 0.15);
+    color: #d97706;
+    border-color: rgba(245, 158, 11, 0.4);
+  }
+
+  .review-btn {
+    color: #d97706;
+    &:hover { color: #92400e; background: rgba(245, 158, 11, 0.15); }
+  }
+}
+
+/* Category grid: cards stagger in on page load */
+.category-card {
+  animation: fade-in-up var(--duration-base) var(--ease-smooth) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* Review-flagged chip pulses once when count changes */
+.review-all {
+  animation: pop-in var(--duration-base) var(--ease-snappy) both;
+}
+
+/* Section headings slide in */
+.section-head {
+  animation: fade-in var(--duration-slow) var(--ease-smooth) both;
 }

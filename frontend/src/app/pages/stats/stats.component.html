@@ -1,0 +1,91 @@
+@let s = stats();
+@let err = error();
+
+<div class="header-row">
+  <h1>Stats</h1>
+  <a routerLink="/history" class="muted">See history →</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (err) {
+  <p class="error">{{ err }}</p>
+} @else if (s && s.totalSessions === 0) {
+  <div class="card empty">
+    <p>No actual-mode exams yet. Take one to start building your stats.</p>
+    <a routerLink="/categories" class="btn">Go to categories</a>
+  </div>
+} @else if (s) {
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="card kpi" style="--i:0">
+      <div class="kpi-value">{{ s.totalSessions }}</div>
+      <div class="kpi-label">Exams taken</div>
+    </div>
+    <div class="card kpi" style="--i:1">
+      <div class="kpi-value">{{ s.totalQuestionsAnswered }}</div>
+      <div class="kpi-label">Questions answered</div>
+    </div>
+    <div class="card kpi" style="--i:2">
+      <div class="kpi-value">{{ s.averageScorePercent | number:'1.0-1' }}%</div>
+      <div class="kpi-label">Average score</div>
+    </div>
+  </div>
+
+  <!-- Line chart -->
+  <div class="card">
+    <h2>Score over time</h2>
+    <p class="muted">Each dot is one completed actual exam.</p>
+    <svg class="chart" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+         preserveAspectRatio="xMidYMid meet">
+      <!-- Horizontal grid lines + labels -->
+      @for (v of yTicks; track v) {
+        <line class="grid" [attr.x1]="padding.left" [attr.x2]="chartWidth - padding.right"
+              [attr.y1]="yTickPos(v)" [attr.y2]="yTickPos(v)" />
+        <text class="axis-label" [attr.x]="padding.left - 6" [attr.y]="yTickPos(v) + 4"
+              text-anchor="end">{{ v }}%</text>
+      }
+      <!-- Line + dots -->
+      @if (chartPoints().length > 0) {
+        <path class="series" [attr.d]="linePath()" fill="none" />
+        @for (d of dotPositions(); track trackByPoint($index, d.point)) {
+          <circle class="dot" [attr.cx]="d.cx" [attr.cy]="d.cy" r="4" [style.--i]="$index">
+            <title>{{ d.point.categoryName }} · {{ d.point.scorePercent | number:'1.0-1' }}% · {{ d.point.completedAt | date:'medium' }}</title>
+          </circle>
+        }
+      }
+    </svg>
+  </div>
+
+  <!-- Per-category breakdown -->
+  <div class="card">
+    <h2>By category</h2>
+    @if (s.perCategory.length === 0) {
+      <p class="muted">No completed sessions yet.</p>
+    } @else {
+      <table class="breakdown">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th class="n">Sessions</th>
+            <th class="n">Average</th>
+            <th class="n">Best</th>
+            <th>Last</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of s.perCategory; track trackByCat($index, c); let i = $index) {
+            <tr [style.--i]="i">
+              <td>{{ c.categoryName }}</td>
+              <td class="n">{{ c.sessions }}</td>
+              <td class="n">{{ c.averageScorePercent | number:'1.0-1' }}%</td>
+              <td class="n">{{ c.bestScorePercent | number:'1.0-1' }}%</td>
+              <td class="muted">{{ c.lastCompletedAt | date:'short' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}

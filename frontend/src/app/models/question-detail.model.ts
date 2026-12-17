@@ -15,6 +15,11 @@ export interface MatchPairDetail {
   displayOrder: number;
 }
 
+export interface ClozeBlank {
+  blankIndex: number;
+  acceptedAnswers: string[];
+}
+
 export interface QuestionDetail {
   id: number;
   categoryId: number;
@@ -26,8 +31,11 @@ export interface QuestionDetail {
   hint: string | null;
   points: number;
   scoringMode: ScoringMode;
+  favorite: boolean;
   correctAnswerText: string | null;
   acceptedAnswers: string[];
+  clozeBlanks: ClozeBlank[];
+  orderingItems: string[];
   choices: ChoiceDetail[];
   matchPairs: MatchPairDetail[];
 }
@@ -43,6 +51,10 @@ export interface PairInput {
   right: string;
 }
 
+export interface ClozeBlankInput {
+  accepted: string[];
+}
+
 export interface CreateQuestionRequest {
   categoryId: number;
   type: QuestionType;
@@ -52,10 +64,12 @@ export interface CreateQuestionRequest {
   hint?: string | null;
   points?: number;
   scoringMode?: ScoringMode;
+  favorite?: boolean;
   answer?: string[] | null;
   items?: string[] | null;
   choices?: ChoiceInput[];
   pairs?: PairInput[];
+  blanks?: ClozeBlankInput[];
 }
 
 export interface UpdateQuestionRequest {
@@ -65,14 +79,17 @@ export interface UpdateQuestionRequest {
   hint?: string | null;
   points?: number;
   scoringMode?: ScoringMode;
+  favorite?: boolean;
   answer?: string[] | null;
   items?: string[] | null;
   choices?: ChoiceInput[];
   pairs?: PairInput[];
+  blanks?: ClozeBlankInput[];
 }
 
 export interface UpdateCategoryRequest {
   name: string;
   description?: string | null;
   timeLimitMinutes?: number | null;
+  favorite?: boolean;
 }

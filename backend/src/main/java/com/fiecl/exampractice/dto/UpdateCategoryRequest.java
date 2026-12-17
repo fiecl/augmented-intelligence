@@ -6,5 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 public record UpdateCategoryRequest(
         @NotBlank String name,
         String description,
-        @Min(1) Integer timeLimitMinutes
+        @Min(1) Integer timeLimitMinutes,
+        Boolean favorite
 ) {}

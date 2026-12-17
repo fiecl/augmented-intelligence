@@ -1,14 +1,16 @@
 .topbar {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.25rem;
   padding: 0.75rem 1.5rem;
-  background: #1f2937;
-  color: #f9fafb;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  background: var(--bg-topbar);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  z-index: 10;
 
   .brand a {
-    color: #f9fafb;
+    color: var(--text-inverse);
     text-decoration: none;
     font-weight: 600;
     font-size: 1.1rem;
@@ -16,18 +18,45 @@
 
   .nav {
     display: flex;
-    gap: 1.25rem;
+    gap: 1rem;
     flex: 1;
 
     a {
-      color: #d1d5db;
+      color: rgba(255, 255, 255, 0.75);
       text-decoration: none;
       padding: 0.25rem 0.5rem;
-      border-radius: 4px;
-      transition: background 0.15s;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s, color 0.15s;
 
-      &:hover { background: #374151; color: #fff; }
-      &.active { color: #fff; background: #0ea5e9; }
+      &:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+      &.active { color: #fff; background: var(--accent); }
+    }
+  }
+
+  .theme-switcher {
+    display: inline-flex;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-pill);
+
+    .theme-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0.3rem 0.5rem;
+      border-radius: var(--radius-pill);
+      font-size: 1rem;
+      line-height: 1;
+      opacity: 0.55;
+      transition: opacity 0.15s, background 0.15s, transform 0.15s;
+
+      &:hover { opacity: 0.9; background: rgba(255, 255, 255, 0.1); }
+      &.active {
+        opacity: 1;
+        background: var(--accent);
+        transform: scale(1.05);
+      }
     }
   }
 
@@ -38,13 +67,13 @@
 
     .who {
       font-size: 0.875rem;
-      color: #9ca3af;
+      color: rgba(255, 255, 255, 0.6);
     }
 
     .link {
       background: none;
       border: none;
-      color: #0ea5e9;
+      color: var(--accent);
       cursor: pointer;
       font-size: 0.875rem;
       padding: 0.25rem 0.5rem;

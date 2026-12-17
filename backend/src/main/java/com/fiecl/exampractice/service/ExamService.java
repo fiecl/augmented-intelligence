@@ -40,13 +40,65 @@ public class ExamService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
 
-        Category category = categoryRepository.findById(req.categoryId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
-
+        boolean favoritesOnly = Boolean.TRUE.equals(req.favoritesOnly());
+        boolean specificIds = req.questionIds() != null && !req.questionIds().isEmpty();
         int limit = req.questionLimit() != null ? req.questionLimit() : UNLIMITED;
-        List<Question> questions = questionRepository.findRandomByCategory(category.getId(), limit);
-        if (questions.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No questions in this category yet");
+
+        Category category = null;
+        List<Question> questions;
+        String categoryName;
+        Long categoryIdForDto;
+        Integer timeLimitMinutes = null;
+
+        if (specificIds) {
+            // Explicit question list (e.g. "retake only what I got wrong").
+            // We still scope to a category for the session row, when given one.
+            List<Question> fetched = questionRepository.findAllById(req.questionIds());
+            if (fetched.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "None of the requested questions could be found (they may have been deleted).");
+            }
+            // Shuffle so the retake isn't in the same order as the original exam
+            List<Question> shuffled = new ArrayList<>(fetched);
+            Collections.shuffle(shuffled);
+            questions = shuffled;
+
+            if (req.categoryId() != null) {
+                category = categoryRepository.findById(req.categoryId()).orElse(null);
+            } else {
+                // No category given — infer from the first question
+                category = questions.get(0).getCategory();
+            }
+            categoryName = category != null ? "🔁 Retake: " + category.getName() : "🔁 Retake";
+            categoryIdForDto = category != null ? category.getId() : null;
+        } else if (req.categoryId() != null) {
+            category = categoryRepository.findById(req.categoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+            questions = favoritesOnly
+                    ? questionRepository.findRandomFavoriteByCategory(category.getId(), limit)
+                    : questionRepository.findRandomByCategory(category.getId(), limit);
+            if (questions.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        favoritesOnly
+                                ? "No favorited questions in this category yet"
+                                : "No questions in this category yet");
+            }
+            categoryName = category.getName();
+            categoryIdForDto = category.getId();
+            timeLimitMinutes = category.getTimeLimitMinutes();
+        } else {
+            // All-categories exam — only valid when favoritesOnly is set
+            if (!favoritesOnly) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "categoryId is required unless favoritesOnly=true");
+            }
+            questions = questionRepository.findRandomFavoriteAcross(limit);
+            if (questions.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "You haven't favorited any questions yet");
+            }
+            categoryName = "⭐ Favorites (all categories)";
+            categoryIdForDto = null;
         }
 
         List<QuestionDto> questionDtos = questions.stream().map(this::toQuestionDto).toList();
@@ -54,7 +106,7 @@ public class ExamService {
         Long sessionId = null;
         Instant startedAt = Instant.now();
         Instant expiresAt = null;
-        if (category.getTimeLimitMinutes() != null && category.getTimeLimitMinutes() > 0) {
+        if (category != null && category.getTimeLimitMinutes() != null && category.getTimeLimitMinutes() > 0) {
             expiresAt = startedAt.plus(Duration.ofMinutes(category.getTimeLimitMinutes()));
         }
 
@@ -62,7 +114,10 @@ public class ExamService {
                 .map(Question::getPoints)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        if (req.mode() == ExamMode.ACTUAL) {
+        // ACTUAL mode only persists a session when a real category is in play.
+        // A cross-category favorites exam, or a retake-specific-questions exam,
+        // is treated as practice (no history row to make sense of).
+        if (req.mode() == ExamMode.ACTUAL && category != null && !specificIds) {
             ExamSession session = ExamSession.builder()
                     .user(user)
                     .category(category)
@@ -78,8 +133,8 @@ public class ExamService {
             sessionId = session.getId();
         }
 
-        return new ExamSessionDto(sessionId, req.mode(), category.getId(), category.getName(),
-                startedAt, null, expiresAt, category.getTimeLimitMinutes(), false,
+        return new ExamSessionDto(sessionId, req.mode(), categoryIdForDto, categoryName,
+                startedAt, null, expiresAt, timeLimitMinutes, false,
                 questions.size(), 0,
                 BigDecimal.ZERO, pointsPossible, questionDtos);
     }
@@ -117,6 +172,8 @@ public class ExamService {
             case ENUMERATION -> gradeEnumeration(question, req);
             case MULTI_SELECT -> gradeMultiSelect(question, req);
             case MATCHING -> gradeMatching(question, req);
+            case CLOZE -> gradeCloze(question, req);
+            case ORDERING -> gradeOrdering(question, req);
         };
 
         BigDecimal pointsPossible = question.getPoints();
@@ -154,7 +211,9 @@ public class ExamService {
                 outcome.correctItems,
                 outcome.missedItems,
                 outcome.extraItems,
-                outcome.correctPairs
+                outcome.correctPairs,
+                outcome.clozeBlanks,
+                outcome.correctOrdering
         );
     }
 
@@ -357,6 +416,88 @@ public class ExamService {
         return o;
     }
 
+    private AnswerOutcome gradeCloze(Question q, SubmitAnswerRequest req) {
+        List<String> submitted = req.textAnswers() == null ? List.of() : req.textAnswers();
+
+        // Group accepted answers by blankIndex
+        java.util.TreeMap<Integer, List<AcceptedAnswer>> byBlank = new java.util.TreeMap<>();
+        for (AcceptedAnswer a : q.getAcceptedAnswers()) {
+            byBlank.computeIfAbsent(a.getBlankIndex(), k -> new ArrayList<>()).add(a);
+        }
+
+        int totalBlanks = byBlank.size();
+        int correct = 0;
+        List<AnswerResultDto.ClozeBlankResult> perBlank = new ArrayList<>();
+        List<String> displayAnswer = new ArrayList<>();
+
+        for (var entry : byBlank.entrySet()) {
+            int idx = entry.getKey();
+            List<AcceptedAnswer> accepted = entry.getValue();
+            String userStr = idx < submitted.size() ? submitted.get(idx) : "";
+            String norm = AnswerNormalizer.normalize(userStr == null ? "" : userStr);
+            boolean matched = accepted.stream()
+                    .anyMatch(a -> AnswerNormalizer.normalize(a.getAnswerText()).equals(norm));
+            if (matched) correct++;
+            perBlank.add(new AnswerResultDto.ClozeBlankResult(
+                    idx,
+                    userStr == null ? "" : userStr,
+                    matched,
+                    accepted.stream().map(AcceptedAnswer::getAnswerText).toList()
+            ));
+            // first accepted spelling is the "display" answer
+            displayAnswer.add(accepted.get(0).getAnswerText());
+        }
+
+        AnswerOutcome o = new AnswerOutcome();
+        o.totalExpected = totalBlanks;
+        o.correctCount = correct;
+        o.wrongCount = totalBlanks - correct;
+        o.userAnswerForLog = String.join(" | ", submitted);
+        o.correctAnswerDisplay = String.join(" | ", displayAnswer);
+        o.clozeBlanks = perBlank;
+        return o;
+    }
+
+    private AnswerOutcome gradeOrdering(Question q, SubmitAnswerRequest req) {
+        List<Long> userOrder = req.orderedItemIds() == null ? List.of() : req.orderedItemIds();
+
+        // Items in correct order (displayOrder is the correct position)
+        List<AcceptedAnswer> itemsInOrder = q.getAcceptedAnswers().stream()
+                .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                .toList();
+        int total = itemsInOrder.size();
+
+        // Map id -> correct position (0-indexed)
+        java.util.Map<Long, Integer> correctPositionById = new java.util.HashMap<>();
+        for (int i = 0; i < itemsInOrder.size(); i++) {
+            correctPositionById.put(itemsInOrder.get(i).getId(), i);
+        }
+
+        int correct = 0;
+        for (int i = 0; i < userOrder.size() && i < total; i++) {
+            Integer expected = correctPositionById.get(userOrder.get(i));
+            if (expected != null && expected == i) correct++;
+        }
+
+        // Build the "user answer" log as the ordered text list
+        java.util.Map<Long, String> textById = new java.util.HashMap<>();
+        for (AcceptedAnswer a : itemsInOrder) textById.put(a.getId(), a.getAnswerText());
+        String userLog = userOrder.stream()
+                .map(id -> textById.getOrDefault(id, "?"))
+                .collect(java.util.stream.Collectors.joining(" → "));
+
+        AnswerOutcome o = new AnswerOutcome();
+        o.totalExpected = total;
+        o.correctCount = correct;
+        o.wrongCount = total - correct;
+        o.userAnswerForLog = userLog;
+        o.correctAnswerDisplay = itemsInOrder.stream()
+                .map(AcceptedAnswer::getAnswerText)
+                .collect(java.util.stream.Collectors.joining(" → "));
+        o.correctOrdering = itemsInOrder.stream().map(AcceptedAnswer::getAnswerText).toList();
+        return o;
+    }
+
     // ===== session ops =====
 
     @Transactional(readOnly = true)
@@ -462,6 +603,73 @@ public class ExamService {
     }
 
     @Transactional(readOnly = true)
+    public StatsDto getStats(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+
+        List<ExamSession> sessions = sessionRepository.findByUserIdOrderByStartedAtDesc(user.getId());
+        List<ExamSession> completed = sessions.stream()
+                .filter(s -> s.getCompletedAt() != null && s.getPointsPossible().signum() > 0)
+                .toList();
+
+        // Sort ascending for the time series; keep descending in sessions
+        List<ExamSession> timeAsc = new ArrayList<>(completed);
+        timeAsc.sort(Comparator.comparing(ExamSession::getCompletedAt));
+
+        List<StatsDto.SessionPoint> points = timeAsc.stream()
+                .map(s -> new StatsDto.SessionPoint(
+                        s.getId(),
+                        s.getCategory().getId(),
+                        s.getCategory().getName(),
+                        s.getCompletedAt(),
+                        percent(s.getPointsEarned(), s.getPointsPossible()),
+                        s.getPointsEarned(),
+                        s.getPointsPossible()))
+                .toList();
+
+        // Aggregate per-category
+        java.util.Map<Long, List<ExamSession>> byCategory = new java.util.LinkedHashMap<>();
+        for (ExamSession s : completed) {
+            byCategory.computeIfAbsent(s.getCategory().getId(), k -> new ArrayList<>()).add(s);
+        }
+        List<StatsDto.CategoryBreakdown> perCategory = byCategory.entrySet().stream()
+                .map(e -> {
+                    List<ExamSession> list = e.getValue();
+                    BigDecimal avg = averagePercent(list);
+                    BigDecimal best = list.stream()
+                            .map(s -> percent(s.getPointsEarned(), s.getPointsPossible()))
+                            .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+                    Instant last = list.stream()
+                            .map(ExamSession::getCompletedAt)
+                            .max(Instant::compareTo).orElse(null);
+                    return new StatsDto.CategoryBreakdown(
+                            e.getKey(),
+                            list.get(0).getCategory().getName(),
+                            list.size(), avg, best, last);
+                })
+                .sorted(Comparator.comparing(StatsDto.CategoryBreakdown::categoryName))
+                .toList();
+
+        int totalQuestions = completed.stream().mapToInt(ExamSession::getTotalQuestions).sum();
+        BigDecimal overallAvg = averagePercent(completed);
+
+        return new StatsDto(completed.size(), totalQuestions, overallAvg, points, perCategory);
+    }
+
+    private static BigDecimal percent(BigDecimal earned, BigDecimal possible) {
+        if (possible == null || possible.signum() <= 0) return BigDecimal.ZERO;
+        return earned.multiply(BigDecimal.valueOf(100))
+                .divide(possible, 2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal averagePercent(List<ExamSession> list) {
+        if (list.isEmpty()) return BigDecimal.ZERO;
+        BigDecimal sum = BigDecimal.ZERO;
+        for (ExamSession s : list) sum = sum.add(percent(s.getPointsEarned(), s.getPointsPossible()));
+        return sum.divide(BigDecimal.valueOf(list.size()), 2, RoundingMode.HALF_UP);
+    }
+
+    @Transactional(readOnly = true)
     public List<ExamSessionDto> listHistory(String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
@@ -495,6 +703,8 @@ public class ExamService {
         Integer expectedCount = null;
         List<MatchItemDto> leftItems = null;
         List<MatchItemDto> rightItems = null;
+        Integer clozeBlankCount = null;
+        List<OrderingItemDto> orderingItems = null;
 
         switch (q.getQuestionType()) {
             case MULTIPLE_CHOICE, MULTI_SELECT -> {
@@ -523,12 +733,31 @@ public class ExamService {
                 leftItems = lefts;
                 rightItems = rights;
             }
+            case CLOZE -> {
+                java.util.Set<Integer> uniqueBlanks = new java.util.HashSet<>();
+                q.getAcceptedAnswers().forEach(a -> uniqueBlanks.add(a.getBlankIndex()));
+                clozeBlankCount = uniqueBlanks.isEmpty()
+                        ? QuestionImportService.countBlanks(q.getQuestionText())
+                        : uniqueBlanks.size();
+            }
+            case ORDERING -> {
+                List<AcceptedAnswer> sorted = q.getAcceptedAnswers().stream()
+                        .sorted(Comparator.comparingInt(AcceptedAnswer::getDisplayOrder))
+                        .toList();
+                List<OrderingItemDto> items = new ArrayList<>();
+                for (int i = 0; i < sorted.size(); i++) {
+                    items.add(new OrderingItemDto(sorted.get(i).getId(), sorted.get(i).getAnswerText(), i));
+                }
+                Collections.shuffle(items);
+                orderingItems = items;
+            }
             default -> {}
         }
 
         return new QuestionDto(q.getId(), q.getQuestionType(), q.getQuestionText(),
                                q.getImageUrl(), q.getHint(), q.getPoints(),
-                               choices, expectedCount, leftItems, rightItems);
+                               choices, expectedCount, leftItems, rightItems,
+                               clozeBlankCount, orderingItems);
     }
 
     private static ResponseStatusException badReq(String msg) {
@@ -547,5 +776,7 @@ public class ExamService {
         List<String> missedItems;
         List<String> extraItems;
         List<AnswerResultDto.CorrectMatchPair> correctPairs;
+        List<AnswerResultDto.ClozeBlankResult> clozeBlanks;
+        List<String> correctOrdering;
     }
 }

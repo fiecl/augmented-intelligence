@@ -55,6 +55,11 @@ public class Question {
     @Builder.Default
     private ScoringMode scoringMode = ScoringMode.BINARY;
 
+    /** User-flagged "review this later" marker. */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean favorite = false;
+
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     private List<QuestionChoice> choices = new ArrayList<>();

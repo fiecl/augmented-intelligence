@@ -42,6 +42,11 @@ public class ExamController {
         return examService.listHistory(username);
     }
 
+    @GetMapping("/stats")
+    public com.fiecl.exampractice.dto.StatsDto stats(@AuthenticationPrincipal String username) {
+        return examService.getStats(username);
+    }
+
     @GetMapping("/sessions/{sessionId}")
     public com.fiecl.exampractice.dto.SessionDetailDto sessionDetail(@AuthenticationPrincipal String username,
                                                                      @PathVariable Long sessionId) {

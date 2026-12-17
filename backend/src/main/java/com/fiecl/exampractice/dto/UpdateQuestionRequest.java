@@ -14,8 +14,10 @@ public record UpdateQuestionRequest(
         String hint,
         BigDecimal points,
         ScoringMode scoringMode,
+        Boolean favorite,
         List<String> answer,
         List<String> items,
         @Valid List<CreateQuestionRequest.ChoiceInput> choices,
-        @Valid List<CreateQuestionRequest.PairInput> pairs
+        @Valid List<CreateQuestionRequest.PairInput> pairs,
+        @Valid List<CreateQuestionRequest.ClozeBlankInput> blanks
 ) {}

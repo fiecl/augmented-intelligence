@@ -7,6 +7,7 @@ import { QuestionService } from '../../services/question.service';
 import { Category } from '../../models/category.model';
 import {
   ChoiceInput,
+  ClozeBlankInput,
   CreateQuestionRequest,
   PairInput,
   QuestionDetail,
@@ -60,10 +61,42 @@ export class ManageComponent implements OnInit {
   formError = signal<string | null>(null);
   saving = signal(false);
 
+  /** Per-blank accepted answers for CLOZE; one entry per '___' in the text. */
+  formBlanks: ClozeBlankInput[] = [];
+
+  // --- Search / bulk selection state ---
+  searchText = signal<string>('');
+  selectedIds = signal<Set<number>>(new Set());
+  bulkBusy = signal(false);
+
   readonly editorOpen = computed(() => this.editor().kind !== 'closed');
   readonly editorQuestionId = computed(() => {
     const e = this.editor();
     return e.kind === 'edit' ? e.questionId : null;
+  });
+
+  /** Lowercased, trimmed search filter applied to the question list. */
+  readonly filteredQuestions = computed<QuestionDetail[]>(() => {
+    const term = this.searchText().trim().toLowerCase();
+    const all = this.questions();
+    if (!term) return all;
+    return all.filter(q =>
+      q.text.toLowerCase().includes(term) ||
+      (q.correctAnswerText ?? '').toLowerCase().includes(term) ||
+      q.acceptedAnswers.some(a => a.toLowerCase().includes(term)) ||
+      q.choices.some(c => c.text.toLowerCase().includes(term)) ||
+      q.matchPairs.some(mp =>
+        mp.leftText.toLowerCase().includes(term) ||
+        mp.rightText.toLowerCase().includes(term))
+    );
+  });
+
+  readonly selectedCount = computed(() => this.selectedIds().size);
+  readonly allVisibleSelected = computed(() => {
+    const fq = this.filteredQuestions();
+    if (fq.length === 0) return false;
+    const sel = this.selectedIds();
+    return fq.every(q => sel.has(q.id));
   });
 
   ngOnInit(): void {
@@ -167,7 +200,11 @@ export class ManageComponent implements OnInit {
     this.formAnswer = q.type === 'IDENTIFICATION'
       ? (q.acceptedAnswers?.length ? q.acceptedAnswers.join('\n') : (q.correctAnswerText ?? ''))
       : '';
-    this.formItems = q.type === 'ENUMERATION' ? (q.acceptedAnswers ?? []).join('\n') : '';
+    this.formItems = q.type === 'ENUMERATION' ? (q.acceptedAnswers ?? []).join('\n') :
+                     q.type === 'ORDERING'    ? (q.orderingItems  ?? []).join('\n') : '';
+    this.formBlanks = q.type === 'CLOZE'
+      ? (q.clozeBlanks ?? []).map(b => ({ accepted: b.acceptedAnswers.slice() }))
+      : [];
     this.formTrueFalse = (q.correctAnswerText === 'false' ? 'false' : 'true');
     this.formChoices = (q.type === 'MULTIPLE_CHOICE' || q.type === 'MULTI_SELECT') && q.choices.length > 0
       ? q.choices.map(c => ({ text: c.text, correct: c.correct, imageUrl: c.imageUrl ?? '' }))
@@ -196,17 +233,49 @@ export class ManageComponent implements OnInit {
     this.formTrueFalse = 'true';
     this.formChoices = this.defaultChoicesFor(this.formType);
     this.formPairs = this.defaultPairsFor(this.formType);
+    this.formBlanks = this.defaultBlanksFor(this.formType, this.formText);
     this.formError.set(null);
   }
 
+  defaultBlanksFor(type: QuestionType, text: string): ClozeBlankInput[] {
+    if (type !== 'CLOZE') return [];
+    const n = this.countBlanks(text);
+    return Array.from({ length: Math.max(1, n) }, () => ({ accepted: [''] }));
+  }
+
+  /** Count occurrences of 3+ consecutive underscores in the question text. */
+  countBlanks(text: string): number {
+    const matches = (text || '').match(/_{3,}/g);
+    return matches ? matches.length : 0;
+  }
+
+  /** Sync the blanks array when the user adds/removes '___' from the text. */
+  onClozeTextChange(): void {
+    if (this.formType !== 'CLOZE') return;
+    const want = Math.max(1, this.countBlanks(this.formText));
+    while (this.formBlanks.length < want) this.formBlanks.push({ accepted: [''] });
+    while (this.formBlanks.length > want) this.formBlanks.pop();
+  }
+
+  blankAcceptedText(i: number): string {
+    return this.formBlanks[i]?.accepted.join('\n') ?? '';
+  }
+  setBlankAccepted(i: number, raw: string): void {
+    if (!this.formBlanks[i]) return;
+    this.formBlanks[i].accepted = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+    if (this.formBlanks[i].accepted.length === 0) this.formBlanks[i].accepted = [''];
+  }
+
   defaultScoringModeFor(type: QuestionType): ScoringMode {
-    return (type === 'ENUMERATION' || type === 'MATCHING') ? 'PARTIAL' : 'BINARY';
+    return (type === 'ENUMERATION' || type === 'MATCHING' || type === 'CLOZE' || type === 'ORDERING') ? 'PARTIAL' : 'BINARY';
   }
 
   isMultiAnswerType(): boolean {
     return this.formType === 'ENUMERATION' ||
            this.formType === 'MATCHING' ||
-           this.formType === 'MULTI_SELECT';
+           this.formType === 'MULTI_SELECT' ||
+           this.formType === 'CLOZE' ||
+           this.formType === 'ORDERING';
   }
 
   private defaultChoicesFor(type: QuestionType): ChoiceInput[] {
@@ -321,6 +390,33 @@ export class ManageComponent implements OnInit {
         base.pairs = pairs;
         break;
       }
+      case 'CLOZE': {
+        const placeholders = this.countBlanks(this.formText);
+        if (placeholders === 0) {
+          this.formError.set("Cloze text must contain at least one '___' blank.");
+          return;
+        }
+        if (this.formBlanks.length !== placeholders) {
+          this.formError.set(`Text has ${placeholders} blank(s) but you've defined ${this.formBlanks.length} answer set(s).`);
+          return;
+        }
+        for (let i = 0; i < this.formBlanks.length; i++) {
+          const list = this.formBlanks[i].accepted.filter(s => s.trim().length > 0);
+          if (list.length === 0) {
+            this.formError.set(`Blank ${i + 1} needs at least one accepted answer.`);
+            return;
+          }
+          this.formBlanks[i] = { accepted: list };
+        }
+        base.blanks = this.formBlanks;
+        break;
+      }
+      case 'ORDERING': {
+        const items = this.formItems.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+        if (items.length < 2) { this.formError.set('Ordering needs at least 2 items.'); return; }
+        base.items = items;
+        break;
+      }
     }
 
     this.saving.set(true); this.formError.set(null);
@@ -370,6 +466,98 @@ export class ManageComponent implements OnInit {
     this.questionService.delete(q.id).subscribe({
       next: () => this.load(),
       error: err => this.error.set(err?.error?.message ?? 'Delete failed.')
+    });
+  }
+
+
+  // === Favorite toggle (single) ===
+  toggleFavorite(q: QuestionDetail): void {
+    this.questionService.setFavorite(q.id, !q.favorite).subscribe({
+      next: updated => {
+        this.questions.update(list => list.map(x => x.id === q.id ? updated : x));
+      },
+      error: err => this.error.set(err?.error?.message ?? 'Could not update favorite.')
+    });
+  }
+
+  // === Selection ===
+  isSelected(id: number): boolean { return this.selectedIds().has(id); }
+  toggleSelected(id: number): void {
+    const next = new Set(this.selectedIds());
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this.selectedIds.set(next);
+  }
+  selectAllVisible(select: boolean): void {
+    const next = new Set(this.selectedIds());
+    for (const q of this.filteredQuestions()) {
+      if (select) next.add(q.id); else next.delete(q.id);
+    }
+    this.selectedIds.set(next);
+  }
+  clearSelection(): void { this.selectedIds.set(new Set()); }
+
+  // === Bulk ops ===
+  bulkDelete(): void {
+    const ids = Array.from(this.selectedIds());
+    if (ids.length === 0) return;
+    if (!confirm(`Delete ${ids.length} question(s)? Cannot be undone.`)) return;
+    this.bulkBusy.set(true);
+    this.questionService.batchDelete(ids).subscribe({
+      next: res => {
+        this.bulkBusy.set(false);
+        if (res.failedIds.length > 0) {
+          this.error.set(`Deleted ${res.deleted}. ${res.failedIds.length} couldn't be removed (referenced in past exams).`);
+        }
+        this.clearSelection();
+        this.load();
+      },
+      error: err => {
+        this.bulkBusy.set(false);
+        this.error.set(err?.error?.message ?? 'Bulk delete failed.');
+      }
+    });
+  }
+
+  bulkSetFavorite(fav: boolean): void {
+    const ids = Array.from(this.selectedIds());
+    if (ids.length === 0) return;
+    this.bulkBusy.set(true);
+    this.questionService.batchUpdate(ids, { favorite: fav }).subscribe({
+      next: () => { this.bulkBusy.set(false); this.clearSelection(); this.load(); },
+      error: err => {
+        this.bulkBusy.set(false);
+        this.error.set(err?.error?.message ?? 'Bulk update failed.');
+      }
+    });
+  }
+
+  bulkSetPoints(): void {
+    const ids = Array.from(this.selectedIds());
+    if (ids.length === 0) return;
+    const raw = prompt(`Set points for ${ids.length} question(s). Current values will be overwritten.`);
+    if (raw == null) return;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) { this.error.set('Points must be a positive number.'); return; }
+    this.bulkBusy.set(true);
+    this.questionService.batchUpdate(ids, { points: n }).subscribe({
+      next: () => { this.bulkBusy.set(false); this.clearSelection(); this.load(); },
+      error: err => {
+        this.bulkBusy.set(false);
+        this.error.set(err?.error?.message ?? 'Bulk update failed.');
+      }
+    });
+  }
+
+  bulkSetScoringMode(mode: ScoringMode): void {
+    const ids = Array.from(this.selectedIds());
+    if (ids.length === 0) return;
+    this.bulkBusy.set(true);
+    this.questionService.batchUpdate(ids, { scoringMode: mode }).subscribe({
+      next: () => { this.bulkBusy.set(false); this.clearSelection(); this.load(); },
+      error: err => {
+        this.bulkBusy.set(false);
+        this.error.set(err?.error?.message ?? 'Bulk update failed.');
+      }
     });
   }
 }

@@ -11,16 +11,17 @@
   th, td {
     padding: 0.85rem 1rem;
     text-align: left;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
   }
 
   th {
-    background: #f9fafb;
+    background: var(--bg-elevated);
     font-weight: 600;
     font-size: 0.85rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #6b7280;
+    color: var(--text-muted);
   }
 
   tr:last-child td {
@@ -41,8 +42,8 @@
   }
 
   &.pending {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--amber-bg);
+    color: var(--amber-text);
   }
 }
 
@@ -52,33 +53,51 @@
   margin-top: 1rem;
 }
 
+/* IMPORTANT: .row-actions is applied to a <td>. Don't override its display —
+   that breaks CSS table layout and misaligns the cell. Just whitespace-no-wrap
+   the content and let vertical-align from the parent td rule center it. */
 .row-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+  white-space: nowrap;
 }
 
-.btn-link {
-  color: #0ea5e9;
-  text-decoration: none;
-  font-size: 0.875rem;
-  padding: 0.25rem 0.5rem;
+.btn-link,
+.btn-link-danger {
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 1.2;
+  padding: 0.35rem 0.6rem;
   border-radius: 4px;
+  font-size: 0.875rem;
+  margin-right: 0.3rem;
+}
+.btn-link:last-child,
+.btn-link-danger:last-child { margin-right: 0; }
 
-  &:hover { background: #e0f2fe; }
+.btn-link {
+  color: var(--accent);
+  text-decoration: none;
+
+  &:hover { background: var(--accent-soft); }
 }
 
 .btn-link-danger {
   background: none;
   border: none;
-  color: #9ca3af;
-  font-size: 1rem;
+  color: var(--text-muted);
   cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
 
   &:hover {
-    color: #b91c1c;
-    background: #fee2e2;
+    color: var(--danger-text);
+    background: var(--danger-bg);
   }
 }
+
+tbody tr {
+  animation: fade-in var(--duration-base) var(--ease-smooth) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+  transition: background var(--duration-fast) var(--ease-smooth);
+  &:hover { background: var(--bg-elevated); }
+}
+
+.badge { transition: background var(--duration-base), color var(--duration-base); }
+.badge.done { animation: pop-in var(--duration-base) var(--ease-snappy) both; }
