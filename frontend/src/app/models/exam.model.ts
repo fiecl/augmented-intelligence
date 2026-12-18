@@ -45,7 +45,7 @@ export interface QuestionDto {
 }
 
 export interface StartExamRequest {
-  /** Null = "across all categories" (only valid with favoritesOnly=true). */
+  /** Null = "across all categories" (only valid with favoritesOnly=true, tagId, or random mix). */
   categoryId: number | null;
   mode: ExamMode;
   questionLimit?: number;

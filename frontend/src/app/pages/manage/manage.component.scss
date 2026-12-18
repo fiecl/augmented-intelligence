@@ -559,3 +559,189 @@
 
 /* Favorite star has a pop animation when toggled on */
 .fav-btn.on { animation: pop-in var(--duration-base) var(--ease-snappy); }
+
+/* Tag chips in the editor */
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.25rem 0;
+
+  .tag-chip {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s var(--ease-smooth);
+
+    &:hover { background: var(--accent-soft); color: var(--accent); }
+    &.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+  }
+}
+
+.tag-add-row {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+
+  input {
+    flex: 1;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+  }
+}
+
+/* Tag chips on question-list rows */
+.q-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+
+  .q-tag {
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 0.05rem 0.5rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.7rem;
+  }
+}
+
+/* Editor head: title + preview toggle */
+.editor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+
+  h2 { margin: 0; }
+
+  .preview-toggle {
+    font-size: 0.85rem;
+    color: var(--accent);
+    &.on { background: var(--accent-soft); }
+  }
+}
+
+/* Preview panel beside the editor */
+.preview-panel {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  animation: fade-in-up 0.2s var(--ease-smooth) both;
+
+  .preview-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .preview-q-text {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+  }
+
+  .preview-hint {
+    color: var(--amber-text);
+    font-style: italic;
+    font-size: 0.9rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .preview-choices {
+    list-style: none;
+    padding-left: 0;
+    margin: 0.25rem 0 0;
+    li {
+      padding: 0.25rem 0;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+  }
+
+  .preview-blank {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.9rem;
+    margin: 0.5rem 0;
+  }
+
+  .preview-cloze {
+    line-height: 2;
+    color: var(--text-primary);
+    .preview-input-slot {
+      display: inline-block;
+      margin: 0 0.3rem;
+      padding: 0.1rem 0.4rem;
+      border: 1px dashed var(--border-strong);
+      border-radius: 4px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+/* Tag filter bar above the Manage list */
+.tag-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  align-items: center;
+
+  .muted { margin-right: 0.3rem; font-size: 0.85rem; }
+  .tag-filter {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 0.18rem 0.6rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.15s var(--ease-smooth);
+
+    &:hover { background: var(--accent-soft); color: var(--accent); }
+    &.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+  }
+}
+
+/* Delete-x button next to each tag chip in the editor */
+.tag-chip-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+
+  .tag-chip-delete {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.95rem;
+    padding: 0 0.3rem;
+    border-radius: 50%;
+    &:hover { color: var(--danger-text); background: var(--danger-bg); }
+  }
+}

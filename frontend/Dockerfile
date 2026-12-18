@@ -4,7 +4,7 @@ WORKDIR /build
 
 # Cache deps
 COPY package*.json ./
-RUN npm ci
+RUN npm install --no-audit --no-fund
 
 # Build Angular
 COPY . .

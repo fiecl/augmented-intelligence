@@ -27,6 +27,10 @@ export class CategoryService {
   }
 
   /** Download the category's full question bank as an importable JSON file. */
+  duplicate(id: number): Observable<Category> {
+    return this.http.post<Category>(`${this.baseUrl}/${id}/duplicate`, {});
+  }
+
   setFavorite(id: number, favorite: boolean): Observable<Category> {
     return this.http.patch<Category>(`${this.baseUrl}/${id}/favorite`, { favorite });
   }

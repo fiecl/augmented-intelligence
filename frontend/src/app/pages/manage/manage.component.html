@@ -48,10 +48,31 @@
         <div class="header-actions">
           <button class="btn btn-secondary" (click)="startRename()">Edit</button>
           <button class="btn btn-secondary"
+                  (click)="duplicateCategory()"
+                  [disabled]="duplicating()"
+                  title="Make a copy of this category with all its questions">
+            ⎘ Duplicate
+            @if (duplicating()) { <span class="muted"> …</span> }
+          </button>
+          <button class="btn btn-secondary"
                   (click)="exportCategory()"
                   [disabled]="exporting()"
                   title="Download this category as a JSON file">
-            ⬇ Export
+            ⬇ JSON
+          </button>
+          <button class="btn btn-secondary"
+                  (click)="exportPdf('questions-only')"
+                  [disabled]="pdfBusy() !== null || questions().length === 0"
+                  title="Download a printable PDF with questions only (no answers)">
+            📄 PDF (questions)
+            @if (pdfBusy() === 'questions') { <span class="muted"> …</span> }
+          </button>
+          <button class="btn btn-secondary"
+                  (click)="exportPdf('answers')"
+                  [disabled]="pdfBusy() !== null || questions().length === 0"
+                  title="Download a printable PDF including the answer key">
+            📄 PDF (with answers)
+            @if (pdfBusy() === 'answers') { <span class="muted"> …</span> }
           </button>
           <button class="btn btn-danger" (click)="deleteCategory()">Delete category</button>
         </div>
@@ -69,7 +90,14 @@
   <!-- Editor template (reused for both add at the top and inline edit under a row) -->
   <ng-template #editorTpl>
     <div class="card editor">
-      <h2>{{ editor().kind === 'add' ? 'Add question' : 'Edit question' }}</h2>
+      <div class="editor-head">
+        <h2>{{ editor().kind === 'add' ? 'Add question' : 'Edit question' }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm preview-toggle"
+                (click)="togglePreview()"
+                [class.on]="previewOpen()">
+          {{ previewOpen() ? '✕ Close preview' : '👁 Preview' }}
+        </button>
+      </div>
 
       <div class="form">
         <div>
@@ -304,6 +332,16 @@
           </div>
         }
 
+        <!-- Personal notes (not shown to exam-takers) -->
+        <div>
+          <label>Private notes <span class="muted">(only you see these; not shown in exams)</span></label>
+          <textarea rows="2"
+                    [(ngModel)]="formNotes"
+                    [ngModelOptions]="{ standalone: true }"
+                    placeholder="Mnemonic? Something you got wrong last time?"></textarea>
+        </div>
+
+
         @if (formError(); as fErr) { <div class="error">{{ fErr }}</div> }
 
         <div class="actions">
@@ -313,6 +351,68 @@
           </button>
         </div>
       </div>
+
+      @if (previewOpen()) {
+        <div class="preview-panel">
+          <div class="preview-label">What the exam-taker sees</div>
+          <p class="preview-q-text">{{ formText || '(write a question first)' }}</p>
+          @if (formHint) { <p class="preview-hint">💡 {{ formHint }}</p> }
+
+          @switch (formType) {
+            @case ('MULTIPLE_CHOICE') {
+              <ul class="preview-choices">
+                @for (c of formChoices; track $index; let i = $index) {
+                  <li>○ {{ c.text || '(empty)' }}</li>
+                }
+              </ul>
+            }
+            @case ('MULTI_SELECT') {
+              <ul class="preview-choices">
+                @for (c of formChoices; track $index; let i = $index) {
+                  <li>□ {{ c.text || '(empty)' }}</li>
+                }
+              </ul>
+            }
+            @case ('IDENTIFICATION') {
+              <div class="preview-blank">Your answer: ___________________</div>
+            }
+            @case ('TRUE_FALSE') {
+              <div class="preview-blank">○ True · ○ False</div>
+            }
+            @case ('ENUMERATION') {
+              <div class="preview-blank">
+                List {{ formItems.split('\n').length }} item(s), one per line.
+              </div>
+            }
+            @case ('CLOZE') {
+              <div class="preview-cloze">
+                @for (seg of previewCloze(); track $index; let i = $index) {
+                  <span>{{ seg }}</span>
+                  @if (i < previewCloze().length - 1) {
+                    <span class="preview-input-slot">[ ___ ]</span>
+                  }
+                }
+              </div>
+            }
+            @case ('ORDERING') {
+              <div class="preview-blank">Drag to reorder:</div>
+              <ul class="preview-choices">
+                @for (it of previewOrderShuffled(); track $index) {
+                  <li>⋮⋮ {{ it }}</li>
+                }
+              </ul>
+            }
+            @case ('MATCHING') {
+              <div class="preview-blank">Drag right items onto left slots.</div>
+              <ul class="preview-choices">
+                @for (p of formPairs; track $index) {
+                  <li>{{ p.left || '?' }} ↔ ___________________</li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      }
     </div>
   </ng-template>
 
@@ -457,6 +557,9 @@
 
               @if (q.explanation) {
                 <p class="q-explanation muted">💬 {{ q.explanation }}</p>
+              }
+              @if (q.notes) {
+                <p class="q-explanation muted">📝 {{ q.notes }}</p>
               }
             </div>
           </div>

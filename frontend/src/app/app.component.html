@@ -11,6 +11,18 @@
       <a routerLink="/import"     routerLinkActive="active">Import</a>
     </nav>
 
+    @if (streak.summary(); as st) {
+      @if (st.currentStreak > 0) {
+        <div class="streak-badge"
+             [class.hot]="st.currentStreak >= 7"
+             [title]="st.studiedToday
+                ? ('Studied today — ' + st.currentStreak + '-day streak! Longest: ' + st.longestStreak)
+                : ('Yesterday counted — study today to keep the ' + st.currentStreak + '-day streak alive')">
+          🔥 {{ st.currentStreak }}
+        </div>
+      }
+    }
+
     <div class="theme-switcher" title="Switch theme">
       @for (opt of themeOptions; track opt.value) {
         <button type="button"
@@ -50,3 +62,5 @@
 <main class="shell">
   <router-outlet />
 </main>
+
+<app-toast-host />

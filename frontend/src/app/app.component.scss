@@ -88,3 +88,26 @@
   margin: 2rem auto;
   padding: 0 1.5rem;
 }
+
+/* Daily study streak badge */
+.topbar .streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: rgba(249, 115, 22, 0.2);
+  color: #fed7aa;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.15s var(--ease-snappy);
+  cursor: default;
+
+  &:hover { transform: scale(1.05); }
+  &.hot {
+    background: rgba(249, 115, 22, 0.35);
+    color: #fff;
+    box-shadow: 0 0 8px rgba(249, 115, 22, 0.5);
+  }
+}

@@ -34,11 +34,13 @@ public class ExamService {
     private final QuestionRepository questionRepository;
     private final ExamSessionRepository sessionRepository;
     private final UserRepository userRepository;
+    private final StreakService streakService;
 
     @Transactional
     public ExamSessionDto startExam(String username, StartExamRequest req) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        streakService.recordActivity(user);
 
         boolean favoritesOnly = Boolean.TRUE.equals(req.favoritesOnly());
         boolean specificIds = req.questionIds() != null && !req.questionIds().isEmpty();
@@ -87,17 +89,22 @@ public class ExamService {
             categoryIdForDto = category.getId();
             timeLimitMinutes = category.getTimeLimitMinutes();
         } else {
-            // All-categories exam — only valid when favoritesOnly is set
-            if (!favoritesOnly) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "categoryId is required unless favoritesOnly=true");
+            // Cross-category exam: favoritesOnly picks from flagged pool; otherwise random across all
+            if (favoritesOnly) {
+                questions = questionRepository.findRandomFavoriteAcross(limit);
+                if (questions.isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "You haven't favorited any questions yet");
+                }
+                categoryName = "⭐ Favorites (all categories)";
+            } else {
+                questions = questionRepository.findRandomAcross(limit);
+                if (questions.isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "No questions in any category yet");
+                }
+                categoryName = "🎲 Random mix (all categories)";
             }
-            questions = questionRepository.findRandomFavoriteAcross(limit);
-            if (questions.isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "You haven't favorited any questions yet");
-            }
-            categoryName = "⭐ Favorites (all categories)";
             categoryIdForDto = null;
         }
 
@@ -555,6 +562,7 @@ public class ExamService {
                 q.getQuestionText(),
                 q.getImageUrl(),
                 q.getHint(),
+                q.getNotes(),
                 a.getUserAnswer(),
                 q.getCorrectAnswerText(),
                 q.getAcceptedAnswers().stream()

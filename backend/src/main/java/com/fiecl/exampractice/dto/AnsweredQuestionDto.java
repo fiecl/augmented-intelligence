@@ -12,6 +12,7 @@ public record AnsweredQuestionDto(
         String questionText,
         String imageUrl,
         String hint,
+        String notes,
         String userAnswer,
         String correctAnswer,
         List<String> acceptedAnswers,

@@ -61,12 +61,14 @@
     background: transparent;
     color: var(--text-muted);
     border: 1px solid var(--border);
-    padding: 0.4rem 0.55rem;
+    padding: 0.4rem 0.6rem;
     border-radius: 6px;
     cursor: pointer;
-    min-width: 2.2rem;         /* square-ish icon buttons */
+    min-width: 2.4rem;
     text-align: center;
     flex-shrink: 0;
+    font-size: 1.35rem;        /* bolder icon presence */
+    line-height: 1.1;
 
     &:hover:not(:disabled) {
       background: var(--bg-page);
@@ -143,7 +145,15 @@
   h1 { margin: 0 0 0.25rem; }
   p  { margin: 0; }
 
-  .review-all {
+  .head-actions {
+    display: flex;
+    gap: 0.75rem;         /* space between Review all flagged and Random mix */
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .review-all,
+  .mix-btn {
     flex-shrink: 0;
   }
 }
@@ -261,4 +271,67 @@
 /* Section headings slide in */
 .section-head {
   animation: fade-in var(--duration-slow) var(--ease-smooth) both;
+}
+
+/* Tag study row on Categories */
+.tag-study-row {
+  margin: 1.25rem 0 0.5rem;
+
+  .tag-study-head {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    color: var(--text-secondary);
+  }
+
+  .tag-study-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .tag-study-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s var(--ease-smooth);
+
+    .count {
+      font-size: 0.72rem;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.08rem 0.4rem;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+    }
+
+    &:hover {
+      background: var(--accent);
+      color: #fff;
+      transform: translateY(-1px);
+      .count { background: #fff; color: var(--accent); }
+    }
+  }
+}
+
+/* Tag-study chip with zero questions is visually quieted so users notice */
+.tag-study-chip.empty {
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+  opacity: 0.6;
+
+  .count {
+    background: var(--border);
+    color: var(--text-muted);
+  }
+
+  &:hover { transform: none; background: var(--bg-elevated); color: var(--text-muted); }
 }

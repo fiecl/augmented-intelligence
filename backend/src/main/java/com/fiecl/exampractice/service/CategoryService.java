@@ -77,6 +77,70 @@ public class CategoryService {
         return questionRepository.countByFavoriteTrue();
     }
 
+    /** Duplicate a category: copies every question (and its answers/choices/etc.)
+     *  into a new category. The new one is named "<original> (copy)" or
+     *  "<original> (copy 2)", "(copy 3)"…  if that's already taken. */
+    @Transactional
+    public CategoryDto duplicate(Long id) {
+        Category src = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+
+        String base = src.getName() + " (copy)";
+        String newName = base;
+        int n = 2;
+        while (categoryRepository.findByName(newName).isPresent()) {
+            newName = src.getName() + " (copy " + n++ + ")";
+        }
+
+        Category copy = Category.builder()
+                .name(newName)
+                .description(src.getDescription())
+                .timeLimitMinutes(src.getTimeLimitMinutes())
+                .favorite(false)
+                .build();
+        copy = categoryRepository.save(copy);
+
+        for (Question orig : questionRepository.findByCategoryId(id)) {
+            Question q = Question.builder()
+                    .category(copy)
+                    .questionType(orig.getQuestionType())
+                    .questionText(orig.getQuestionText())
+                    .explanation(orig.getExplanation())
+                    .imageUrl(orig.getImageUrl())
+                    .hint(orig.getHint())
+                    .points(orig.getPoints())
+                    .scoringMode(orig.getScoringMode())
+                    .favorite(orig.isFavorite())
+                    .correctAnswerText(orig.getCorrectAnswerText())
+                    .build();
+            for (var a : orig.getAcceptedAnswers()) {
+                q.addAcceptedAnswer(AcceptedAnswer.builder()
+                        .answerText(a.getAnswerText())
+                        .displayOrder(a.getDisplayOrder())
+                        .blankIndex(a.getBlankIndex())
+                        .build());
+            }
+            for (var c : orig.getChoices()) {
+                q.addChoice(QuestionChoice.builder()
+                        .choiceText(c.getChoiceText())
+                        .correct(c.isCorrect())
+                        .displayOrder(c.getDisplayOrder())
+                        .imageUrl(c.getImageUrl())
+                        .build());
+            }
+            for (var mp : orig.getMatchPairs()) {
+                q.addMatchPair(MatchPair.builder()
+                        .leftText(mp.getLeftText())
+                        .rightText(mp.getRightText())
+                        .displayOrder(mp.getDisplayOrder())
+                        .build());
+            }
+            questionRepository.save(q);
+        }
+
+        return toDto(copy);
+    }
+
     @Transactional
     public CategoryDto setFavorite(Long id, boolean favorite) {
         Category c = categoryRepository.findById(id)

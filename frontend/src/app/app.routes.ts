@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/import/import.component').then(m => m.ImportComponent)
   },
   {
+    path: 'flashcards/:categoryId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/flashcards/flashcards.component').then(m => m.FlashcardsComponent)
+  },
+  {
     path: 'manage/:categoryId',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/manage/manage.component').then(m => m.ManageComponent)

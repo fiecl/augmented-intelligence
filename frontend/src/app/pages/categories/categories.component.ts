@@ -89,10 +89,18 @@ export class CategoriesComponent implements OnInit {
   }
 
   /** Review every favorited question across all categories. */
+  randomMix(): void {
+    this.router.navigate(['/exam', 'all', 'PRACTICE'], { queryParams: { limit: 10 } });
+  }
+
   reviewFlaggedAll(): void {
     this.router.navigate(['/exam', 'all', 'PRACTICE'], {
       queryParams: { flagged: '1' }
     });
+  }
+
+  flashcards(category: Category): void {
+    this.router.navigate(['/flashcards', category.id]);
   }
 
   manage(category: Category): void {

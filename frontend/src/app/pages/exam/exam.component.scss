@@ -559,3 +559,138 @@
     transform var(--duration-fast) var(--ease-smooth);
   &.selected { animation: pop-in var(--duration-base) var(--ease-snappy) both; }
 }
+
+/* Exam progress bar — fills as you advance, hue reflects running accuracy */
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: var(--border);
+  border-radius: var(--radius-pill);
+  margin: 0 0 1rem;
+  overflow: hidden;
+
+  .fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width 0.5s var(--ease-smooth), background-color 0.3s var(--ease-smooth);
+
+    &.good  { background: linear-gradient(90deg, #10b981, #34d399); }
+    &.mixed { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    &.low   { background: linear-gradient(90deg, #ef4444, #f87171); }
+  }
+}
+
+/* Keyboard-shortcut hint footer */
+.kbd-hint {
+  margin-top: 1rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border);
+  text-align: center;
+
+  kbd {
+    display: inline-block;
+    padding: 0.05rem 0.4rem;
+    margin: 0 0.1rem;
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.7rem;
+  }
+}
+
+/* Text-to-speech toggle in the exam header */
+.tts-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, transform 0.15s;
+
+  &:hover { color: var(--accent); transform: scale(1.05); }
+  &.on {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    animation: soft-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.panel-toggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 0.95rem;
+  &:hover { color: var(--accent); background: var(--accent-soft); }
+}
+
+.side-panel {
+  position: fixed;
+  right: 0; top: 0; bottom: 0;
+  width: 280px;
+  background: var(--bg-card);
+  border-left: 1px solid var(--border);
+  padding: 1rem;
+  z-index: 50;
+  box-shadow: var(--shadow-md);
+  animation: fade-in-up 0.25s var(--ease-smooth) both;
+
+  h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+
+  .side-list {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .side-item {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s var(--ease-smooth);
+
+    .dot {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 1.1rem;
+      height: 1.1rem;
+      border-radius: 50%;
+      background: var(--bg-card);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      border: 2px solid var(--bg-card);
+    }
+
+    &.current { background: var(--accent); color: #fff; border-color: var(--accent); }
+    &.ok  { border-color: #10b981; .dot { color: #10b981; } }
+    &.bad { border-color: #ef4444; .dot { color: #ef4444; } }
+    &:hover { transform: scale(1.05); }
+  }
+
+  .close-panel { width: 100%; }
+}

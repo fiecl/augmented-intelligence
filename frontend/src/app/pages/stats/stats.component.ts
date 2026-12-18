@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
+import { StudyTrackerService } from '../../services/study-tracker.service';
 import { CategoryBreakdown, SessionPoint, Stats } from '../../models/stats.model';
 
 @Component({
@@ -13,6 +14,7 @@ import { CategoryBreakdown, SessionPoint, Stats } from '../../models/stats.model
 })
 export class StatsComponent implements OnInit {
   private readonly examService = inject(ExamService);
+  readonly studyTracker = inject(StudyTrackerService);
 
   stats = signal<Stats | null>(null);
   loading = signal(true);
@@ -53,6 +55,7 @@ export class StatsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.studyTracker.refreshTotals();
     this.examService.stats().subscribe({
       next: s => { this.stats.set(s); this.loading.set(false); },
       error: err => {
@@ -73,5 +76,12 @@ export class StatsComponent implements OnInit {
   }
 
   trackByCat(_: number, c: CategoryBreakdown) { return c.categoryId; }
+
+  formatMinutes(mins: number): string {
+    if (mins < 60) return `${mins}m`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  }
   trackByPoint(_: number, p: SessionPoint) { return p.sessionId; }
 }

@@ -1,0 +1,81 @@
+@let cat = category();
+@let q = current();
+@let err = error();
+
+<div class="back">
+  <a routerLink="/categories">← Back to categories</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading cards…</p>
+} @else if (err) {
+  <p class="error">{{ err }}</p>
+} @else if (done()) {
+  <div class="card done-card">
+    <h1>🎉 Deck complete</h1>
+    <p class="muted">{{ cat?.name }}</p>
+    <div class="result-row">
+      <div class="result-tile easy"><strong>{{ stats().easy }}</strong><span>Easy</span></div>
+      <div class="result-tile hard"><strong>{{ stats().hard }}</strong><span>Hard</span></div>
+      <div class="result-tile skip"><strong>{{ stats().skipped }}</strong><span>Skipped</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" (click)="restart()">🔁 Shuffle and go again</button>
+      <button class="btn btn-secondary" (click)="goHome()">Back to categories</button>
+    </div>
+  </div>
+} @else if (q) {
+  <div class="card deck-header">
+    <div>
+      <h2>🎴 {{ cat?.name }}</h2>
+      <p class="muted">Flashcards · {{ progress() }}</p>
+    </div>
+    <button class="fav-star"
+            [class.on]="q.favorite"
+            (click)="toggleFavorite()"
+            [title]="(q.favorite ? 'Unflag' : 'Flag') + ' (S)'">
+      {{ q.favorite ? '★' : '☆' }}
+    </button>
+  </div>
+
+  <div class="flashcard" [class.flipped]="flipped()" (click)="flip()">
+    <div class="face front">
+      <div class="face-label">QUESTION</div>
+      <p class="face-text">{{ q.text }}</p>
+      @if (q.hint) {
+        <p class="hint">💡 {{ q.hint }}</p>
+      }
+      @if (q.type === 'MULTIPLE_CHOICE' || q.type === 'MULTI_SELECT') {
+        <ul class="choice-preview">
+          @for (c of q.choices; track c.id; let i = $index) {
+            <li>{{ letter(i) }}. {{ c.text }}</li>
+          }
+        </ul>
+      }
+      <p class="face-cta muted">Click or press <kbd>Space</kbd> to flip</p>
+    </div>
+    <div class="face back">
+      <div class="face-label">ANSWER</div>
+      <pre class="face-text">{{ answerText(q) }}</pre>
+      @if (q.explanation) {
+        <p class="explanation">💬 {{ q.explanation }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="grade-row">
+    <button class="btn btn-grade hard"  (click)="grade('hard')"  title="Hard (2 / H)">
+      ⚠ Hard
+    </button>
+    <button class="btn btn-grade skip"  (click)="grade('skip')"  title="Skip (→ / N)">
+      Skip
+    </button>
+    <button class="btn btn-grade easy"  (click)="grade('easy')"  title="Easy (1 / E)">
+      ✓ Easy
+    </button>
+  </div>
+
+  <div class="kbd-hint">
+    <kbd>Space</kbd> flip · <kbd>E</kbd> easy · <kbd>H</kbd> hard · <kbd>→</kbd> skip · <kbd>S</kbd> flag
+  </div>
+}

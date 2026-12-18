@@ -5,13 +5,22 @@
     <h1>Categories</h1>
     <p class="muted">Pick a category to practice or take an actual exam.</p>
   </div>
-  @if (favoriteQuestionsTotal() > 0) {
-    <button class="btn btn-secondary review-all"
-            (click)="reviewFlaggedAll()"
-            title="Practice only your ⭐ flagged questions across every category">
-      ⭐ Review all flagged ({{ favoriteQuestionsTotal() }})
-    </button>
-  }
+  <div class="head-actions">
+    @if (favoriteQuestionsTotal() > 0) {
+      <button class="btn btn-secondary review-all"
+              (click)="reviewFlaggedAll()"
+              title="Practice only your ⭐ flagged questions across every category">
+        ⭐ Review all flagged ({{ favoriteQuestionsTotal() }})
+      </button>
+    }
+    @if (categories().length > 0) {
+      <button class="btn btn-secondary mix-btn"
+              (click)="randomMix()"
+              title="Practice a mix of random questions from every category">
+        🎲 Random mix
+      </button>
+    }
+  </div>
 </div>
 
 @if (loading()) {
@@ -125,6 +134,12 @@
           ⭐
         </button>
       }
+      <button class="btn btn-ghost"
+              (click)="flashcards(cat)"
+              [disabled]="cat.questionCount === 0"
+              title="Study as flashcards (no scoring, pure recall)">
+        🎴
+      </button>
       <button class="btn btn-ghost"
               (click)="manage(cat)"
               title="Manage questions in this category">

@@ -178,6 +178,8 @@ curl -s http://localhost:8080/api/categories -H "Authorization: Bearer $TOKEN"
 - [`DOCKER.md`](./DOCKER.md) — docker command cheat sheet
 - [`DOCKER-GUIDE.md`](./DOCKER-GUIDE.md) — deeper Docker concepts
 - [`UPDATING.md`](./UPDATING.md) — how to publish/pull updates (git + docker compose)
+- [`FEATURES.md`](./FEATURES.md) — complete index of what the app does
+- [`DISTRIBUTION.md`](./DISTRIBUTION.md) — ship as Docker images without exposing source
 - [`samples/README.md`](./samples/README.md) — JSON upload format reference
 
 ## Upload format — mix types freely

@@ -3,7 +3,9 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
+import { PdfExportService } from '../../services/pdf-export.service';
 import { QuestionService } from '../../services/question.service';
+import { ToastService } from '../../services/toast.service';
 import { Category } from '../../models/category.model';
 import {
   ChoiceInput,
@@ -31,6 +33,8 @@ export class ManageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly categoryService = inject(CategoryService);
+  private readonly pdfExport = inject(PdfExportService);
+  private readonly toasts = inject(ToastService);
   private readonly questionService = inject(QuestionService);
 
   categoryId = 0;
@@ -43,6 +47,8 @@ export class ManageComponent implements OnInit {
   renameValue = '';
   renameTimeLimit: number | null = null;
   exporting = signal(false);
+  pdfBusy = signal<'questions' | 'answers' | null>(null);
+  duplicating = signal(false);
 
   editor = signal<EditorState>({ kind: 'closed' });
 
@@ -53,6 +59,7 @@ export class ManageComponent implements OnInit {
   formHint = '';
   formPoints = 1;
   formScoringMode: ScoringMode = 'BINARY';
+  formNotes = '';
   formAnswer = '';
   formItems = '';
   formTrueFalse: 'true' | 'false' = 'true';
@@ -60,6 +67,7 @@ export class ManageComponent implements OnInit {
   formPairs: PairInput[] = [];
   formError = signal<string | null>(null);
   saving = signal(false);
+  previewOpen = signal(false);
 
   /** Per-blank accepted answers for CLOZE; one entry per '___' in the text. */
   formBlanks: ClozeBlankInput[] = [];
@@ -78,9 +86,9 @@ export class ManageComponent implements OnInit {
   /** Lowercased, trimmed search filter applied to the question list. */
   readonly filteredQuestions = computed<QuestionDetail[]>(() => {
     const term = this.searchText().trim().toLowerCase();
-    const all = this.questions();
-    if (!term) return all;
-    return all.filter(q =>
+    const list = this.questions();
+    if (!term) return list;
+    return list.filter(q =>
       q.text.toLowerCase().includes(term) ||
       (q.correctAnswerText ?? '').toLowerCase().includes(term) ||
       q.acceptedAnswers.some(a => a.toLowerCase().includes(term)) ||
@@ -190,6 +198,7 @@ export class ManageComponent implements OnInit {
   }
 
   openEdit(q: QuestionDetail): void {
+    this.formNotes = q.notes ?? '';
     this.formType = q.type;
     this.formText = q.text;
     this.formExplanation = q.explanation ?? '';
@@ -234,6 +243,7 @@ export class ManageComponent implements OnInit {
     this.formChoices = this.defaultChoicesFor(this.formType);
     this.formPairs = this.defaultPairsFor(this.formType);
     this.formBlanks = this.defaultBlanksFor(this.formType, this.formText);
+    this.formNotes = '';
     this.formError.set(null);
   }
 
@@ -264,6 +274,17 @@ export class ManageComponent implements OnInit {
     if (!this.formBlanks[i]) return;
     this.formBlanks[i].accepted = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
     if (this.formBlanks[i].accepted.length === 0) this.formBlanks[i].accepted = [''];
+  }
+
+
+
+  togglePreview(): void { this.previewOpen.update(v => !v); }
+  previewCloze(): string[] { return (this.formText || '').split(/_{3,}/); }
+  previewOrderShuffled(): string[] {
+    const items = (this.formItems || '').split('\n').map(s => s.trim()).filter(x => x.length > 0);
+    const a = items.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
   }
 
   defaultScoringModeFor(type: QuestionType): ScoringMode {
@@ -342,7 +363,8 @@ export class ManageComponent implements OnInit {
       imageUrl: this.formImageUrl.trim() || null,
       hint: this.formHint.trim() || null,
       points: Number(this.formPoints) || 1,
-      scoringMode: this.formScoringMode
+      scoringMode: this.formScoringMode,
+      notes: this.formNotes.trim() || null
     };
 
     switch (this.formType) {
@@ -557,6 +579,37 @@ export class ManageComponent implements OnInit {
       error: err => {
         this.bulkBusy.set(false);
         this.error.set(err?.error?.message ?? 'Bulk update failed.');
+      }
+    });
+  }
+
+
+  // === PDF export ===
+  async exportPdf(mode: 'questions-only' | 'answers'): Promise<void> {
+    const cat = this.category(); if (!cat) return;
+    this.pdfBusy.set(mode === 'answers' ? 'answers' : 'questions');
+    try {
+      await this.pdfExport.download(cat, this.questions(), { mode });
+    } catch (e: any) {
+      this.error.set(e?.message ?? 'PDF export failed.');
+    } finally {
+      this.pdfBusy.set(null);
+    }
+  }
+
+
+  duplicateCategory(): void {
+    const cat = this.category(); if (!cat) return;
+    if (!confirm(`Create a copy of "${cat.name}" with all ${cat.questionCount} questions?`)) return;
+    this.duplicating.set(true);
+    this.categoryService.duplicate(cat.id).subscribe({
+      next: newCat => {
+        this.duplicating.set(false);
+        this.router.navigate(['/manage', newCat.id]);
+      },
+      error: err => {
+        this.duplicating.set(false);
+        this.error.set(err?.error?.message ?? 'Duplicate failed.');
       }
     });
   }

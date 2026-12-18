@@ -31,6 +31,20 @@
       <div class="kpi-value">{{ s.averageScorePercent | number:'1.0-1' }}%</div>
       <div class="kpi-label">Average score</div>
     </div>
+    @if (studyTracker.totals(); as t) {
+      <div class="card kpi" style="--i:3">
+        <div class="kpi-value">{{ formatMinutes(t.today) }}</div>
+        <div class="kpi-label">Studied today</div>
+      </div>
+      <div class="card kpi" style="--i:4">
+        <div class="kpi-value">{{ formatMinutes(t.thisWeek) }}</div>
+        <div class="kpi-label">This week</div>
+      </div>
+      <div class="card kpi" style="--i:5">
+        <div class="kpi-value">{{ formatMinutes(t.allTime) }}</div>
+        <div class="kpi-label">All time</div>
+      </div>
+    }
   </div>
 
   <!-- Line chart -->

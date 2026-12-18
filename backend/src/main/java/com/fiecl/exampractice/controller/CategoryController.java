@@ -61,6 +61,12 @@ public class CategoryController {
         return categoryService.setFavorite(id, body.favorite());
     }
 
+    @PostMapping("/{id}/duplicate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CategoryDto duplicate(@PathVariable Long id) {
+        return categoryService.duplicate(id);
+    }
+
     public record FavoriteBody(boolean favorite) {}
 
     /**

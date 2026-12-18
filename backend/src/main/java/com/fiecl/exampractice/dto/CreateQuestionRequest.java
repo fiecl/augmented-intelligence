@@ -19,6 +19,7 @@ public record CreateQuestionRequest(
         BigDecimal points,
         ScoringMode scoringMode,
         Boolean favorite,
+        String notes,
         List<String> answer,
         List<String> items,
         @Valid List<ChoiceInput> choices,

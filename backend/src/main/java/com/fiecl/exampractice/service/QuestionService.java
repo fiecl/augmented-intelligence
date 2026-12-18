@@ -57,11 +57,12 @@ public class QuestionService {
                 .points(QuestionImportService.resolvePoints(req.points()))
                 .scoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), req.type()))
                 .favorite(Boolean.TRUE.equals(req.favorite()))
+                .notes(QuestionImportService.nullIfBlank(req.notes()))
                 .build();
 
         applyByType(q, req.type(), req.answer(), req.items(), req.choices(), req.pairs(), req.blanks());
 
-        return toDetail(questionRepository.save(q));
+        return toDetail(questionRepository.saveAndFlush(q));
     }
 
     @Transactional
@@ -76,6 +77,7 @@ public class QuestionService {
         q.setPoints(QuestionImportService.resolvePoints(req.points()));
         q.setScoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), q.getQuestionType()));
         if (req.favorite() != null) q.setFavorite(req.favorite());
+        q.setNotes(QuestionImportService.nullIfBlank(req.notes()));
 
         q.getAcceptedAnswers().clear();
         q.getChoices().clear();
@@ -84,7 +86,10 @@ public class QuestionService {
 
         applyByType(q, q.getQuestionType(), req.answer(), req.items(), req.choices(), req.pairs(), req.blanks());
 
-        return toDetail(q);
+        // Explicit save+flush ensures the ManyToMany tag change is written to the join
+        // table NOW, not deferred till commit. Prevents 'tag applied but not showing'.
+        Question saved = questionRepository.saveAndFlush(q);
+        return toDetail(saved);
     }
 
     @Transactional
@@ -297,6 +302,7 @@ public class QuestionService {
                 q.getPoints(),
                 q.getScoringMode(),
                 q.isFavorite(),
+                q.getNotes(),
                 q.getCorrectAnswerText(),
                 flatAccepted,
                 clozeBlanks,

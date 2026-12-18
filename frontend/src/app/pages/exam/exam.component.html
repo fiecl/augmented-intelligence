@@ -53,17 +53,40 @@
             ⏱ {{ timerDisplay() }}
           </div>
         }
+        <button type="button" class="panel-toggle" (click)="panelOpen.set(!panelOpen())"
+                [title]="panelOpen() ? 'Close question list' : 'Open question list'">
+          ☰
+        </button>
         <div class="progress-row">
+          @if (tts.supported) {
+            <button type="button" class="tts-btn"
+                    [class.on]="tts.speaking()"
+                    (click)="speakCurrent()"
+                    [title]="tts.speaking() ? 'Stop' : 'Read question aloud'">
+              {{ tts.speaking() ? '⏸' : '🔊' }}
+            </button>
+          }
           <button type="button"
                   class="fav-star"
                   [class.on]="isFavorite(currentQuestion()?.id)"
                   (click)="toggleFavoriteCurrent()"
-                  [title]="isFavorite(currentQuestion()?.id) ? 'Unflag this question' : 'Flag this question for later review'">
+                  [title]="(isFavorite(currentQuestion()?.id) ? 'Unflag' : 'Flag') + ' (press S)'">
             {{ isFavorite(currentQuestion()?.id) ? '★' : '☆' }}
           </button>
           <div class="progress">{{ progress() }}</div>
         </div>
       </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-bar" role="progressbar"
+         [attr.aria-valuenow]="(progressFraction() * 100).toFixed(0)"
+         aria-valuemin="0" aria-valuemax="100">
+      <div class="fill"
+           [class.good]="runningAccuracy() >= 0.8"
+           [class.mixed]="runningAccuracy() >= 0.5 && runningAccuracy() < 0.8"
+           [class.low]="runningAccuracy() < 0.5"
+           [style.width.%]="progressFraction() * 100"></div>
     </div>
 
     @if (currentQuestion(); as q) {
@@ -330,6 +353,42 @@
             {{ currentIndex() === sess.questions.length - 1 ? 'Finish' : 'Next question' }}
           </button>
         }
+      </div>
+
+      <!-- Side panel: question list for jumping -->
+      @if (panelOpen() && !finished()) {
+        <div class="side-panel">
+          <h3>Questions</h3>
+          <div class="side-list">
+            @for (q of sess.questions; track q.id; let i = $index) {
+              <button type="button"
+                      class="side-item"
+                      [class.current]="questionStatus(i) === 'current'"
+                      [class.done]="questionStatus(i) === 'done'"
+                      [class.pending]="questionStatus(i) === 'pending'"
+                      [class.ok]="questionStatus(i) === 'done' && wasCorrect(i)"
+                      [class.bad]="questionStatus(i) === 'done' && !wasCorrect(i)"
+                      (click)="jumpTo(i)">
+                <span class="n">{{ i + 1 }}</span>
+                @if (questionStatus(i) === 'done') {
+                  <span class="dot">{{ wasCorrect(i) ? '✓' : '✗' }}</span>
+                }
+              </button>
+            }
+          </div>
+          <button class="btn btn-secondary btn-sm close-panel" (click)="panelOpen.set(false)">Close</button>
+        </div>
+      }
+
+      <!-- Keyboard shortcut hint -->
+      <div class="kbd-hint">
+        @if (q.type === 'MULTIPLE_CHOICE' || q.type === 'MULTI_SELECT') {
+          <kbd>1</kbd>–<kbd>9</kbd> pick choice ·
+        }
+        @if (q.type === 'TRUE_FALSE') {
+          <kbd>T</kbd> True · <kbd>F</kbd> False ·
+        }
+        <kbd>Enter</kbd> submit / next · <kbd>→</kbd> next · <kbd>S</kbd> flag
       </div>
     }
   </div>

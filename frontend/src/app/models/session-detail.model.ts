@@ -7,6 +7,7 @@ export interface AnsweredQuestion {
   questionText: string;
   imageUrl: string | null;
   hint: string | null;
+  notes: string | null;
   userAnswer: string | null;
   correctAnswer: string | null;
   acceptedAnswers: string[];

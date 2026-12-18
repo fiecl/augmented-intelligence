@@ -32,6 +32,7 @@ export interface QuestionDetail {
   points: number;
   scoringMode: ScoringMode;
   favorite: boolean;
+  notes: string | null;
   correctAnswerText: string | null;
   acceptedAnswers: string[];
   clozeBlanks: ClozeBlank[];
@@ -65,6 +66,7 @@ export interface CreateQuestionRequest {
   points?: number;
   scoringMode?: ScoringMode;
   favorite?: boolean;
+  notes?: string | null;
   answer?: string[] | null;
   items?: string[] | null;
   choices?: ChoiceInput[];
@@ -80,6 +82,7 @@ export interface UpdateQuestionRequest {
   points?: number;
   scoringMode?: ScoringMode;
   favorite?: boolean;
+  notes?: string | null;
   answer?: string[] | null;
   items?: string[] | null;
   choices?: ChoiceInput[];

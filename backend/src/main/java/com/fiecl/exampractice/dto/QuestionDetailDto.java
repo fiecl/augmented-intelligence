@@ -18,6 +18,7 @@ public record QuestionDetailDto(
         BigDecimal points,
         ScoringMode scoringMode,
         boolean favorite,
+        String notes,
         String correctAnswerText,
         List<String> acceptedAnswers,
         /** For CLOZE: per-blank accepted answers. Empty for other types. */

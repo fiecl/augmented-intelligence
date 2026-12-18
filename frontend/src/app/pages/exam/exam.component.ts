@@ -1,9 +1,11 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
 import { QuestionService } from '../../services/question.service';
+import { TtsService } from '../../services/tts.service';
+import { StudyTrackerService } from '../../services/study-tracker.service';
 import {
   AnswerResult,
   ExamMode,
@@ -26,6 +28,8 @@ export class ExamComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly examService = inject(ExamService);
   private readonly questionService = inject(QuestionService);
+  readonly tts = inject(TtsService);
+  private readonly studyTracker = inject(StudyTrackerService);
 
   session = signal<ExamSessionDto | null>(null);
   currentIndex = signal(0);
@@ -49,6 +53,14 @@ export class ExamComponent implements OnInit, OnDestroy {
   // Favorite status per question id in this exam
   favoriteMap = signal<Map<number, boolean>>(new Map());
 
+  /** Results map: questionId → the AnswerResult shown as feedback. */
+  resultByQ = signal<Map<number, AnswerResult>>(new Map());
+  /** Side panel open/closed */
+  panelOpen = signal(false);
+
+  /** Flag set during the "offer resume?" prompt so we don't race. */
+  resumeChecked = signal(false);
+
   // --- ORDERING state: current order of items as the user has arranged them ---
   orderingOrder = signal<OrderingItemDto[]>([]);
 
@@ -71,6 +83,20 @@ export class ExamComponent implements OnInit, OnDestroy {
     const m = Math.floor(clamped / 60);
     const sec = clamped % 60;
     return `${m}:${sec.toString().padStart(2, '0')}`;
+  });
+
+  /** 0–1 progress through the exam, counting the currently-shown question as in flight. */
+  readonly progressFraction = computed(() => {
+    const s = this.session();
+    if (!s || s.questions.length === 0) return 0;
+    return (this.currentIndex() + 1) / s.questions.length;
+  });
+
+  /** Running accuracy — green when hot, amber when mixed, red when low. */
+  readonly runningAccuracy = computed(() => {
+    const answered = this.currentIndex() + (this.result() ? 1 : 0);
+    if (answered === 0) return 1;
+    return this.correctCount() / answered;
   });
 
   readonly timerLow = computed(() => {
@@ -140,7 +166,28 @@ export class ExamComponent implements OnInit, OnDestroy {
       this.session.set(s);
       this.loading.set(false);
       this.initTimer(s);
+
+      // Offer resume if a snapshot exists for this category + mode
+      const key = String(s.categoryId ?? 'all');
+      try {
+        const raw = localStorage.getItem(this.storageKey(key, s.mode));
+        if (raw) {
+          const data = JSON.parse(raw);
+          const savedIdx = Number(data.currentIndex) || 0;
+          if (savedIdx > 0 && savedIdx < s.questions.length) {
+            const resume = confirm(
+              `You have an unfinished ${s.mode.toLowerCase()} exam in "${s.categoryName}"\n` +
+              `at question ${savedIdx + 1} of ${s.questions.length}.\n\n` +
+              `Resume where you left off?`
+            );
+            if (resume) this.tryResume(key, s.mode, s.questions.length);
+            else this.clearPersisted(key, s.mode);
+          }
+        }
+      } catch { /* ignore */ }
+
       this.initPerQuestionState();
+      this.studyTracker.start();
     };
     const onError = (err: any) => {
       this.loading.set(false);
@@ -224,6 +271,8 @@ export class ExamComponent implements OnInit, OnDestroy {
         this.result.set(r);
         if (r.correct) this.correctCount.update(c => c + 1);
         this.pointsEarnedTotal.update(p => +(p + Number(r.pointsEarned)).toFixed(2));
+        const m = new Map(this.resultByQ()); m.set(payload.questionId, r); this.resultByQ.set(m);
+        this.persistProgress();
       },
       error: err => {
         if (err?.status === 409 && !this.finished()) {
@@ -235,6 +284,43 @@ export class ExamComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Jump to any question index; preserves answered feedback via resultByQ. */
+  jumpTo(index: number): void {
+    const s = this.session();
+    if (!s || index < 0 || index >= s.questions.length) return;
+    this.currentIndex.set(index);
+    // Clear in-progress inputs; restore result if this one was already answered
+    this.selectedChoiceId.set(null);
+    this.selectedChoiceIds.set(new Set());
+    this.textAnswer.set('');
+    this.enumerationText.set('');
+    this.trueFalseValue.set(null);
+    this.matches.set(new Map());
+    this.draggingItemId.set(null);
+    this.clozeAnswers.set([]);
+    this.orderingOrder.set([]);
+    const q = s.questions[index];
+    const prev = this.resultByQ().get(q.id);
+    this.result.set(prev ?? null);
+    this.initPerQuestionState();
+    this.panelOpen.set(false);
+  }
+
+  /** For the side panel: 'done' if answered, 'current' if active, else 'pending'. */
+  questionStatus(i: number): 'done' | 'current' | 'pending' {
+    const s = this.session(); if (!s) return 'pending';
+    if (i === this.currentIndex()) return 'current';
+    const q = s.questions[i];
+    return this.resultByQ().has(q.id) ? 'done' : 'pending';
+  }
+
+  /** True if the user got that already-answered question right. */
+  wasCorrect(i: number): boolean {
+    const s = this.session(); if (!s) return false;
+    const r = this.resultByQ().get(s.questions[i].id);
+    return !!r?.correct;
+  }
+
   next(): void {
     const s = this.session();
     if (!s) return;
@@ -243,6 +329,7 @@ export class ExamComponent implements OnInit, OnDestroy {
     if (isLast) { this.finish(); return; }
 
     this.currentIndex.update(i => i + 1);
+    this.persistProgress();
     this.selectedChoiceId.set(null);
     this.selectedChoiceIds.set(new Set());
     this.textAnswer.set('');
@@ -277,6 +364,7 @@ export class ExamComponent implements OnInit, OnDestroy {
 
     this.stopTimer();
     this.finished.set(true);
+    this.clearPersisted(String(s.categoryId ?? 'all'), s.mode);
 
     if (s.sessionId != null) {
       this.examService.complete(s.sessionId).subscribe();
@@ -420,8 +508,110 @@ export class ExamComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ===== Auto-save =====
+
+  /** LocalStorage key for the current in-flight exam, scoped per category + mode. */
+  private storageKey(categoryId: string, mode: string): string {
+    return `exam-progress-${categoryId}-${mode}`;
+  }
+
+  /** Snapshot the tracker counters so a refresh doesn't lose your running tally. */
+  private persistProgress(): void {
+    const s = this.session();
+    if (!s || this.finished()) return;
+    const key = this.storageKey(String(s.categoryId ?? 'all'), s.mode);
+    const payload = {
+      sessionId: s.sessionId,
+      currentIndex: this.currentIndex(),
+      correctCount: this.correctCount(),
+      pointsEarnedTotal: this.pointsEarnedTotal(),
+      savedAt: new Date().toISOString()
+    };
+    try { localStorage.setItem(key, JSON.stringify(payload)); } catch {}
+  }
+
+  private clearPersisted(categoryId: string, mode: string): void {
+    try { localStorage.removeItem(this.storageKey(categoryId, mode)); } catch {}
+  }
+
+  /** Hydrate counters from a persisted snapshot. Returns true if restored. */
+  private tryResume(categoryId: string, mode: string, questionCount: number): boolean {
+    try {
+      const raw = localStorage.getItem(this.storageKey(categoryId, mode));
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      // Clamp to the current question count in case the bank changed
+      const idx = Math.min(Number(data.currentIndex) || 0, Math.max(0, questionCount - 1));
+      this.currentIndex.set(idx);
+      this.correctCount.set(Number(data.correctCount) || 0);
+      this.pointsEarnedTotal.set(Number(data.pointsEarnedTotal) || 0);
+      return true;
+    } catch { return false; }
+  }
+
+  // ===== Keyboard shortcuts =====
+  @HostListener('document:keydown', ['$event'])
+  handleKeydown(ev: KeyboardEvent): void {
+    // Don't steal typing in inputs/textareas
+    const t = ev.target as HTMLElement | null;
+    const tag = (t?.tagName ?? '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || t?.isContentEditable) return;
+
+    if (this.finished() || this.loading()) return;
+    const q = this.currentQuestion();
+    if (!q) return;
+
+    // When feedback is showing, Enter / ArrowRight / N advances to next question.
+    if (this.result() !== null) {
+      if (ev.key === 'Enter' || ev.key === 'ArrowRight' || ev.key === 'n' || ev.key === 'N') {
+        ev.preventDefault();
+        this.next();
+      }
+      return;
+    }
+
+    switch (q.type) {
+      case 'MULTIPLE_CHOICE': {
+        const i = this.digitKeyIndex(ev.key);
+        if (i !== null && i < q.choices.length) {
+          this.selectedChoiceId.set(q.choices[i].id);
+          ev.preventDefault();
+        }
+        break;
+      }
+      case 'MULTI_SELECT': {
+        const i = this.digitKeyIndex(ev.key);
+        if (i !== null && i < q.choices.length) {
+          this.toggleChoice(q.choices[i].id);
+          ev.preventDefault();
+        }
+        break;
+      }
+      case 'TRUE_FALSE': {
+        if (ev.key === 't' || ev.key === 'T') { this.trueFalseValue.set('true');  ev.preventDefault(); }
+        if (ev.key === 'f' || ev.key === 'F') { this.trueFalseValue.set('false'); ev.preventDefault(); }
+        break;
+      }
+    }
+
+    // Universal: Enter submits, S stars, Esc gives up (no-op if on first q)
+    if (ev.key === 'Enter' && this.canSubmit()) {
+      ev.preventDefault();
+      this.submitAnswer();
+    } else if (ev.key === 's' || ev.key === 'S' || ev.key === '*') {
+      ev.preventDefault();
+      this.toggleFavoriteCurrent();
+    }
+  }
+
+  private digitKeyIndex(key: string): number | null {
+    if (key >= '1' && key <= '9') return Number(key) - 1;
+    return null;
+  }
+
   ngOnDestroy(): void {
     this.stopTimer();
+    this.studyTracker.stop();
   }
 
   // ===== Favorite / flag during exam =====
@@ -481,6 +671,11 @@ export class ExamComponent implements OnInit, OnDestroy {
     while (arr.length <= index) arr.push('');
     arr[index] = value;
     this.clozeAnswers.set(arr);
+  }
+
+  speakCurrent(): void {
+    const q = this.currentQuestion(); if (!q) return;
+    if (this.tts.speaking()) this.tts.stop(); else this.tts.speak(q.text);
   }
 
   goHome(): void { this.router.navigate(['/categories']); }

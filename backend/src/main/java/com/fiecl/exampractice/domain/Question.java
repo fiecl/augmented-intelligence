@@ -60,6 +60,10 @@ public class Question {
     @Builder.Default
     private boolean favorite = false;
 
+    /** Personal notes from the question's author/owner. NOT shown to exam-takers. */
+    @Column(columnDefinition = "text")
+    private String notes;
+
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     private List<QuestionChoice> choices = new ArrayList<>();
