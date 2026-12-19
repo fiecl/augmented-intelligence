@@ -126,4 +126,16 @@ public class StreakService {
         boolean studiedToday = datesDesc.get(0).equals(today);
         return new StreakSummary(current, longest, set.size(), studiedToday);
     }
+
+    public java.util.List<HeatmapCell> heatmap(String username, int days) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow();
+        java.time.LocalDate since = java.time.LocalDate.now().minusDays(days);
+        var rows = activityRepo.findForHeatmap(user.getId(), since);
+        java.util.List<HeatmapCell> out = new java.util.ArrayList<>(rows.size());
+        for (var r : rows) out.add(new HeatmapCell(r.getActivityDate(), r.getMinutesStudied()));
+        return out;
+    }
+
+    public record HeatmapCell(java.time.LocalDate date, int minutes) {}
 }

@@ -694,3 +694,56 @@
 
   .close-panel { width: 100%; }
 }
+
+/* "You've seen this before" note inside the feedback box */
+.mistake-history {
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+
+  &.rough {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+  }
+}
+
+/* Difficulty chip + report button (right-aligned next to question) */
+.difficulty-chip {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  margin-left: 0.5rem;
+  font-weight: 600;
+  vertical-align: middle;
+
+  &.easy  { background: rgba(16, 185, 129, 0.15); color: #059669; }
+  &.medium { background: rgba(245, 158, 11, 0.15); color: #d97706; }
+  &.hard  { background: rgba(239, 68, 68, 0.15); color: #b91c1c; }
+}
+
+.report-btn {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  width: 1.9rem; height: 1.9rem;
+  margin-left: 0.5rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  transition: transform 0.15s, background 0.15s, color 0.15s;
+
+  &:hover {
+    transform: scale(1.1) rotate(5deg);
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+  }
+}
+
+/* Render KaTeX math at correct size inside the question text */
+.question-text .katex { font-size: 1.05em; }

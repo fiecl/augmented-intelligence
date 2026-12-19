@@ -1,0 +1,27 @@
+.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+
+.import-form {
+  display: grid; gap: 1.2rem;
+  label { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field-label { font-weight: 500; }
+  select, textarea { padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+                     background: var(--bg-input); color: var(--text-primary); font-family: inherit; }
+  textarea { font-family: 'Menlo', 'Monaco', monospace; font-size: 0.85rem; line-height: 1.5; }
+  .submit-row { display: flex; justify-content: flex-end; }
+}
+
+.result-panel {
+  padding: 1rem; border-radius: var(--radius-md); margin-top: 1rem;
+  &.success { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); }
+  &.warn    { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); }
+  &.error   { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); }
+  summary { cursor: pointer; font-weight: 500; }
+  ul { margin: 0.5rem 0 0 1.5rem; font-size: 0.85rem; }
+}
+
+.format-help {
+  margin-top: 1.5rem;
+  code { background: var(--bg-elevated); padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.85em; }
+  ul { margin: 0.5rem 0 0.75rem 1.5rem; }
+  li { margin-bottom: 0.4rem; }
+}

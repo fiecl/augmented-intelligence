@@ -22,5 +22,6 @@ public record QuestionDto(
         /** For CLOZE: number of blanks (one input per blank on the UI). */
         Integer clozeBlankCount,
         /** For ORDERING: items SHUFFLED for the user to re-order. */
-        List<OrderingItemDto> orderingItems
+        List<OrderingItemDto> orderingItems,
+        String difficulty
 ) {}

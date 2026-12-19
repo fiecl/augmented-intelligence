@@ -42,6 +42,7 @@ export interface QuestionDto {
   rightItems: MatchItemDto[] | null;
   clozeBlankCount: number | null;
   orderingItems: OrderingItemDto[] | null;
+  difficulty: string | null;
 }
 
 export interface StartExamRequest {

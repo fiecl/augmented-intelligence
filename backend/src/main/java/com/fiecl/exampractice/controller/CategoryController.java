@@ -12,6 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -32,6 +33,12 @@ public class CategoryController {
     @GetMapping("/favorites/count")
     public java.util.Map<String, Long> favoriteQuestionCount() {
         return java.util.Map.of("count", categoryService.countFavoriteQuestions());
+    }
+
+    @GetMapping("/mistake-summary")
+    public List<com.fiecl.exampractice.dto.CategoryMistakeSummaryDto> mistakeSummary(
+            @AuthenticationPrincipal String username) {
+        return categoryService.mistakeSummary(username);
     }
 
     @GetMapping("/{id}")
@@ -59,6 +66,13 @@ public class CategoryController {
     @PatchMapping("/{id}/favorite")
     public CategoryDto setFavorite(@PathVariable Long id, @RequestBody FavoriteBody body) {
         return categoryService.setFavorite(id, body.favorite());
+    }
+
+    @GetMapping("/{id}/mistake-stats")
+    public List<com.fiecl.exampractice.dto.QuestionMistakeStatsDto> mistakeStats(
+            @AuthenticationPrincipal String username,
+            @PathVariable Long id) {
+        return questionService.getMistakeStats(username, id);
     }
 
     @PostMapping("/{id}/duplicate")

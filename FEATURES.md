@@ -37,7 +37,21 @@ flow see [`DISTRIBUTION.md`](./DISTRIBUTION.md).
 27. [Keyboard shortcuts](#keyboard-shortcuts)
 28. [Auto-save & resume](#auto-save--resume)
 29. [Animations](#animations)
-30. [Deployment & distribution](#deployment--distribution)
+30. [Sub-categories (parent/child)](#sub-categories-parentchild)
+31. [Exam date countdown](#exam-date-countdown)
+32. [Image attachments on questions](#image-attachments-on-questions)
+33. [Markdown & math rendering](#markdown--math-rendering)
+34. [Difficulty rating per question](#difficulty-rating-per-question)
+35. [Report a question](#report-a-question)
+36. [CSV bulk import](#csv-bulk-import)
+37. [Study activity heatmap](#study-activity-heatmap)
+38. [Per-question mistake stats](#per-question-mistake-stats)
+39. [Favorites practice flashcards](#favorites-practice-flashcards)
+40. [Flexible question length picker](#flexible-question-length-picker)
+41. [Auto-focus during exams](#auto-focus-during-exams)
+42. [Three-state favorites filter](#three-state-favorites-filter)
+43. [Geography challenge](#geography-challenge)
+44. [Deployment & distribution](#deployment--distribution)
 
 ---
 
@@ -555,6 +569,271 @@ A global `@media (prefers-reduced-motion: reduce)` rule collapses every animatio
 
 ---
 
+## Sub-categories (parent/child)
+
+Categories can nest. Each category has an optional `parent_id` that points to another category.
+
+### What it does
+- Organize complex subjects into a tree — e.g. **Biology → Cellular → Mitochondria**
+- The Categories page renders roots at top level; children are indented beneath their parent with a dashed left border, recursing to any depth
+- Favorites still pin to the top within each level
+- Set or change the parent from a category's Manage page (edit → "Parent category" dropdown)
+
+### Safety
+- A category can't be its own parent
+- Circular hierarchies are rejected (walk-up ancestry check on save)
+- Deleting a parent sets children's `parent_id` to NULL (they become roots), preserving them
+
+---
+
+## Exam date countdown
+
+Set a target exam date on any category to see days-remaining right on its card.
+
+### What it does
+- `🗓 42 days left` chip appears on cards that have an exam date
+- Color-coded by proximity: indigo (default), amber at ≤30 days, **red + pulse animation** at ≤7 days
+- `🚨 Exam today` on the day itself
+- `⏳ Exam passed` for past dates (so you remember to clear or reset)
+- Server computes `daysToExam`; the UI just renders it
+
+### Where to set it
+Manage page → edit category → **🗓 Exam date** field. Leave blank to disable.
+
+---
+
+## Image attachments on questions
+
+Every question can carry an image URL rendered inline during exams.
+
+### What it does
+- Diagrams, anatomy illustrations, chemistry structures, map excerpts — add a URL and it renders below the question text
+- Supported in both practice and actual exam modes
+- Added via Manage → edit question → **Image URL** field
+- Backed by the `image_url` column that has existed since V3
+
+### Caveats
+- URL only right now — no file upload yet. Host your image elsewhere (Imgur, your own CDN, etc.) and paste the URL
+- `question_choices` also supports `image_url` on individual choices
+
+---
+
+## Markdown & math rendering
+
+Question text and explanations render as **markdown with inline math**.
+
+### What it supports
+- Standard markdown: `**bold**`, `*italic*`, `` `code` ``, ```` ```code blocks``` ```` , lists, links
+- **Inline math**: `$E = mc^2$`
+- **Block math**: `$$\int_0^\pi \sin(x)\,dx = 2$$`
+- Rendered via [marked](https://marked.js.org/) + [KaTeX](https://katex.org/)
+
+### Where it applies
+- Question text during exams
+- Explanation block in the answer feedback
+- (Flashcards and other views fall back to plain text today)
+
+### Safety
+- Output goes through Angular's built-in HTML sanitizer — scripts stripped, safe tags only
+
+---
+
+## Difficulty rating per question
+
+Tag each question as EASY / MEDIUM / HARD or leave unset.
+
+### What it shows
+- Colored chip in the exam view: 🟢 Easy, 🟡 Medium, 🔴 Hard
+- Set from Manage → edit question → **Difficulty** dropdown
+- Default is unset (no chip shown)
+
+### Future hook
+- The field exists in the DB and DTO; future features (filtered practice, "drill only HARD questions") can use it without more schema work
+
+---
+
+## Report a question
+
+Flag questions with errors mid-exam. Admin (your future-self) reviews and resolves.
+
+### What it does
+- `🚩` button beside each question during exams
+- Prompts for a reason: `TYPO`, `WRONG_ANSWER`, `UNCLEAR`, `OUTDATED`, `OTHER` + optional details
+- Saves a `question_reports` row tied to the user + question
+- Toast confirms submission — exam flow is not interrupted
+
+### Reports page (`/reports`)
+- Lists all open (unresolved) reports newest first
+- Each card shows: reason, question text, optional details, category, timestamp
+- Actions: **Edit question →** (jumps to Manage) and **Mark resolved**
+- Resolving fills in `resolved = true` + `resolved_at` so the row is preserved for audit
+
+### Where to find it
+- `🚩` icon in the main nav
+- Reports also appear per-user — each user sees only their own reports when listed via the user-scoped endpoint
+
+---
+
+## CSV bulk import
+
+Add many questions at once from a CSV file.
+
+### Supported types
+- `MULTIPLE_CHOICE`, `MULTI_SELECT`, `TRUE_FALSE`, `IDENTIFICATION`, `ENUMERATION`
+- CLOZE, ORDERING, MATCHING are intentionally not CSV-importable — too structured for a flat row; use the Manage UI for those
+
+### Column schema
+Header row required (case-insensitive). Required: `type`, `question`. Optional: `correct_answer`, `choices`, `explanation`, `hint`, `difficulty`, `points`, `scoring_mode`, `image_url`.
+
+### Quick cheatsheet
+- Choices: pipe-separated. Prefix correct ones with `*` — e.g. `"Paris|*London|Rome|Madrid"`
+- Enumeration answers: pipe-separated items in `correct_answer` — e.g. `"Red|Yellow|Blue"`
+- True/False: `TRUE` or `FALSE` in `correct_answer`
+- Difficulty: `EASY` / `MEDIUM` / `HARD`
+- Scoring mode: `BINARY` / `PARTIAL` / `RIGHT_MINUS_WRONG`
+
+### How to use
+Open `/import-csv` → pick a target category → upload a `.csv` file or paste CSV text (there's a "Use example" button) → Import. Result panel shows how many rows read, how many questions created, and a per-row error list for anything that failed.
+
+---
+
+## Study activity heatmap
+
+GitHub-style grid of your study minutes across the last 6 months.
+
+### What it shows
+- 26-week × 7-day grid of cells
+- Color intensity scales with minutes studied that day:
+  - transparent (0 min) → light green (<10) → brighter (<25) → stronger (<60) → fully saturated (60+)
+- Hover any cell for the exact date + minutes
+- Summary line above: `152 min across 23 day(s) in the last 6 months`
+
+### Where
+On the Stats page, above the KPI tiles.
+
+### Data source
+Powered by `GET /api/streak/heatmap?days=180`, which reads from the existing `user_activity_days` table (same source as the daily streak).
+
+---
+
+## Per-question mistake stats
+
+Track which questions keep tripping you up — across every exam mode.
+
+### Where it appears
+
+- **Manage page** — per-question badge: `⚠ 3/5 missed`, color-coded by severity (red ≥60%, amber 30–60%, green <30%). Only shown for questions you've answered before.
+- **Exam feedback** — after submitting any answer: `📊 You've seen this 5× before · missed 3 of them`. Turns red when the historic miss rate ≥ 50%.
+- **Flashcard back face** — small chip under the explanation: `📊 Seen 5× before · missed 3`. Red when you've missed it ≥ 50% of the time.
+
+### Counts from all exam modes
+The aggregate is keyed on `(user, question)` with no filter on session mode — practice, actual, favorites-only, retake-missed, and random-mix all contribute to the same counter.
+
+### Definition of "wrong"
+`points_earned < points_possible` — so partial-credit answers count as "wrong" too (full credit is the only "correct"). This is consistent across all badge locations.
+
+---
+
+## Favorites practice flashcards
+
+Study only your ⭐-flagged questions in flashcard mode.
+
+### Where
+Categories page → each card with at least one starred question shows a `🎴⭐` button beside the normal `🎴` button → opens the flashcard deck with `?favorites=1`.
+
+### Effect
+Only the category's favorited questions make it into the deck. Header reads `🎴 CategoryName ⭐ Favorites`. Falls back to a clear message if there are no favorites to show.
+
+---
+
+## Flexible question length picker
+
+Replaces the fixed dropdown with preset chips + a free-form number input.
+
+### Behavior
+- **Preset chips**: 5 · 10 · 20 · 50 · All — click to select
+- **Custom input** beside them accepts any integer 1 to the category's total question count
+- Server-safe clamping: `Math.min(Math.max(1, floor), questionCount)`
+- Typing a custom number deselects any preset chip; selecting a preset clears the custom input
+
+### Where
+Every category card on the Categories page.
+
+---
+
+## Auto-focus during exams
+
+The input field receives focus automatically on every new question.
+
+### Scope
+- Applies to IDENTIFICATION (input), ENUMERATION (textarea), and CLOZE (first blank input)
+- Does NOT apply to MULTIPLE_CHOICE / MULTI_SELECT / TRUE_FALSE / MATCHING / ORDERING — those use keyboard shortcuts (`1-9`, `T`/`F`) already
+- Re-focuses on question change but NOT after submitting, so your Submit → Enter → Next flow works cleanly
+
+### Implementation
+Angular `effect()` that watches `currentQuestion()` and runs `focusCurrentInput()` on each transition via `queueMicrotask`.
+
+---
+
+## Three-state favorites filter
+
+Manage page's favorites filter now has three positions, not two.
+
+### Pill group
+- **All** — every question in the category
+- **★ Favorites** — only starred questions
+- **☆ Non-favorites** — only un-starred questions
+
+### Composes with search
+The free-text search box filters within whatever favorites-filter is active.
+
+---
+
+## Geography challenge
+
+Test your knowledge of world countries with an interactive map or rotating globe.
+
+### Game modes
+- **✏️ Name this country** — a country is highlighted in blue; type its name
+- **🎯 Find this country** — a country name is shown; click it on the map
+
+### Map styles
+- **🗺 Flat map** — standard equirectangular projection, the whole world at once
+- **🌐 Rotating globe** — orthographic projection; drag to spin, auto-rotates to the current country during play
+
+### Regions
+- 🌍 World · 🇪🇺 Europe · 🇯🇵 Asia · 🇿🇦 Africa · 🇺🇸 Americas · 🇦🇺 Oceania
+- Picking a region limits the deck to that continent's countries
+
+### Fuzzy name matching
+Normalized against: case, accents, punctuation, leading "the ". Country-specific aliases are accepted:
+- USA / US / America → United States
+- UK / Britain / Great Britain / England → United Kingdom
+- Czechia ↔ Czech Republic
+- Burma ↔ Myanmar
+- Holland → Netherlands
+- Ivory Coast ↔ Côte d'Ivoire
+- Swaziland → Eswatini
+- NZ → New Zealand
+- …and more per country
+
+### Scoring
+- Live HUD during play: ✓ correct, ✗ wrong, progress, running accuracy %
+- Final score saved to `geography_scores` table
+- Skip-forward option counts as wrong + reveals the answer
+- Correct countries stay green on the map; wrong ones stay red — so you can see your pattern
+
+### Data source
+- World map: [`world-atlas@2/countries-110m.json`](https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json), loaded at page open (~100KB, cached by the CDN)
+- Rendered with [d3-geo](https://github.com/d3/d3-geo) + [topojson-client](https://github.com/topojson/topojson-client) — SVG path generation, no WebGL dependency
+- [d3-drag](https://github.com/d3/d3-drag) for globe rotation
+- Country metadata (names, aliases, regions) is bundled statically in the frontend
+
+### Where to find it
+Main nav → **🌍 Geography**, or visit `/geography`.
+
+---
+
 ## Deployment & distribution
 
 ### Development
@@ -571,7 +850,7 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 
 ### Updates
 
-- Flyway migrations (now at V9) run automatically on backend startup
+- Flyway migrations (now at V13) run automatically on backend startup
 - Existing data preserved across versions; migrations backfill as needed
 - Old exam history survives schema changes (e.g., per-answer points snapshot was added in V5 with sensible defaults for pre-existing rows)
 
@@ -580,13 +859,15 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 ## Data model snapshot
 
 - `users` — accounts
-- `categories` — top-level groupings, optional timer + favorite flag
-- `questions` — belongs to one category; carries type, points, scoring mode, hint, image, favorite
-- `question_choices` — for MC / MULTI_SELECT
+- `categories` — top-level groupings, optional timer + favorite flag; now also `parent_id` (sub-categories) and `exam_date` (countdown)
+- `questions` — belongs to one category; carries type, points, scoring mode, hint, image, favorite, notes, and `difficulty` (EASY/MEDIUM/HARD or NULL)
+- `question_choices` — for MC / MULTI_SELECT; supports per-choice image
 - `question_accepted_answers` — for ID (spellings), ENUMERATION/ORDERING (items), TRUE_FALSE (one row), CLOZE (per-blank spellings via `blank_index`)
 - `question_match_pairs` — for MATCHING
-- `exam_sessions` — per actual exam, scoped to one user + category
+- `question_reports` — user-submitted reports (reason, details, resolved flag)
+- `exam_sessions` — per exam, scoped to one user + category
 - `exam_answers` — one per submitted answer with per-question point snapshot
-- `user_activity_days` — streak tracking
+- `user_activity_days` — streak + study-minute tracking (feeds the heatmap)
+- `geography_scores` — rounds of the Geography Challenge (mode, region, view, score, duration)
 
 See [`DESIGN.md`](./DESIGN.md) for column-level details.

@@ -49,6 +49,10 @@ public class Question {
     @Builder.Default
     private BigDecimal points = BigDecimal.ONE;
 
+    /** Difficulty label: EASY, MEDIUM, HARD, or null (unset). */
+    @Column(length = 16)
+    private String difficulty;
+
     /** How partial credit is awarded. */
     @Enumerated(EnumType.STRING)
     @Column(name = "scoring_mode", nullable = false, length = 30)

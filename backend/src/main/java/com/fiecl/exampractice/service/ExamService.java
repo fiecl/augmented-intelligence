@@ -765,7 +765,7 @@ public class ExamService {
         return new QuestionDto(q.getId(), q.getQuestionType(), q.getQuestionText(),
                                q.getImageUrl(), q.getHint(), q.getPoints(),
                                choices, expectedCount, leftItems, rightItems,
-                               clozeBlankCount, orderingItems);
+                               clozeBlankCount, orderingItems, q.getDifficulty());
     }
 
     private static ResponseStatusException badReq(String msg) {

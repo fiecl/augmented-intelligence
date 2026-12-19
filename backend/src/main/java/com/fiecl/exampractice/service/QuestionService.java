@@ -3,7 +3,9 @@ package com.fiecl.exampractice.service;
 import com.fiecl.exampractice.domain.*;
 import com.fiecl.exampractice.dto.*;
 import com.fiecl.exampractice.repository.CategoryRepository;
+import com.fiecl.exampractice.repository.ExamAnswerRepository;
 import com.fiecl.exampractice.repository.QuestionRepository;
+import com.fiecl.exampractice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,8 @@ public class QuestionService {
 
     private final QuestionRepository questionRepository;
     private final CategoryRepository categoryRepository;
+    private final ExamAnswerRepository examAnswerRepository;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     public List<QuestionDetailDto> listByCategory(Long categoryId) {
@@ -58,6 +62,7 @@ public class QuestionService {
                 .scoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), req.type()))
                 .favorite(Boolean.TRUE.equals(req.favorite()))
                 .notes(QuestionImportService.nullIfBlank(req.notes()))
+                .difficulty(normalizeDifficulty(req.difficulty()))
                 .build();
 
         applyByType(q, req.type(), req.answer(), req.items(), req.choices(), req.pairs(), req.blanks());
@@ -78,6 +83,7 @@ public class QuestionService {
         q.setScoringMode(QuestionImportService.resolveScoringMode(req.scoringMode(), q.getQuestionType()));
         if (req.favorite() != null) q.setFavorite(req.favorite());
         q.setNotes(QuestionImportService.nullIfBlank(req.notes()));
+        q.setDifficulty(normalizeDifficulty(req.difficulty()));
 
         q.getAcceptedAnswers().clear();
         q.getChoices().clear();
@@ -316,11 +322,36 @@ public class QuestionService {
                         .sorted(Comparator.comparingInt(MatchPair::getDisplayOrder))
                         .map(p -> new MatchPairDetailDto(p.getId(), p.getLeftText(), p.getRightText(),
                                                          p.getDisplayOrder()))
-                        .toList()
+                        .toList(),
+                q.getDifficulty()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<com.fiecl.exampractice.dto.QuestionMistakeStatsDto> getMistakeStats(String username, Long categoryId) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        List<Object[]> rows = examAnswerRepository.aggregateStatsByCategory(user.getId(), categoryId);
+        List<com.fiecl.exampractice.dto.QuestionMistakeStatsDto> result = new java.util.ArrayList<>();
+        for (Object[] row : rows) {
+            Long qid = ((Number) row[0]).longValue();
+            int total = ((Number) row[1]).intValue();
+            int wrong = ((Number) row[2]).intValue();
+            int correct = ((Number) row[3]).intValue();
+            result.add(new com.fiecl.exampractice.dto.QuestionMistakeStatsDto(qid, total, wrong, correct));
+        }
+        return result;
     }
 
     private static ResponseStatusException badRequest(String msg) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
+    }
+
+    private static String normalizeDifficulty(String raw) {
+        if (raw == null) return null;
+        String t = raw.trim().toUpperCase();
+        if (t.isEmpty()) return null;
+        if (t.equals("EASY") || t.equals("MEDIUM") || t.equals("HARD")) return t;
+        return null;
     }
 }

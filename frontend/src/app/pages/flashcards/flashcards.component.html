@@ -27,7 +27,7 @@
 } @else if (q) {
   <div class="card deck-header">
     <div>
-      <h2>🎴 {{ cat?.name }}</h2>
+      <h2>🎴 {{ cat?.name }}@if (favoritesOnly) { <span class="fav-badge"> ⭐ Favorites</span> }</h2>
       <p class="muted">Flashcards · {{ progress() }}</p>
     </div>
     <button class="fav-star"
@@ -59,6 +59,13 @@
       <pre class="face-text">{{ answerText(q) }}</pre>
       @if (q.explanation) {
         <p class="explanation">💬 {{ q.explanation }}</p>
+      }
+      @if (historyFor(q.id); as h) {
+        @if (h.total > 0) {
+          <p class="mistake-note" [class.rough]="isRough(q.id)">
+            📊 Seen {{ h.total }}× before · missed {{ h.wrong }}
+          </p>
+        }
       }
     </div>
   </div>

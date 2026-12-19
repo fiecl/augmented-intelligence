@@ -53,6 +53,21 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./pages/history-detail/history-detail.component').then(m => m.HistoryDetailComponent)
   },
+  {
+    path: 'import-csv',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/import-csv/import-csv.component').then(m => m.ImportCsvComponent)
+  },
+  {
+    path: 'reports',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/reports/reports.component').then(m => m.ReportsComponent)
+  },
+  {
+    path: 'geography',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/geography/geography.component').then(m => m.GeographyComponent)
+  },
 
   { path: '**', redirectTo: 'categories' }
 ];

@@ -46,6 +46,9 @@ export class ManageComponent implements OnInit {
   renaming = signal(false);
   renameValue = '';
   renameTimeLimit: number | null = null;
+  renameExamDate: string | null = null;
+  renameParentId: number | null = null;
+  allCategoriesList = signal<Category[]>([]);
   exporting = signal(false);
   pdfBusy = signal<'questions' | 'answers' | null>(null);
   duplicating = signal(false);
@@ -57,6 +60,7 @@ export class ManageComponent implements OnInit {
   formExplanation = '';
   formImageUrl = '';
   formHint = '';
+  formDifficulty: string | null = null;
   formPoints = 1;
   formScoringMode: ScoringMode = 'BINARY';
   formNotes = '';
@@ -74,6 +78,9 @@ export class ManageComponent implements OnInit {
 
   // --- Search / bulk selection state ---
   searchText = signal<string>('');
+  /** 'all' | 'fav' | 'nonfav' */
+  favoriteFilter = signal<'all' | 'fav' | 'nonfav'>('all');
+  mistakeStats = signal<Map<number, { wrong: number; total: number }>>(new Map());
   selectedIds = signal<Set<number>>(new Set());
   bulkBusy = signal(false);
 
@@ -86,7 +93,10 @@ export class ManageComponent implements OnInit {
   /** Lowercased, trimmed search filter applied to the question list. */
   readonly filteredQuestions = computed<QuestionDetail[]>(() => {
     const term = this.searchText().trim().toLowerCase();
-    const list = this.questions();
+    const mode = this.favoriteFilter();
+    let list = this.questions();
+    if (mode === 'fav') list = list.filter(q => q.favorite);
+    else if (mode === 'nonfav') list = list.filter(q => !q.favorite);
     if (!term) return list;
     return list.filter(q =>
       q.text.toLowerCase().includes(term) ||
@@ -111,6 +121,8 @@ export class ManageComponent implements OnInit {
     this.categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
     if (!this.categoryId) { this.router.navigate(['/categories']); return; }
     this.load();
+    this.loadMistakeStats();
+    this.loadAllCategoriesForParentSelect();
   }
 
   load(): void {
@@ -120,6 +132,10 @@ export class ManageComponent implements OnInit {
         this.category.set(cat);
         this.renameValue = cat.name;
         this.renameTimeLimit = cat.timeLimitMinutes;
+    this.renameExamDate = cat.examDate;
+    this.renameParentId = cat.parentId;
+    this.renameExamDate = cat.examDate;
+    this.renameParentId = cat.parentId;
         this.questionService.listByCategory(this.categoryId).subscribe({
           next: qs => { this.questions.set(qs); this.loading.set(false); },
           error: () => { this.error.set('Could not load questions.'); this.loading.set(false); }
@@ -135,6 +151,8 @@ export class ManageComponent implements OnInit {
     const cat = this.category(); if (!cat) return;
     this.renameValue = cat.name;
     this.renameTimeLimit = cat.timeLimitMinutes;
+    this.renameExamDate = cat.examDate;
+    this.renameParentId = cat.parentId;
     this.renaming.set(true);
   }
   cancelRename(): void { this.renaming.set(false); }
@@ -175,7 +193,13 @@ export class ManageComponent implements OnInit {
 
   saveRename(): void {
     const cat = this.category(); if (!cat || !this.renameValue.trim()) return;
-    this.categoryService.update(cat.id, { name: this.renameValue.trim(), description: cat.description, timeLimitMinutes: this.sanitizeTimer(this.renameTimeLimit) }).subscribe({
+    this.categoryService.update(cat.id, {
+      name: this.renameValue.trim(),
+      description: cat.description,
+      timeLimitMinutes: this.sanitizeTimer(this.renameTimeLimit),
+      examDate: this.renameExamDate || null,
+      parentId: this.renameParentId
+    }).subscribe({
       next: updated => { this.category.set(updated); this.renaming.set(false); },
       error: err => this.error.set(err?.error?.message ?? 'Rename failed.')
     });
@@ -204,6 +228,7 @@ export class ManageComponent implements OnInit {
     this.formExplanation = q.explanation ?? '';
     this.formImageUrl = q.imageUrl ?? '';
     this.formHint = q.hint ?? '';
+    this.formDifficulty = (q as any).difficulty ?? null;
     this.formPoints = Number(q.points ?? 1);
     this.formScoringMode = q.scoringMode ?? this.defaultScoringModeFor(q.type);
     this.formAnswer = q.type === 'IDENTIFICATION'
@@ -235,6 +260,7 @@ export class ManageComponent implements OnInit {
     this.formExplanation = '';
     this.formImageUrl = '';
     this.formHint = '';
+    this.formDifficulty = null;
     this.formPoints = 1;
     this.formScoringMode = this.defaultScoringModeFor(this.formType);
     this.formAnswer = '';
@@ -360,8 +386,9 @@ export class ManageComponent implements OnInit {
     const base: Partial<CreateQuestionRequest & UpdateQuestionRequest> = {
       text: this.formText.trim(),
       explanation: this.formExplanation.trim() || null,
-      imageUrl: this.formImageUrl.trim() || null,
+      imageUrl: this.formImageUrl?.trim() || null,
       hint: this.formHint.trim() || null,
+      difficulty: this.formDifficulty || null,
       points: Number(this.formPoints) || 1,
       scoringMode: this.formScoringMode,
       notes: this.formNotes.trim() || null
@@ -492,6 +519,43 @@ export class ManageComponent implements OnInit {
   }
 
 
+  setFavoriteFilter(mode: 'all' | 'fav' | 'nonfav'): void { this.favoriteFilter.set(mode); }
+
+  loadMistakeStats(): void {
+    this.categoryService.mistakeStats(this.categoryId).subscribe({
+      next: stats => {
+        const m = new Map<number, { wrong: number; total: number }>();
+        for (const s of stats) {
+          m.set(s.questionId, { wrong: s.timesWrong, total: s.timesAnswered });
+        }
+        this.mistakeStats.set(m);
+      },
+      error: () => {}
+    });
+  }
+
+  /** Returns 0-1 wrong-rate for a question, or null if never answered. */
+  wrongRate(questionId: number): number | null {
+    const s = this.mistakeStats().get(questionId);
+    if (!s || s.total === 0) return null;
+    return s.wrong / s.total;
+  }
+
+  /** Label for the mistake badge, e.g. "3/5 wrong" or null. */
+  mistakeLabel(questionId: number): string | null {
+    const s = this.mistakeStats().get(questionId);
+    if (!s || s.total === 0) return null;
+    return `${s.wrong}/${s.total} missed`;
+  }
+
+  mistakeSeverity(questionId: number): 'hot' | 'warm' | 'cool' | null {
+    const r = this.wrongRate(questionId);
+    if (r === null) return null;
+    if (r >= 0.6) return 'hot';
+    if (r >= 0.3) return 'warm';
+    return 'cool';
+  }
+
   // === Favorite toggle (single) ===
   toggleFavorite(q: QuestionDetail): void {
     this.questionService.setFavorite(q.id, !q.favorite).subscribe({
@@ -611,6 +675,18 @@ export class ManageComponent implements OnInit {
         this.duplicating.set(false);
         this.error.set(err?.error?.message ?? 'Duplicate failed.');
       }
+    });
+  }
+
+  allCategoriesForParent(): Category[] {
+    const me = this.category();
+    return this.allCategoriesList().filter(c => !me || c.id !== me.id);
+  }
+
+  loadAllCategoriesForParentSelect(): void {
+    this.categoryService.list().subscribe({
+      next: list => this.allCategoriesList.set(list),
+      error: () => {}
     });
   }
 }

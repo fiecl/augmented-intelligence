@@ -179,3 +179,27 @@
     justify-content: center;
   }
 }
+
+.fav-badge {
+  font-size: 0.85rem;
+  color: #d97706;
+  font-weight: 500;
+}
+
+/* Mistake-history line on the back of the flip card */
+.mistake-note {
+  margin-top: 0.75rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+
+  &.rough {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+    font-weight: 500;
+  }
+}

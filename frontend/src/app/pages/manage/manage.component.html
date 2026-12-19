@@ -28,6 +28,21 @@
                    placeholder="e.g. 30"
                    (keydown.enter)="saveRename()" />
           </label>
+          <label>
+            <span class="field-label">🗓 Exam date <small class="muted">— for countdown; leave blank to disable</small></span>
+            <input type="date"
+                   [(ngModel)]="renameExamDate"
+                   [ngModelOptions]="{ standalone: true }" />
+          </label>
+          <label>
+            <span class="field-label">Parent category <small class="muted">— for nesting; leave blank for root</small></span>
+            <select [(ngModel)]="renameParentId" [ngModelOptions]="{ standalone: true }">
+              <option [ngValue]="null">— None (root category) —</option>
+              @for (other of allCategoriesForParent(); track other.id) {
+                <option [ngValue]="other.id">{{ other.name }}</option>
+              }
+            </select>
+          </label>
         </div>
         <div class="rename-actions">
           <button class="btn" (click)="saveRename()">Save</button>
@@ -154,8 +169,25 @@
         </div>
 
         <div>
-          <label>Explanation <span class="muted">(optional, shown after answering)</span></label>
+          <label>Explanation <span class="muted">(optional, shown after answering — supports markdown & math $...$)</span></label>
           <textarea rows="2" [(ngModel)]="formExplanation" [ngModelOptions]="{ standalone: true }"></textarea>
+        </div>
+
+        <div class="meta-row">
+          <div>
+            <label>Difficulty <span class="muted">(optional)</span></label>
+            <select [(ngModel)]="formDifficulty" [ngModelOptions]="{ standalone: true }">
+              <option [ngValue]="null">— Unset —</option>
+              <option value="EASY">🟢 Easy</option>
+              <option value="MEDIUM">🟡 Medium</option>
+              <option value="HARD">🔴 Hard</option>
+            </select>
+          </div>
+          <div>
+            <label>Image URL <span class="muted">(optional diagram, photo, etc.)</span></label>
+            <input type="url" [(ngModel)]="formImageUrl" [ngModelOptions]="{ standalone: true }"
+                   placeholder="https://..." />
+          </div>
         </div>
 
         <div class="scoring-row">
@@ -439,6 +471,29 @@
         }
       </div>
       <div class="selection-info">
+        <div class="fav-filter-group" role="group" aria-label="Filter by favorite">
+          <button type="button"
+                  class="fav-filter-btn"
+                  [class.active]="favoriteFilter() === 'all'"
+                  (click)="setFavoriteFilter('all')"
+                  title="Show all questions">
+            All
+          </button>
+          <button type="button"
+                  class="fav-filter-btn"
+                  [class.active]="favoriteFilter() === 'fav'"
+                  (click)="setFavoriteFilter('fav')"
+                  title="Show only ⭐ favorited questions">
+            ★ Favorites
+          </button>
+          <button type="button"
+                  class="fav-filter-btn"
+                  [class.active]="favoriteFilter() === 'nonfav'"
+                  (click)="setFavoriteFilter('nonfav')"
+                  title="Show only questions that are NOT favorited">
+            ☆ Non-favorites
+          </button>
+        </div>
         <label class="select-all">
           <input type="checkbox"
                  [checked]="allVisibleSelected()"
@@ -506,6 +561,15 @@
                 <span class="points-tag">{{ q.points }} pt{{ q.points === 1 ? '' : 's' }}</span>
                 @if (q.scoringMode !== 'BINARY') {
                   <span class="mode-tag">{{ q.scoringMode === 'PARTIAL' ? 'partial' : 'right − wrong' }}</span>
+                }
+                @if (mistakeLabel(q.id); as lbl) {
+                  <span class="mistake-badge"
+                        [class.hot]="mistakeSeverity(q.id) === 'hot'"
+                        [class.warm]="mistakeSeverity(q.id) === 'warm'"
+                        [class.cool]="mistakeSeverity(q.id) === 'cool'"
+                        title="Your history: how often you missed this question">
+                    ⚠ {{ lbl }}
+                  </span>
                 }
               </p>
               @if (q.imageUrl) {

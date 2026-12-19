@@ -1,0 +1,41 @@
+.heatmap-wrap {
+  padding: 1rem;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+.heatmap-head { margin-bottom: 0.75rem; h3 { margin: 0 0 0.25rem; } }
+
+.heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  grid-auto-columns: 14px;
+  gap: 3px;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+
+  .cell {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    transition: transform 0.15s;
+
+    &:hover { transform: scale(1.25); z-index: 2; }
+
+    &.i0 { background: var(--bg-elevated); }
+    &.i1 { background: rgba(16, 185, 129, 0.3); }
+    &.i2 { background: rgba(16, 185, 129, 0.5); }
+    &.i3 { background: rgba(16, 185, 129, 0.75); }
+    &.i4 { background: rgb(16, 185, 129); }
+  }
+}
+
+.heatmap-legend {
+  display: flex; align-items: center; gap: 0.3rem; margin-top: 0.75rem;
+  font-size: 0.75rem;
+  .cell { width: 11px; height: 11px; border-radius: 2px; }
+  .cell.i0 { background: var(--bg-elevated); }
+  .cell.i1 { background: rgba(16, 185, 129, 0.3); }
+  .cell.i2 { background: rgba(16, 185, 129, 0.5); }
+  .cell.i3 { background: rgba(16, 185, 129, 0.75); }
+  .cell.i4 { background: rgb(16, 185, 129); }
+}

@@ -20,5 +20,6 @@ public record UpdateQuestionRequest(
         List<String> items,
         @Valid List<CreateQuestionRequest.ChoiceInput> choices,
         @Valid List<CreateQuestionRequest.PairInput> pairs,
-        @Valid List<CreateQuestionRequest.ClozeBlankInput> blanks
+        @Valid List<CreateQuestionRequest.ClozeBlankInput> blanks,
+        String difficulty
 ) {}

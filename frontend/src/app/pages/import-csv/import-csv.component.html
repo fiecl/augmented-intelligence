@@ -1,0 +1,72 @@
+<div class="page-head">
+  <div>
+    <h1>📥 Import questions from CSV</h1>
+    <p class="muted">Bulk-add questions. Use a header row — column names are case-insensitive.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+<div class="card import-form">
+  <label>
+    <span class="field-label">Target category</span>
+    <select [(ngModel)]="selectedCategoryId">
+      @for (c of categories(); track c.id) {
+        <option [ngValue]="c.id">{{ c.name }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    <span class="field-label">CSV file</span>
+    <input type="file" accept=".csv,text/csv" (change)="loadFile($event)" />
+    <button type="button" class="btn btn-ghost" (click)="loadExample()">Use example</button>
+  </label>
+
+  <label>
+    <span class="field-label">CSV content <small class="muted">— paste directly or load a file above</small></span>
+    <textarea rows="14"
+              [(ngModel)]="csvText"
+              placeholder="type,question,correct_answer,choices,explanation,hint,difficulty,points,scoring_mode..."
+              spellcheck="false"></textarea>
+  </label>
+
+  <div class="submit-row">
+    <button class="btn btn-primary" (click)="submit()" [disabled]="loading() || !csvText || selectedCategoryId == null">
+      {{ loading() ? 'Importing…' : 'Import' }}
+    </button>
+  </div>
+
+  @if (result(); as r) {
+    <div class="result-panel" [class.success]="r.questionsCreated > 0 && r.errors.length === 0"
+                              [class.warn]="r.questionsCreated > 0 && r.errors.length > 0"
+                              [class.error]="r.questionsCreated === 0">
+      <p><strong>{{ r.questionsCreated }}</strong> of {{ r.rowsRead }} questions imported.</p>
+      @if (r.errors.length > 0) {
+        <details>
+          <summary>{{ r.errors.length }} error(s) — click to expand</summary>
+          <ul>
+            @for (e of r.errors; track $index) {
+              <li>{{ e }}</li>
+            }
+          </ul>
+        </details>
+      }
+    </div>
+  }
+</div>
+
+<div class="card format-help">
+  <h3>📋 CSV format</h3>
+  <p><strong>Required columns:</strong> <code>type</code>, <code>question</code></p>
+  <p><strong>Type-specific:</strong></p>
+  <ul>
+    <li><code>MULTIPLE_CHOICE</code> / <code>MULTI_SELECT</code> — use <code>choices</code>, pipe-separated. Prefix correct answers with <code>*</code>.
+      <br><em>e.g.</em> <code>"Paris|*London|Rome|Madrid"</code></li>
+    <li><code>TRUE_FALSE</code> — use <code>correct_answer</code> with <code>TRUE</code> or <code>FALSE</code></li>
+    <li><code>IDENTIFICATION</code> — use <code>correct_answer</code> with the expected text</li>
+    <li><code>ENUMERATION</code> — use <code>correct_answer</code>, pipe-separated items (<code>"Red|Yellow|Blue"</code>)</li>
+  </ul>
+  <p><strong>Optional columns:</strong> <code>explanation</code>, <code>hint</code>, <code>difficulty</code> (EASY/MEDIUM/HARD),
+     <code>points</code> (default 1), <code>scoring_mode</code> (BINARY/PARTIAL/RIGHT_MINUS_WRONG), <code>image_url</code></p>
+  <p class="muted"><em>CLOZE, ORDERING, and MATCHING are too structured for CSV — add those through the Manage UI.</em></p>
+</div>

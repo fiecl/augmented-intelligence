@@ -20,7 +20,15 @@
     "pdfmake": "^0.2.12",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "zone.js": "~0.15.0"
+    "zone.js": "~0.15.0",
+    "marked": "^13.0.0",
+    "katex": "^0.16.11",
+    "d3-geo": "^3.1.1",
+    "d3-selection": "^3.0.0",
+    "d3-drag": "^3.0.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "d3-zoom": "^3.0.0"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^19.2.27",
@@ -34,6 +42,12 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
-    "typescript": "~5.7.2"
+    "typescript": "~5.7.2",
+    "@types/katex": "^0.16.7",
+    "@types/d3-geo": "^3.1.0",
+    "@types/d3-selection": "^3.0.11",
+    "@types/d3-drag": "^3.0.7",
+    "@types/topojson-client": "^3.1.5",
+    "@types/d3-zoom": "^3.0.8"
   }
 }

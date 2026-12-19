@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
+import { StudyHeatmapComponent } from '../../components/study-heatmap/study-heatmap.component';
 import { RouterLink } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
 import { StudyTrackerService } from '../../services/study-tracker.service';
@@ -8,7 +9,7 @@ import { CategoryBreakdown, SessionPoint, Stats } from '../../models/stats.model
 @Component({
   selector: 'app-stats',
   standalone: true,
-  imports: [CommonModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [CommonModule, RouterLink, StudyHeatmapComponent, DatePipe, DecimalPipe],
   templateUrl: './stats.component.html',
   styleUrl: './stats.component.scss'
 })

@@ -1,0 +1,28 @@
+<div class="heatmap-wrap">
+  <div class="heatmap-head">
+    <h3>📅 Study activity</h3>
+    <p class="muted">{{ totalMinutes() }} min across {{ activeDays() }} day(s) in the last 6 months</p>
+  </div>
+  <div class="heatmap-grid">
+    @for (d of cells(); track d.date) {
+      <div class="cell"
+           [class.i0]="d.intensity === 0"
+           [class.i1]="d.intensity === 1"
+           [class.i2]="d.intensity === 2"
+           [class.i3]="d.intensity === 3"
+           [class.i4]="d.intensity === 4"
+           [style.grid-column]="d.weekIndex + 1"
+           [style.grid-row]="d.weekday + 1"
+           [title]="tooltipFor(d)"></div>
+    }
+  </div>
+  <div class="heatmap-legend">
+    <span class="muted">Less</span>
+    <div class="cell i0"></div>
+    <div class="cell i1"></div>
+    <div class="cell i2"></div>
+    <div class="cell i3"></div>
+    <div class="cell i4"></div>
+    <span class="muted">More</span>
+  </div>
+</div>

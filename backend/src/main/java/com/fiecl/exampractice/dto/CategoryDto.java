@@ -1,5 +1,7 @@
 package com.fiecl.exampractice.dto;
 
+import java.time.LocalDate;
+
 public record CategoryDto(
         Long id,
         String name,
@@ -7,5 +9,8 @@ public record CategoryDto(
         Integer timeLimitMinutes,
         boolean favorite,
         long questionCount,
-        long favoriteQuestionCount
+        long favoriteQuestionCount,
+        LocalDate examDate,
+        Long parentId,
+        Integer daysToExam
 ) {}

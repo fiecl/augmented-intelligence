@@ -37,6 +37,8 @@ export class FlashcardsComponent implements OnInit, OnDestroy {
   stats = signal({ easy: 0, hard: 0, skipped: 0 });
   loading = signal(true);
   error = signal<string | null>(null);
+  favoritesOnly = false;
+  mistakeStats = signal<Map<number, { wrong: number; total: number }>>(new Map());
 
   readonly current = computed<QuestionDetail | null>(() => {
     const qs = this.questions();
@@ -60,9 +62,27 @@ export class FlashcardsComponent implements OnInit, OnDestroy {
       error: () => {}
     });
 
+    // Per-question mistake history for the deck
+    this.categoryService.mistakeStats(categoryId).subscribe({
+      next: stats => {
+        const m = new Map<number, { wrong: number; total: number }>();
+        for (const s of stats) m.set(s.questionId, { wrong: s.timesWrong, total: s.timesAnswered });
+        this.mistakeStats.set(m);
+      },
+      error: () => {}
+    });
+
+    const favoritesOnly = this.route.snapshot.queryParamMap.get('favorites') === '1';
+    this.favoritesOnly = favoritesOnly;
     this.questionService.listByCategory(categoryId).subscribe({
       next: qs => {
-        this.questions.set(this.shuffle(qs));
+        const filtered = favoritesOnly ? qs.filter(q => q.favorite) : qs;
+        if (filtered.length === 0 && favoritesOnly) {
+          this.error.set('No favorited questions in this category yet.');
+          this.loading.set(false);
+          return;
+        }
+        this.questions.set(this.shuffle(filtered));
         this.loading.set(false);
         this.studyTracker.start();
       },
@@ -92,6 +112,14 @@ export class FlashcardsComponent implements OnInit, OnDestroy {
         this.questions.update(list => list.map(x => x.id === q.id ? upd : x));
       }
     });
+  }
+
+  historyFor(questionId: number): { wrong: number; total: number } | null {
+    return this.mistakeStats().get(questionId) ?? null;
+  }
+  isRough(questionId: number): boolean {
+    const h = this.historyFor(questionId);
+    return !!h && h.total > 0 && h.wrong / h.total >= 0.5;
   }
 
   letter(i: number): string { return String.fromCharCode(65 + i); }

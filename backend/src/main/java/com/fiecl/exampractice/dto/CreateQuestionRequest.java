@@ -25,7 +25,8 @@ public record CreateQuestionRequest(
         @Valid List<ChoiceInput> choices,
         @Valid List<PairInput> pairs,
         /** For CLOZE: per-blank accepted answers (index 0 = first blank, etc.). */
-        @Valid List<ClozeBlankInput> blanks
+        @Valid List<ClozeBlankInput> blanks,
+        String difficulty
 ) {
     public record ChoiceInput(
             @NotBlank String text,

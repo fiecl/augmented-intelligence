@@ -1,9 +1,13 @@
-import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
 import { QuestionService } from '../../services/question.service';
+import { CategoryService } from '../../services/category.service';
+import { MarkdownService } from '../../services/markdown.service';
+import { ReportService } from '../../services/report.service';
+import { ToastService } from '../../services/toast.service';
 import { TtsService } from '../../services/tts.service';
 import { StudyTrackerService } from '../../services/study-tracker.service';
 import {
@@ -24,10 +28,32 @@ import {
   styleUrl: './exam.component.scss'
 })
 export class ExamComponent implements OnInit, OnDestroy {
+  /** Auto-focus the primary text input whenever the current question changes.
+   *  Runs after Angular has rendered the new DOM. */
+  constructor() {
+    effect(() => {
+      const q = this.currentQuestion();
+      if (!q || this.result() !== null || this.finished()) return;
+      // Defer so the new DOM is actually in place before we query it
+      queueMicrotask(() => this.focusCurrentInput());
+    });
+  }
+
+  private focusCurrentInput(): void {
+    const el = document.querySelector<HTMLElement>(
+      '.exam .identification input, .exam textarea, .exam .cloze-input'
+    );
+    if (el) el.focus();
+  }
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly examService = inject(ExamService);
   private readonly questionService = inject(QuestionService);
+  private readonly categoryService = inject(CategoryService);
+  private readonly markdown = inject(MarkdownService);
+  private readonly reportService = inject(ReportService);
+  private readonly toastService = inject(ToastService);
   readonly tts = inject(TtsService);
   private readonly studyTracker = inject(StudyTrackerService);
 
@@ -55,6 +81,7 @@ export class ExamComponent implements OnInit, OnDestroy {
 
   /** Results map: questionId → the AnswerResult shown as feedback. */
   resultByQ = signal<Map<number, AnswerResult>>(new Map());
+  mistakeHistory = signal<Map<number, { wrong: number; total: number }>>(new Map());
   /** Side panel open/closed */
   panelOpen = signal(false);
 
@@ -188,6 +215,7 @@ export class ExamComponent implements OnInit, OnDestroy {
 
       this.initPerQuestionState();
       this.studyTracker.start();
+      if (s.categoryId != null) this.loadMistakeHistoryForCategory(s.categoryId);
     };
     const onError = (err: any) => {
       this.loading.set(false);
@@ -671,6 +699,38 @@ export class ExamComponent implements OnInit, OnDestroy {
     while (arr.length <= index) arr.push('');
     arr[index] = value;
     this.clozeAnswers.set(arr);
+  }
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
+  }
+
+  openReportDialog(questionId: number): void {
+    const reason = window.prompt('Report this question — what\'s wrong?\n\nType one of: TYPO, WRONG_ANSWER, UNCLEAR, OUTDATED, OTHER');
+    if (!reason) return;
+    const normalized = reason.trim().toUpperCase();
+    const allowed = ['TYPO', 'WRONG_ANSWER', 'UNCLEAR', 'OUTDATED', 'OTHER'];
+    const finalReason = allowed.includes(normalized) ? normalized : 'OTHER';
+    const details = window.prompt('Optional: any extra details?') || null;
+    this.reportService.submit(questionId, { reason: finalReason, details }).subscribe({
+      next: () => this.toastService.success('🚩 Report submitted — thanks!'),
+      error: () => this.toastService.error('Could not submit report.')
+    });
+  }
+
+  loadMistakeHistoryForCategory(categoryId: number): void {
+    this.categoryService.mistakeStats(categoryId).subscribe({
+      next: stats => {
+        const m = new Map<number, { wrong: number; total: number }>();
+        for (const s of stats) m.set(s.questionId, { wrong: s.timesWrong, total: s.timesAnswered });
+        this.mistakeHistory.set(m);
+      },
+      error: () => {}
+    });
+  }
+
+  historyFor(questionId: number): { wrong: number; total: number } | null {
+    return this.mistakeHistory().get(questionId) ?? null;
   }
 
   speakCurrent(): void {

@@ -1,0 +1,180 @@
+<div class="page-head">
+  <div>
+    <h1>🌍 Geography Challenge</h1>
+    <p class="muted">Test your knowledge of world countries. Pick a game mode, map style, and region.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+@if (!mapReady()) {
+  <p class="muted">Loading world map…</p>
+}
+@if (mapError(); as e) {
+  <p class="error">{{ e }}</p>
+}
+
+@if (mapReady() && !mapError()) {
+
+  @if (!started()) {
+    <!-- Setup panel -->
+    <div class="card setup-card">
+      <h2>Set up your challenge</h2>
+
+      <div class="setup-row">
+        <label>Game mode</label>
+        <div class="pill-group">
+          <button type="button"
+                  class="pill"
+                  [class.active]="mode() === 'NAME_THIS'"
+                  (click)="setMode('NAME_THIS')">
+            ✏️ Name this country
+          </button>
+          <button type="button"
+                  class="pill"
+                  [class.active]="mode() === 'FIND_THIS'"
+                  (click)="setMode('FIND_THIS')">
+            🎯 Find this country
+          </button>
+        </div>
+        <small class="muted">
+          @if (mode() === 'NAME_THIS') {
+            A country will be highlighted. Type its name (fuzzy matching — "USA", "US", "United States" all work).
+          } @else {
+            A country name will be shown. Click it on the map.
+          }
+        </small>
+      </div>
+
+      <div class="setup-row">
+        <label>Map style</label>
+        <div class="pill-group">
+          <button type="button" class="pill" [class.active]="view() === 'FLAT'" (click)="setView('FLAT')">
+            🗺 Flat map
+          </button>
+          <button type="button" class="pill" [class.active]="view() === 'GLOBE'" (click)="setView('GLOBE')">
+            🌐 Rotating globe
+          </button>
+        </div>
+        <small class="muted">
+          Globe mode auto-spins to the current country, and you can drag to rotate manually.
+        </small>
+      </div>
+
+      <div class="setup-row">
+        <label>Region</label>
+        <div class="pill-group wrap">
+          @for (r of regionList; track r) {
+            <button type="button" class="pill"
+                    [class.active]="region() === r"
+                    (click)="setRegion(r)">
+              {{ regionLabels[r] }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="setup-row">
+        <button class="btn btn-primary btn-lg" (click)="start()">▶ Start challenge</button>
+      </div>
+    </div>
+  }
+
+  @if (started()) {
+    <!-- Game panel -->
+    <div class="game-panel">
+      <div class="game-head">
+        <div class="hud">
+          <span class="chip">{{ regionLabels[region()] }}</span>
+          <span class="chip">{{ view() === 'FLAT' ? '🗺 Flat' : '🌐 Globe' }}</span>
+          <span class="chip score">✓ {{ correct() }}</span>
+          <span class="chip score wrong">✗ {{ wrong() }}</span>
+          <span class="chip">{{ progress() }}</span>
+          <span class="chip accuracy">{{ accuracy() }}% accuracy</span>
+        </div>
+        <button class="btn btn-ghost" (click)="quit()">Quit</button>
+      </div>
+
+      <!-- Prompt area -->
+      <div class="prompt">
+        @if (current(); as c) {
+          @if (mode() === 'NAME_THIS') {
+            <div class="prompt-text">
+              ✏️ <strong>Name this country</strong> — it's highlighted in blue.
+              @if (revealedName(); as r) { <span class="reveal">Answer: <strong>{{ r }}</strong></span> }
+            </div>
+            <form (submit)="submitName(); $event.preventDefault()" class="name-form">
+              <input type="text"
+                     [(ngModel)]="guessInput"
+                     name="guess"
+                     autocomplete="off"
+                     autofocus
+                     placeholder="Type the country name…"
+                     class="name-input" />
+              <button type="submit" class="btn btn-primary">Submit</button>
+              <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
+            </form>
+          } @else {
+            <div class="prompt-text big">
+              🎯 Click on <strong class="target">{{ c.name }}</strong>
+              @if (revealedName(); as r) { <span class="reveal">— was: <strong>{{ r }}</strong></span> }
+            </div>
+            <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
+          }
+        } @else {
+          <div class="prompt-text big">
+            🏁 Done! Final: <strong>{{ correct() }} / {{ correct() + wrong() }}</strong> ({{ accuracy() }}%)
+          </div>
+        }
+      </div>
+
+      <!-- Map -->
+      <div class="map-wrap" [class.globe]="view() === 'GLOBE'">
+        <svg #mapSvg
+             [attr.viewBox]="'0 0 ' + width + ' ' + height"
+             preserveAspectRatio="xMidYMid meet"
+             class="map-svg">
+          <!-- Ocean / backdrop -->
+          @if (view() === 'GLOBE') {
+            <circle [attr.cx]="width/2" [attr.cy]="height/2" r="240" class="globe-ocean" />
+          } @else {
+            <rect x="0" y="0" [attr.width]="width" [attr.height]="height" class="flat-ocean" />
+          }
+          <!-- The zoom-transformed countries group -->
+          <g class="countries" #countriesGroup>
+            @for (p of countryPaths(); track p.id) {
+              <path [attr.d]="p.d"
+                    [attr.data-id]="p.id"
+                    class="country"
+                    [class.target]="isCurrentCountry(p.id)"
+                    [class.highlight]="isHighlightedForNaming(p.id)"
+                    [class.correct]="answerState(p.id) === 'correct'"
+                    [class.wrong]="answerState(p.id) === 'wrong'"
+                    (click)="onCountryClick(p.id)">
+                <!-- Only render a tooltip AFTER the country is answered — never leak the name during an in-flight question -->
+                @if (answerState(p.id)) {
+                  <title>{{ countryName(p.id) }}</title>
+                }
+              </path>
+            }
+          </g>
+          <!-- Zoom controls overlay (flat map only) -->
+          @if (view() === 'FLAT') {
+            <g class="zoom-controls" [attr.transform]="'translate(' + (width - 90) + ', 20)'">
+              <rect x="0" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="zoomIn()" />
+              <text x="15" y="21" text-anchor="middle" class="zoom-label" (click)="zoomIn()">+</text>
+              <rect x="40" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="zoomOut()" />
+              <text x="55" y="21" text-anchor="middle" class="zoom-label" (click)="zoomOut()">−</text>
+              <rect x="0" y="40" width="70" height="24" rx="4" class="zoom-btn" (click)="resetZoom()" />
+              <text x="35" y="56" text-anchor="middle" class="zoom-label small" (click)="resetZoom()">Reset</text>
+            </g>
+          }
+        </svg>
+        @if (view() === 'FLAT') {
+          <p class="map-hint muted">💡 Scroll to zoom · drag to pan</p>
+        } @else {
+          <p class="map-hint muted">💡 Drag to rotate the globe</p>
+        }
+      </div>
+    </div>
+  }
+}

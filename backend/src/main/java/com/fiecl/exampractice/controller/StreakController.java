@@ -34,4 +34,11 @@ public class StreakController {
     }
 
     public record MinutesBody(int minutes) {}
+
+    @GetMapping("/heatmap")
+    public java.util.List<StreakService.HeatmapCell> heatmap(
+            @AuthenticationPrincipal String username,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "180") int days) {
+        return streakService.heatmap(username, days);
+    }
 }

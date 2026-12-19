@@ -60,18 +60,16 @@
         <ng-container *ngTemplateOutlet="catCard; context: { $implicit: cat, i: i }"></ng-container>
       }
     </div>
+
+    <h2 class="section-head">📁 All categories</h2>
   }
 
-  @if (otherCategories().length > 0) {
-    @if (favoriteCategories().length > 0) {
-      <h2 class="section-head">All categories</h2>
+  <!-- Tree view: roots first; each root's children shown nested below -->
+  <div class="category-grid">
+    @for (root of treeRoots(); track root.id; let i = $index) {
+      <ng-container *ngTemplateOutlet="catNode; context: { $implicit: root, i: i }"></ng-container>
     }
-    <div class="category-grid">
-      @for (cat of otherCategories(); track cat.id; let i = $index) {
-        <ng-container *ngTemplateOutlet="catCard; context: { $implicit: cat, i: i }"></ng-container>
-      }
-    </div>
-  }
+  </div>
 }
 
 <!-- Category card template -->
@@ -103,16 +101,43 @@
           ⏱ {{ cat.timeLimitMinutes }} min
         </span>
       }
+      @if (cat.daysToExam != null) {
+        <span class="chip chip-countdown"
+              [class.urgent]="cat.daysToExam <= 7"
+              [class.soon]="cat.daysToExam > 7 && cat.daysToExam <= 30"
+              [title]="'Target exam date: ' + cat.examDate">
+          @if (cat.daysToExam > 0) {
+            🗓 {{ cat.daysToExam }} day{{ cat.daysToExam === 1 ? '' : 's' }} left
+          } @else if (cat.daysToExam === 0) {
+            🚨 Exam today
+          } @else {
+            ⏳ Exam passed
+          }
+        </span>
+      }
     </div>
 
     @if (cat.questionCount > 0) {
       <div class="limit-row">
         <label>Length:</label>
-        <select [(ngModel)]="limits[cat.id]" [ngModelOptions]="{ standalone: true }">
-          @for (opt of limitOptions(cat); track opt) {
-            <option [ngValue]="opt">{{ limitLabel(opt, cat) }}</option>
+        <div class="limit-controls">
+          @for (preset of limitPresets(cat); track preset) {
+            <button type="button"
+                    class="limit-chip"
+                    [class.active]="limits[cat.id] === preset"
+                    (click)="setLimit(cat, preset)">
+              {{ preset === null ? 'All' : preset }}
+            </button>
           }
-        </select>
+          <input type="number"
+                 class="limit-input"
+                 min="1"
+                 [max]="cat.questionCount"
+                 placeholder="…"
+                 [value]="customLimitValue(cat)"
+                 (input)="setLimit(cat, $any($event.target).valueAsNumber)"
+                 [title]="'Custom: 1 to ' + cat.questionCount" />
+        </div>
       </div>
     }
 
@@ -140,6 +165,13 @@
               title="Study as flashcards (no scoring, pure recall)">
         🎴
       </button>
+      @if (cat.favoriteQuestionCount > 0) {
+        <button class="btn btn-ghost"
+                (click)="flashcardsFavorites(cat)"
+                title="Flashcards — only ⭐ flagged questions">
+          🎴⭐
+        </button>
+      }
       <button class="btn btn-ghost"
               (click)="manage(cat)"
               title="Manage questions in this category">
@@ -152,5 +184,20 @@
         @if (exporting() === cat.id) { … } @else { ⬇ }
       </button>
     </div>
+  </div>
+</ng-template>
+
+
+<!-- Recursive node template: a card, plus its children indented beneath it -->
+<ng-template #catNode let-node let-i="i">
+  <div class="category-tree-node" [class.has-children]="node.children.length > 0" [style.--depth]="node.depth">
+    <ng-container *ngTemplateOutlet="catCard; context: { $implicit: node, i: i }"></ng-container>
+    @if (node.children.length > 0) {
+      <div class="children-strip">
+        @for (child of node.children; track child.id; let j = $index) {
+          <ng-container *ngTemplateOutlet="catNode; context: { $implicit: child, i: j }"></ng-container>
+        }
+      </div>
+    }
   </div>
 </ng-template>

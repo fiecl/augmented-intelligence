@@ -745,3 +745,86 @@
     &:hover { color: var(--danger-text); background: var(--danger-bg); }
   }
 }
+
+/* Favorites-only filter toggle beside the Select-all checkbox */
+.fav-only-toggle {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.15s var(--ease-smooth);
+
+  &:hover { background: var(--accent-soft); color: var(--accent); }
+  &.active {
+    background: rgba(245, 158, 11, 0.15);
+    color: #d97706;
+    border-color: #f59e0b;
+    font-weight: 600;
+  }
+}
+
+/* Per-question mistake badge — color-coded by severity */
+.mistake-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  margin-left: 0.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  &.hot {
+    background: rgba(239, 68, 68, 0.15);
+    color: #b91c1c;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+  &.warm {
+    background: rgba(245, 158, 11, 0.15);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  &.cool {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+  }
+}
+
+
+/* Three-state favorite filter — pill group */
+.fav-filter-group {
+  display: inline-flex;
+  gap: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+
+  .fav-filter-btn {
+    background: transparent;
+    border: none;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+    border-right: 1px solid var(--border-subtle);
+
+    &:last-child { border-right: none; }
+
+    &:hover:not(.active) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    &.active {
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+  }
+}

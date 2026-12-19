@@ -3,7 +3,7 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
-import { Category } from '../../models/category.model';
+import { Category, CategoryNode } from '../../models/category.model';
 import { ExamMode } from '../../models/exam.model';
 
 @Component({
@@ -18,6 +18,7 @@ export class CategoriesComponent implements OnInit {
   private readonly router = inject(Router);
 
   categories = signal<Category[]>([]);
+  mistakeSummary = signal<Map<number, { wrong: number; total: number }>>(new Map());
   loading = signal(true);
   error = signal<string | null>(null);
   exporting = signal<number | null>(null);
@@ -38,10 +39,38 @@ export class CategoriesComponent implements OnInit {
     );
   });
 
+  /** Parent/child tree built from flat list — roots are categories with no parent. */
+  readonly treeRoots = computed<CategoryNode[]>(() => {
+    const flat = this.filteredCategories();
+    const byId = new Map<number, CategoryNode>();
+    for (const c of flat) byId.set(c.id, { ...c, children: [], depth: 0 });
+    const roots: CategoryNode[] = [];
+    for (const n of byId.values()) {
+      const parent = n.parentId != null ? byId.get(n.parentId) : undefined;
+      if (parent) {
+        n.depth = parent.depth + 1;
+        parent.children.push(n);
+      } else {
+        roots.push(n);
+      }
+    }
+    // Pin favorites to top at each level
+    const sortRec = (list: CategoryNode[]) => {
+      list.sort((a, b) => {
+        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+      list.forEach(x => sortRec(x.children));
+    };
+    sortRec(roots);
+    return roots;
+  });
+
   readonly favoriteCategories = computed(() => this.filteredCategories().filter(c => c.favorite));
   readonly otherCategories    = computed(() => this.filteredCategories().filter(c => !c.favorite));
 
   ngOnInit(): void {
+    this.loadMistakeSummary();
     this.reload();
     this.refreshFavCount();
   }
@@ -65,13 +94,31 @@ export class CategoriesComponent implements OnInit {
     });
   }
 
-  limitOptions(category: Category): (number | null)[] {
+  /** Preset buttons shown next to the custom input. "null" = all. */
+  limitPresets(category: Category): (number | null)[] {
     const presets: (number | null)[] = [5, 10, 20, 50].filter(n => n < category.questionCount);
     return [...presets, null];
   }
 
   limitLabel(opt: number | null, category: Category): string {
     return opt === null ? `All (${category.questionCount})` : `${opt} questions`;
+  }
+
+  /** Show a custom number in the input only when it's NOT one of the presets. */
+  customLimitValue(category: Category): number | null {
+    const v = this.limits[category.id];
+    if (v == null) return null;
+    const presets = [5, 10, 20, 50];
+    return presets.includes(v) ? null : v;
+  }
+
+  setLimit(category: Category, value: number | null | undefined): void {
+    if (value == null || Number.isNaN(value) || value <= 0) {
+      this.limits[category.id] = null; // All
+      return;
+    }
+    const clamped = Math.min(Math.max(1, Math.floor(value)), category.questionCount);
+    this.limits[category.id] = clamped;
   }
 
   start(category: Category, mode: ExamMode): void {
@@ -101,6 +148,41 @@ export class CategoriesComponent implements OnInit {
 
   flashcards(category: Category): void {
     this.router.navigate(['/flashcards', category.id]);
+  }
+
+  loadMistakeSummary(): void {
+    this.categoryService.mistakeSummary().subscribe({
+      next: rows => {
+        const m = new Map<number, { wrong: number; total: number }>();
+        for (const r of rows) m.set(r.categoryId, { wrong: r.totalWrong, total: r.totalAnswered });
+        this.mistakeSummary.set(m);
+      },
+      error: () => {}
+    });
+  }
+
+  categoryMissRate(categoryId: number): number | null {
+    const s = this.mistakeSummary().get(categoryId);
+    if (!s || s.total === 0) return null;
+    return s.wrong / s.total;
+  }
+
+  categoryMissLabel(categoryId: number): string | null {
+    const r = this.categoryMissRate(categoryId);
+    if (r === null) return null;
+    return `${Math.round(r * 100)}% miss rate`;
+  }
+
+  categoryMissSeverity(categoryId: number): 'hot' | 'warm' | 'cool' | null {
+    const r = this.categoryMissRate(categoryId);
+    if (r === null) return null;
+    if (r >= 0.5) return 'hot';
+    if (r >= 0.25) return 'warm';
+    return 'cool';
+  }
+
+  flashcardsFavorites(category: Category): void {
+    this.router.navigate(['/flashcards', category.id], { queryParams: { favorites: 1 } });
   }
 
   manage(category: Category): void {

@@ -1,0 +1,38 @@
+<div class="page-head">
+  <div>
+    <h1>🚩 Reported questions</h1>
+    <p class="muted">Review questions flagged for errors.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading reports…</p>
+} @else if (reports().length === 0) {
+  <div class="card empty">
+    <h2>🎉 No open reports</h2>
+    <p class="muted">Every reported question has been resolved.</p>
+  </div>
+} @else {
+  <div class="reports-list">
+    @for (r of reports(); track r.id) {
+      <div class="card report-card">
+        <div class="report-head">
+          <span class="reason-tag">{{ reasonLabel(r.reason) }}</span>
+          <span class="muted">{{ r.createdAt | date:'short' }}</span>
+        </div>
+        <p class="q-text"><strong>Q:</strong> {{ r.questionText }}</p>
+        @if (r.details) {
+          <p class="details"><strong>Details:</strong> {{ r.details }}</p>
+        }
+        @if (r.categoryName) {
+          <p class="muted">in <a [routerLink]="['/manage', r.categoryId]">{{ r.categoryName }}</a></p>
+        }
+        <div class="actions">
+          <a [routerLink]="['/manage', r.categoryId]" class="btn btn-secondary btn-sm">Edit question →</a>
+          <button class="btn btn-sm" (click)="resolve(r)">Mark resolved</button>
+        </div>
+      </div>
+    }
+  </div>
+}

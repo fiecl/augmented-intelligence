@@ -3,6 +3,8 @@ import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Category } from '../models/category.model';
+import { QuestionMistakeStats } from '../models/mistake-stats.model';
+import { CategoryMistakeSummary } from '../models/category-mistake-summary.model';
 import { UpdateCategoryRequest } from '../models/question-detail.model';
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +31,14 @@ export class CategoryService {
   /** Download the category's full question bank as an importable JSON file. */
   duplicate(id: number): Observable<Category> {
     return this.http.post<Category>(`${this.baseUrl}/${id}/duplicate`, {});
+  }
+
+  mistakeStats(id: number): Observable<QuestionMistakeStats[]> {
+    return this.http.get<QuestionMistakeStats[]>(`${this.baseUrl}/${id}/mistake-stats`);
+  }
+
+  mistakeSummary(): Observable<CategoryMistakeSummary[]> {
+    return this.http.get<CategoryMistakeSummary[]>(`${this.baseUrl}/mistake-summary`);
   }
 
   setFavorite(id: number, favorite: boolean): Observable<Category> {

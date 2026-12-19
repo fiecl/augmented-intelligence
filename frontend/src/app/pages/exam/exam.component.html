@@ -90,7 +90,22 @@
     </div>
 
     @if (currentQuestion(); as q) {
-      <p class="question-text">{{ q.text }}</p>
+      <div class="question-text" [innerHTML]="md(q.text)"></div>
+      @if (q.difficulty) {
+        <span class="difficulty-chip"
+              [class.easy]="q.difficulty === 'EASY'"
+              [class.medium]="q.difficulty === 'MEDIUM'"
+              [class.hard]="q.difficulty === 'HARD'">
+          @if (q.difficulty === 'EASY') { 🟢 Easy }
+          @else if (q.difficulty === 'MEDIUM') { 🟡 Medium }
+          @else { 🔴 Hard }
+        </span>
+      }
+      <button type="button" class="report-btn"
+              (click)="openReportDialog(q.id)"
+              title="Report an issue with this question (typo, wrong answer, unclear)">
+        🚩
+      </button>
 
       @if (q.imageUrl) {
         <div class="question-image">
@@ -252,7 +267,7 @@
               @if (i < segs.length - 1) {
                 <input class="cloze-input"
                        type="text"
-                       [value]="clozeAnswers()[i] ?? ''"
+                       [value]="clozeAnswers()[i] || ''"
                        (input)="setClozeAnswer(i, $any($event.target).value)"
                        [disabled]="res !== null"
                        placeholder="?" />
@@ -337,7 +352,14 @@
             </div>
           }
           @if (r.explanation) {
-            <p class="explanation"><strong>Explanation:</strong> {{ r.explanation }}</p>
+            <div class="explanation"><strong>Explanation:</strong> <span [innerHTML]="md(r.explanation)"></span></div>
+          }
+          @if (historyFor(q.id); as h) {
+            @if (h.total > 0) {
+              <p class="mistake-history" [class.rough]="h.wrong / h.total >= 0.5">
+                📊 You've seen this {{ h.total }} time(s) before · missed {{ h.wrong }} of them
+              </p>
+            }
           }
         </div>
       }

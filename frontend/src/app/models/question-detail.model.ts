@@ -39,6 +39,7 @@ export interface QuestionDetail {
   orderingItems: string[];
   choices: ChoiceDetail[];
   matchPairs: MatchPairDetail[];
+  difficulty: string | null;
 }
 
 export interface ChoiceInput {
@@ -72,6 +73,7 @@ export interface CreateQuestionRequest {
   choices?: ChoiceInput[];
   pairs?: PairInput[];
   blanks?: ClozeBlankInput[];
+  difficulty?: string | null;
 }
 
 export interface UpdateQuestionRequest {
@@ -88,6 +90,7 @@ export interface UpdateQuestionRequest {
   choices?: ChoiceInput[];
   pairs?: PairInput[];
   blanks?: ClozeBlankInput[];
+  difficulty?: string | null;
 }
 
 export interface UpdateCategoryRequest {
@@ -95,4 +98,6 @@ export interface UpdateCategoryRequest {
   description?: string | null;
   timeLimitMinutes?: number | null;
   favorite?: boolean;
+  examDate?: string | null;    // ISO YYYY-MM-DD
+  parentId?: number | null;
 }

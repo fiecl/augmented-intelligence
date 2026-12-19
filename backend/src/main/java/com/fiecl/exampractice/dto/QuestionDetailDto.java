@@ -26,7 +26,8 @@ public record QuestionDetailDto(
         /** For ORDERING: items in their CORRECT display order (shown to admin only). */
         List<String> orderingItems,
         List<ChoiceDetailDto> choices,
-        List<MatchPairDetailDto> matchPairs
+        List<MatchPairDetailDto> matchPairs,
+        String difficulty
 ) {
     public record ClozeBlankDto(int blankIndex, List<String> acceptedAnswers) {}
 }

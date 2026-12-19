@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "categories")
@@ -27,6 +28,15 @@ public class Category {
     /** Optional time limit for an actual exam, in minutes. Null = no timer. */
     @Column(name = "time_limit_minutes")
     private Integer timeLimitMinutes;
+
+    /** Optional target exam date for countdown. */
+    @Column(name = "exam_date")
+    private LocalDate examDate;
+
+    /** Parent category for sub-category hierarchy. Null = root category. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private Category parent;
 
     /** Pins this category to the top of the Categories page. */
     @Column(nullable = false)

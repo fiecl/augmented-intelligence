@@ -11,7 +11,9 @@ import com.fiecl.exampractice.dto.CategoryDto;
 import com.fiecl.exampractice.dto.QuestionImportDto;
 import com.fiecl.exampractice.dto.UpdateCategoryRequest;
 import com.fiecl.exampractice.repository.CategoryRepository;
+import com.fiecl.exampractice.repository.ExamAnswerRepository;
 import com.fiecl.exampractice.repository.QuestionRepository;
+import com.fiecl.exampractice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,8 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final QuestionRepository questionRepository;
+    private final ExamAnswerRepository examAnswerRepository;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     public List<CategoryDto> listAll() {
@@ -69,12 +73,47 @@ public class CategoryService {
         c.setDescription(req.description());
         c.setTimeLimitMinutes(req.timeLimitMinutes());
         if (req.favorite() != null) c.setFavorite(req.favorite());
+        c.setExamDate(req.examDate());
+        // Parent assignment — avoid cycles
+        if (req.parentId() != null) {
+            if (req.parentId().equals(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A category cannot be its own parent");
+            }
+            Category parent = categoryRepository.findById(req.parentId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent category not found"));
+            // Walk up — reject if this category appears in parent's ancestry
+            Category cursor = parent;
+            while (cursor != null) {
+                if (cursor.getId().equals(id)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot create a circular parent relationship");
+                }
+                cursor = cursor.getParent();
+            }
+            c.setParent(parent);
+        } else {
+            c.setParent(null);
+        }
         return toDto(c);
     }
 
     @Transactional(readOnly = true)
     public long countFavoriteQuestions() {
         return questionRepository.countByFavoriteTrue();
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<com.fiecl.exampractice.dto.CategoryMistakeSummaryDto> mistakeSummary(String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        List<Object[]> rows = examAnswerRepository.aggregateByCategory(user.getId());
+        java.util.List<com.fiecl.exampractice.dto.CategoryMistakeSummaryDto> out = new java.util.ArrayList<>();
+        for (Object[] row : rows) {
+            Long cid = ((Number) row[0]).longValue();
+            int total = ((Number) row[1]).intValue();
+            int wrong = ((Number) row[2]).intValue();
+            out.add(new com.fiecl.exampractice.dto.CategoryMistakeSummaryDto(cid, total, wrong));
+        }
+        return out;
     }
 
     /** Duplicate a category: copies every question (and its answers/choices/etc.)
@@ -269,6 +308,12 @@ public class CategoryService {
     }
 
     private CategoryDto toDto(Category c) {
+        Integer daysToExam = null;
+        if (c.getExamDate() != null) {
+            long days = java.time.temporal.ChronoUnit.DAYS.between(
+                    java.time.LocalDate.now(), c.getExamDate());
+            daysToExam = (int) days;
+        }
         return new CategoryDto(
                 c.getId(),
                 c.getName(),
@@ -276,7 +321,10 @@ public class CategoryService {
                 c.getTimeLimitMinutes(),
                 c.isFavorite(),
                 questionRepository.countByCategoryId(c.getId()),
-                questionRepository.countByCategoryIdAndFavoriteTrue(c.getId())
+                questionRepository.countByCategoryIdAndFavoriteTrue(c.getId()),
+                c.getExamDate(),
+                c.getParent() != null ? c.getParent().getId() : null,
+                daysToExam
         );
     }
 }
