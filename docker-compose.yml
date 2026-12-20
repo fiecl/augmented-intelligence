@@ -32,8 +32,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD not set}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET not set}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      APP_UPLOADS_DIR: /app/uploads
     ports:
       - "8080:8080"
+    volumes:
+      - uploads_data:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,3 +53,5 @@ services:
 volumes:
   postgres_data:
     name: exam_practice_pgdata
+  uploads_data:
+    name: exam_practice_uploads

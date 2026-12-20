@@ -80,12 +80,32 @@ public class Question {
     @Builder.Default
     private List<MatchPair> matchPairs = new ArrayList<>();
 
+    /** Carousel images — if non-empty, use these instead of the single imageUrl field. */
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    @OrderBy("displayOrder ASC")
+    private List<QuestionImage> images = new ArrayList<>();
+
+    public void addImage(QuestionImage img) {
+        img.setQuestion(this);
+        images.add(img);
+    }
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = Instant.now();
+    }
 
     @PrePersist
     void onCreate() {
         if (createdAt == null) createdAt = Instant.now();
+        if (updatedAt == null) updatedAt = createdAt;
     }
 
     public void addChoice(QuestionChoice choice) {

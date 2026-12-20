@@ -828,3 +828,94 @@
     }
   }
 }
+
+/* === Question image list / uploader === */
+.images-field {
+  display: flex; flex-direction: column; gap: 0.5rem;
+
+  .image-list {
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+
+  .image-row {
+    display: grid; grid-template-columns: 60px 1fr auto;
+    gap: 0.5rem; align-items: center;
+    background: var(--bg-elevated);
+    padding: 0.4rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+
+    .thumb {
+      width: 60px; height: 45px; object-fit: cover;
+      border-radius: 4px; background: #000; border: 1px solid var(--border-subtle);
+    }
+    .url-input {
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      background: var(--bg-input); color: var(--text-primary);
+    }
+    .row-controls { display: flex; gap: 0.2rem; }
+    .btn-tiny {
+      width: 1.8rem; height: 1.8rem;
+      padding: 0; font-size: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      &:hover:not(:disabled) { background: var(--accent-soft, var(--bg-hover)); }
+      &:disabled { opacity: 0.3; cursor: default; }
+      &.danger:hover { background: rgba(239, 68, 68, 0.2); color: #dc2626; }
+    }
+  }
+
+  .add-image-controls {
+    display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
+    .file-input { font-size: 0.85rem; }
+  }
+
+  .small { font-size: 0.8rem; }
+}
+
+/* Brief highlight on the question row right after saving it, so the user sees which one just saved */
+.question-row.just-saved {
+  animation: just-saved-flash 1.8s ease-out;
+}
+
+@keyframes just-saved-flash {
+  0%   { background: rgba(16, 185, 129, 0.35); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.4); }
+  40%  { background: rgba(16, 185, 129, 0.2);  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+  100% { background: transparent;              box-shadow: none; }
+}
+
+/* Sort order pill group (original vs recently-edited) */
+.sort-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.75rem;
+
+  .group-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+    margin-right: 0.3rem;
+  }
+
+  .sort-btn {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    padding: 0.3rem 0.65rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-weight: 500;
+    transition: all 0.15s;
+
+    &:hover:not(.active) { background: var(--bg-hover); transform: translateY(-1px); }
+    &.active { background: var(--accent); color: white; font-weight: 600; border-color: var(--accent); }
+  }
+}

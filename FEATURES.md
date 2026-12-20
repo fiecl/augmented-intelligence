@@ -52,7 +52,10 @@ flow see [`DISTRIBUTION.md`](./DISTRIBUTION.md).
 42. [Three-state favorites filter](#three-state-favorites-filter)
 43. [Geography challenge](#geography-challenge)
 44. [Question Analytics page](#question-analytics-page)
-45. [Deployment & distribution](#deployment--distribution)
+45. [New category creation](#new-category-creation)
+46. [Image upload for questions](#image-upload-for-questions)
+47. [Image carousel (multi-image questions)](#image-carousel-multi-image-questions)
+48. [Deployment & distribution](#deployment--distribution)
 
 ---
 
@@ -884,6 +887,77 @@ Main nav → **📊 Q-stats**, or visit `/question-analytics`.
 
 ---
 
+## New category creation
+
+Create a fresh empty category straight from the Categories page.
+
+### What it does
+- **➕ New category** button at the top of the Categories page
+- Opens a modal with: name (required), description, parent category (for nesting), time limit (minutes), exam date
+- On submit → `POST /api/categories` creates it → you're taken straight to its Manage page to add questions
+- Server-side validation: unique name, parent-exists check
+- Toast + inline error for conflicts
+
+### Where
+Nav → Categories → **➕ New category** button (top-right)
+
+---
+
+## Image upload for questions
+
+Upload images directly from your computer — no external hosting needed.
+
+### Backend
+- `POST /api/uploads/image` accepts a multipart file
+- Stored in the `uploads_data` Docker volume (persistent across rebuilds)
+- Served statically from `/uploads/**` (public, no auth needed so `<img>` tags work)
+- Random UUID filename + original extension
+- Validations:
+  - Max size: 8 MB per image
+  - Allowed types: JPEG, PNG, WebP, GIF, SVG
+  - Multipart request cap: 10 MB total
+
+### Where to use it
+In the Manage form's Question images section (see next feature). Pick one or many files from your computer; each uploads and appends to the question's image list.
+
+### Volume
+`uploads_data` named volume defined in `docker-compose.yml`. Persists across container restarts. To wipe uploads: `docker compose down -v`.
+
+---
+
+## Image carousel (multi-image questions)
+
+A question can now have **multiple images** displayed as a rotating carousel during exams.
+
+### Data model
+- New `question_images` table (V14): `(id, question_id, url, display_order, caption)`
+- Legacy `questions.image_url` column kept for back-compat — used only when `question_images` is empty
+
+### Managing images (Manage page)
+When editing a question:
+- **"Question images (optional — multiple = carousel)"** section shows an ordered list of existing images
+- Each row: thumbnail preview, editable URL, up/down reorder arrows, remove button
+- **Upload one or many files** via the file picker — each one is uploaded and appended
+- **Add URL row** button for externally-hosted images
+- Reorder: ▲ / ▼ arrows
+- Remove: ✕
+- Blank URLs are stripped on save
+
+### During exams (carousel)
+When a question has images:
+- 1 image → shown as a plain figure, no carousel chrome
+- 2+ images → **rotating carousel** with:
+  - ‹ and › navigation buttons
+  - Dot indicators you can click to jump
+  - `N / M` count badge in the top-right
+  - **← / → arrow keys** when the carousel is focused
+  - Smooth fade transition between images
+
+### Component
+`<app-image-carousel [images]="urls" alt="..." [maxHeight]="360">` is a reusable standalone component — plug in any image list.
+
+---
+
 ## Deployment & distribution
 
 ### Development
@@ -900,7 +974,7 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 
 ### Updates
 
-- Flyway migrations (now at V13) run automatically on backend startup
+- Flyway migrations (now at V14) run automatically on backend startup
 - Existing data preserved across versions; migrations backfill as needed
 - Old exam history survives schema changes (e.g., per-answer points snapshot was added in V5 with sensible defaults for pre-existing rows)
 
@@ -919,5 +993,6 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 - `exam_answers` — one per submitted answer with per-question point snapshot
 - `user_activity_days` — streak + study-minute tracking (feeds the heatmap)
 - `geography_scores` — rounds of the Geography Challenge (mode, region, view, score, duration)
+- `question_images` — carousel images per question (url, display_order, optional caption)
 
 See [`DESIGN.md`](./DESIGN.md) for column-level details.

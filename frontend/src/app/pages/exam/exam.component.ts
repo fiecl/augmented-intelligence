@@ -1,5 +1,7 @@
 import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ImageCarouselComponent } from '../../components/image-carousel/image-carousel.component';
+import { AssetUrlPipe } from '../../pipes/asset-url.pipe';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
@@ -23,7 +25,7 @@ import {
 @Component({
   selector: 'app-exam',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, ImageCarouselComponent, FormsModule, AssetUrlPipe],
   templateUrl: './exam.component.html',
   styleUrl: './exam.component.scss'
 })

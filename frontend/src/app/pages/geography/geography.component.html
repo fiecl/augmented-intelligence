@@ -183,14 +183,48 @@
       }
 
       <!-- Map -->
-      <div class="map-wrap" [class.globe]="view() === 'GLOBE'">
+      <div class="map-wrap" #mapWrap [class.globe]="view() === 'GLOBE'" [class.fullscreen]="isFullscreen()">
+        <!-- Floating prompt overlay — stays with the map when it goes fullscreen -->
+        @if (isFullscreen() && started() && difficulty() !== 'STUDY' && current(); as c) {
+          <div class="float-prompt">
+            <div class="float-hud">
+              <span class="chip score">✓ {{ correct() }}</span>
+              <span class="chip score wrong">✗ {{ wrong() }}</span>
+              <span class="chip">{{ progress() }}</span>
+            </div>
+            @if (mode() === 'FIND_THIS') {
+              <div class="float-main">
+                🎯 Click on <strong class="target">{{ c.name }}</strong>
+                @if (revealedName(); as r) { <span class="reveal">— was: {{ r }}</span> }
+              </div>
+              @if (canSkip()) {
+                <button type="button" class="float-skip" (click)="skip()">Skip →</button>
+              }
+            } @else {
+              <div class="float-main">✏️ Name this country</div>
+              <form (submit)="submitName(); $event.preventDefault()" class="float-form">
+                <input type="text"
+                       [(ngModel)]="guessInput"
+                       name="floatGuess"
+                       autocomplete="off"
+                       placeholder="Type the country name…"
+                       class="float-input" />
+                <button type="submit" class="float-submit">Submit</button>
+                @if (canSkip()) {
+                  <button type="button" class="float-skip" (click)="skip()">Skip</button>
+                }
+              </form>
+              @if (revealedName(); as r) { <div class="float-reveal">Answer: <strong>{{ r }}</strong></div> }
+            }
+          </div>
+        }
         <svg #mapSvg
              [attr.viewBox]="'0 0 ' + width + ' ' + height"
              preserveAspectRatio="xMidYMid meet"
              class="map-svg">
           <!-- Ocean / backdrop -->
           @if (view() === 'GLOBE') {
-            <circle [attr.cx]="width/2" [attr.cy]="height/2" r="240" class="globe-ocean" />
+            <circle [attr.cx]="width/2" [attr.cy]="height/2" [attr.r]="globeRadius()" class="globe-ocean" />
           } @else {
             <rect x="0" y="0" [attr.width]="width" [attr.height]="height" class="flat-ocean" />
           }
@@ -224,22 +258,40 @@
               }
             }
           </g>
+
+          <!-- Fullscreen toggle button (top-left corner) -->
+          <g class="fullscreen-btn-group" transform="translate(20, 20)">
+            <rect x="0" y="0" width="34" height="34" rx="4" class="zoom-btn" (click)="toggleFullscreen()" />
+            <text x="17" y="24" text-anchor="middle" class="zoom-label" (click)="toggleFullscreen()">
+              @if (isFullscreen()) { ⛌ } @else { ⛶ }
+            </text>
+          </g>
+
           <!-- Zoom controls overlay (flat map only) -->
           @if (view() === 'FLAT') {
             <g class="zoom-controls" [attr.transform]="'translate(' + (width - 90) + ', 20)'">
-              <rect x="0" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="zoomIn()" />
-              <text x="15" y="21" text-anchor="middle" class="zoom-label" (click)="zoomIn()">+</text>
-              <rect x="40" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="zoomOut()" />
-              <text x="55" y="21" text-anchor="middle" class="zoom-label" (click)="zoomOut()">−</text>
-              <rect x="0" y="40" width="70" height="24" rx="4" class="zoom-btn" (click)="resetZoom()" />
-              <text x="35" y="56" text-anchor="middle" class="zoom-label small" (click)="resetZoom()">Reset</text>
+              <rect x="0" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="zoomIn($event)" />
+              <text x="15" y="21" text-anchor="middle" class="zoom-label" (click)="zoomIn($event)">+</text>
+              <rect x="40" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="zoomOut($event)" />
+              <text x="55" y="21" text-anchor="middle" class="zoom-label" (click)="zoomOut($event)">−</text>
+              <rect x="0" y="40" width="70" height="24" rx="4" class="zoom-btn" (click)="resetZoom($event)" />
+              <text x="35" y="56" text-anchor="middle" class="zoom-label small" (click)="resetZoom($event)">Reset</text>
+            </g>
+          } @else {
+            <g class="zoom-controls" [attr.transform]="'translate(' + (width - 90) + ', 20)'">
+              <rect x="0" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="globeZoomIn($event)" />
+              <text x="15" y="21" text-anchor="middle" class="zoom-label" (click)="globeZoomIn($event)">+</text>
+              <rect x="40" y="0" width="30" height="30" rx="4" class="zoom-btn" (click)="globeZoomOut($event)" />
+              <text x="55" y="21" text-anchor="middle" class="zoom-label" (click)="globeZoomOut($event)">−</text>
+              <rect x="0" y="40" width="70" height="24" rx="4" class="zoom-btn" (click)="globeResetZoom($event)" />
+              <text x="35" y="56" text-anchor="middle" class="zoom-label small" (click)="globeResetZoom($event)">Reset</text>
             </g>
           }
         </svg>
         @if (view() === 'FLAT') {
           <p class="map-hint muted">💡 Scroll to zoom · drag to pan</p>
         } @else {
-          <p class="map-hint muted">💡 Drag to rotate the globe</p>
+          <p class="map-hint muted">💡 Drag to rotate · scroll or use + / − to zoom</p>
         }
       </div>
     </div>

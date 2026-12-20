@@ -43,6 +43,7 @@ export interface QuestionDto {
   clozeBlankCount: number | null;
   orderingItems: OrderingItemDto[] | null;
   difficulty: string | null;
+  images: string[];
 }
 
 export interface StartExamRequest {

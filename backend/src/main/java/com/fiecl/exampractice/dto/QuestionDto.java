@@ -23,5 +23,6 @@ public record QuestionDto(
         Integer clozeBlankCount,
         /** For ORDERING: items SHUFFLED for the user to re-order. */
         List<OrderingItemDto> orderingItems,
-        String difficulty
+        String difficulty,
+        List<String> images
 ) {}

@@ -8,6 +8,7 @@ import com.fiecl.exampractice.domain.QuestionChoice;
 import com.fiecl.exampractice.domain.QuestionType;
 import com.fiecl.exampractice.domain.ScoringMode;
 import com.fiecl.exampractice.dto.CategoryDto;
+import com.fiecl.exampractice.dto.CreateCategoryRequest;
 import com.fiecl.exampractice.dto.QuestionImportDto;
 import com.fiecl.exampractice.dto.UpdateCategoryRequest;
 import com.fiecl.exampractice.repository.CategoryRepository;
@@ -55,6 +56,29 @@ public class CategoryService {
                 .orElseGet(() -> categoryRepository.save(
                         Category.builder().name(name).build()
                 ));
+    }
+
+    @Transactional
+    public CategoryDto create(CreateCategoryRequest req) {
+        String name = req.name().trim();
+        categoryRepository.findByName(name).ifPresent(c -> {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A category named '" + name + "' already exists");
+        });
+        Category parent = null;
+        if (req.parentId() != null) {
+            parent = categoryRepository.findById(req.parentId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent category not found"));
+        }
+        Category c = Category.builder()
+                .name(name)
+                .description(req.description())
+                .timeLimitMinutes(req.timeLimitMinutes())
+                .favorite(Boolean.TRUE.equals(req.favorite()))
+                .examDate(req.examDate())
+                .parent(parent)
+                .build();
+        categoryRepository.save(c);
+        return toDto(c);
     }
 
     @Transactional

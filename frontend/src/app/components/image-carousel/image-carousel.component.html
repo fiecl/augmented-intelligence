@@ -1,0 +1,23 @@
+@if (count() > 0) {
+  <div class="carousel" tabindex="0">
+    <div class="viewer" [style.max-height.px]="maxHeight">
+      <img [src]="current() | assetUrl" [alt]="alt" />
+    </div>
+
+    @if (hasMultiple()) {
+      <button type="button" class="nav prev" (click)="prev()" aria-label="Previous image">‹</button>
+      <button type="button" class="nav next" (click)="next()" aria-label="Next image">›</button>
+
+      <div class="dots">
+        @for (img of images; track $index) {
+          <button type="button"
+                  class="dot"
+                  [class.active]="$index === index()"
+                  (click)="jumpTo($index)"
+                  [attr.aria-label]="'Image ' + ($index + 1)"></button>
+        }
+      </div>
+      <div class="count-badge">{{ index() + 1 }} / {{ count() }}</div>
+    }
+  </div>
+}

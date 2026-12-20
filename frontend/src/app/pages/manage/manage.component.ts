@@ -6,6 +6,9 @@ import { CategoryService } from '../../services/category.service';
 import { PdfExportService } from '../../services/pdf-export.service';
 import { QuestionService } from '../../services/question.service';
 import { ToastService } from '../../services/toast.service';
+import { AssetUrlPipe } from '../../pipes/asset-url.pipe';
+import { ImageCarouselComponent } from '../../components/image-carousel/image-carousel.component';
+import { UploadService } from '../../services/upload.service';
 import { Category } from '../../models/category.model';
 import {
   ChoiceInput,
@@ -25,7 +28,7 @@ type EditorState =
 @Component({
   selector: 'app-manage',
   standalone: true,
-  imports: [CommonModule, NgTemplateOutlet, FormsModule, RouterLink],
+  imports: [CommonModule, NgTemplateOutlet, FormsModule, RouterLink, AssetUrlPipe, ImageCarouselComponent],
   templateUrl: './manage.component.html',
   styleUrl: './manage.component.scss'
 })
@@ -35,6 +38,7 @@ export class ManageComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly pdfExport = inject(PdfExportService);
   private readonly toasts = inject(ToastService);
+  private readonly uploadService = inject(UploadService);
   private readonly questionService = inject(QuestionService);
 
   categoryId = 0;
@@ -58,7 +62,9 @@ export class ManageComponent implements OnInit {
   formType: QuestionType = 'MULTIPLE_CHOICE';
   formText = '';
   formExplanation = '';
-  formImageUrl = '';
+  formImageUrl = ''; // legacy single-image kept for compat; new UI uses formImages
+  formImages: string[] = [];
+  uploadingImage = signal(false);
   formHint = '';
   formDifficulty: string | null = null;
   formPoints = 1;
@@ -80,6 +86,7 @@ export class ManageComponent implements OnInit {
   searchText = signal<string>('');
   /** 'all' | 'fav' | 'nonfav' */
   favoriteFilter = signal<'all' | 'fav' | 'nonfav'>('all');
+  sortMode = signal<'id' | 'recent'>('id');
   mistakeStats = signal<Map<number, { wrong: number; total: number }>>(new Map());
   selectedIds = signal<Set<number>>(new Set());
   bulkBusy = signal(false);
@@ -97,6 +104,13 @@ export class ManageComponent implements OnInit {
     let list = this.questions();
     if (mode === 'fav') list = list.filter(q => q.favorite);
     else if (mode === 'nonfav') list = list.filter(q => !q.favorite);
+    if (this.sortMode() === 'recent') {
+      list = [...list].sort((a, b) => {
+        const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0;
+        const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0;
+        return tb - ta;  // descending: newest first
+      });
+    }
     if (!term) return list;
     return list.filter(q =>
       q.text.toLowerCase().includes(term) ||
@@ -227,6 +241,7 @@ export class ManageComponent implements OnInit {
     this.formText = q.text;
     this.formExplanation = q.explanation ?? '';
     this.formImageUrl = q.imageUrl ?? '';
+    this.formImages = (q as any).images && (q as any).images.length > 0 ? [...(q as any).images] : (q.imageUrl ? [q.imageUrl] : []);
     this.formHint = q.hint ?? '';
     this.formDifficulty = (q as any).difficulty ?? null;
     this.formPoints = Number(q.points ?? 1);
@@ -259,6 +274,7 @@ export class ManageComponent implements OnInit {
     this.formText = '';
     this.formExplanation = '';
     this.formImageUrl = '';
+    this.formImages = [];
     this.formHint = '';
     this.formDifficulty = null;
     this.formPoints = 1;
@@ -389,6 +405,7 @@ export class ManageComponent implements OnInit {
       imageUrl: this.formImageUrl?.trim() || null,
       hint: this.formHint.trim() || null,
       difficulty: this.formDifficulty || null,
+      images: this.formImages.map(s => (s || '').trim()).filter(s => s.length > 0),
       points: Number(this.formPoints) || 1,
       scoringMode: this.formScoringMode,
       notes: this.formNotes.trim() || null
@@ -472,38 +489,30 @@ export class ManageComponent implements OnInit {
 
     if (state.kind === 'add') {
       const createPayload: CreateQuestionRequest = {
+        ...(base as CreateQuestionRequest),
         categoryId: this.categoryId,
         type: this.formType,
         text: base.text!,
-        explanation: base.explanation,
-        imageUrl: base.imageUrl,
-        hint: base.hint,
-        points: base.points,
-        scoringMode: base.scoringMode,
-        answer: base.answer,
-        items: base.items,
-        choices: base.choices,
-        pairs: base.pairs
       };
       this.questionService.create(createPayload).subscribe({
-        next: () => { this.saving.set(false); this.closeEditor(); this.load(); },
+        next: created => {
+          this.saving.set(false);
+          this.closeEditor();
+          this.loadAndScrollTo(created.id);
+        },
         error: err => { this.saving.set(false); this.formError.set(err?.error?.message ?? 'Create failed.'); }
       });
     } else if (state.kind === 'edit') {
       const updatePayload: UpdateQuestionRequest = {
+        ...(base as UpdateQuestionRequest),
         text: base.text!,
-        explanation: base.explanation,
-        imageUrl: base.imageUrl,
-        hint: base.hint,
-        points: base.points,
-        scoringMode: base.scoringMode,
-        answer: base.answer,
-        items: base.items,
-        choices: base.choices,
-        pairs: base.pairs
       };
       this.questionService.update(state.questionId, updatePayload).subscribe({
-        next: () => { this.saving.set(false); this.closeEditor(); this.load(); },
+        next: updated => {
+          this.saving.set(false);
+          this.closeEditor();
+          this.loadAndScrollTo(updated.id);
+        },
         error: err => { this.saving.set(false); this.formError.set(err?.error?.message ?? 'Update failed.'); }
       });
     }
@@ -520,6 +529,7 @@ export class ManageComponent implements OnInit {
 
 
   setFavoriteFilter(mode: 'all' | 'fav' | 'nonfav'): void { this.favoriteFilter.set(mode); }
+  setSortMode(m: 'id' | 'recent'): void { this.sortMode.set(m); }
 
   loadMistakeStats(): void {
     this.categoryService.mistakeStats(this.categoryId).subscribe({
@@ -687,6 +697,83 @@ export class ManageComponent implements OnInit {
     this.categoryService.list().subscribe({
       next: list => this.allCategoriesList.set(list),
       error: () => {}
+    });
+  }
+
+  // === Image upload / list helpers ===
+
+  onImageFilesPicked(evt: Event): void {
+    const files = (evt.target as HTMLInputElement).files;
+    if (!files || files.length === 0) return;
+    this.uploadingImage.set(true);
+    // Upload sequentially and append URLs to formImages
+    const uploadNext = (idx: number): void => {
+      if (idx >= files.length) {
+        this.uploadingImage.set(false);
+        (evt.target as HTMLInputElement).value = '';
+        return;
+      }
+      this.uploadService.uploadImage(files[idx]).subscribe({
+        next: res => {
+          this.formImages = [...this.formImages, res.url];
+          uploadNext(idx + 1);
+        },
+        error: err => {
+          this.toasts.error(err?.error?.message ?? 'Upload failed');
+          this.uploadingImage.set(false);
+        }
+      });
+    };
+    uploadNext(0);
+  }
+
+  addEmptyImageUrl(): void {
+    this.formImages = [...this.formImages, ''];
+  }
+
+  updateImage(index: number, value: string): void {
+    const copy = [...this.formImages];
+    copy[index] = value;
+    this.formImages = copy;
+  }
+
+  removeImage(index: number): void {
+    this.formImages = this.formImages.filter((_, i) => i !== index);
+  }
+
+  moveImageUp(index: number): void {
+    if (index <= 0) return;
+    const copy = [...this.formImages];
+    [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]];
+    this.formImages = copy;
+  }
+
+  moveImageDown(index: number): void {
+    if (index >= this.formImages.length - 1) return;
+    const copy = [...this.formImages];
+    [copy[index + 1], copy[index]] = [copy[index], copy[index + 1]];
+    this.formImages = copy;
+  }
+
+  /** Reload the question list, then scroll the given question row into view. */
+  loadAndScrollTo(questionId: number): void {
+    this.loading.set(true);
+    this.questionService.listByCategory(this.categoryId).subscribe({
+      next: list => {
+        this.questions.set(list);
+        this.loading.set(false);
+        // Wait a tick for *ngFor to render the rows, then scroll
+        setTimeout(() => {
+          const el = document.getElementById('q-' + questionId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Brief highlight so the user knows which one just saved
+            el.classList.add('just-saved');
+            setTimeout(() => el.classList.remove('just-saved'), 1800);
+          }
+        }, 80);
+      },
+      error: () => { this.loading.set(false); }
     });
   }
 }

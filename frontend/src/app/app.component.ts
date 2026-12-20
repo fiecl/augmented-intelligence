@@ -6,11 +6,12 @@ import { AuthService } from './services/auth.service';
 import { Theme, ThemeService } from './services/theme.service';
 import { StreakService } from './services/streak.service';
 import { ToastHostComponent } from './components/toast-host/toast-host.component';
+import { ScrollToTopComponent } from './components/scroll-to-top/scroll-to-top.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, ToastHostComponent],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, ToastHostComponent, ScrollToTopComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })

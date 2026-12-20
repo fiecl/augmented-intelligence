@@ -18,6 +18,16 @@ export class CategoriesComponent implements OnInit {
   private readonly router = inject(Router);
 
   categories = signal<Category[]>([]);
+
+  // New category modal state
+  newCategoryModalOpen = signal(false);
+  newCategoryBusy = signal(false);
+  newCategoryError = signal<string | null>(null);
+  newCategoryName = '';
+  newCategoryDescription = '';
+  newCategoryParentId: number | null = null;
+  newCategoryTimeLimit: number | null = null;
+  newCategoryExamDate: string | null = null;
   mistakeSummary = signal<Map<number, { wrong: number; total: number }>>(new Map());
   loading = signal(true);
   error = signal<string | null>(null);
@@ -254,5 +264,46 @@ export class CategoriesComponent implements OnInit {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  openNewCategoryModal(): void {
+    this.newCategoryName = '';
+    this.newCategoryDescription = '';
+    this.newCategoryParentId = null;
+    this.newCategoryTimeLimit = null;
+    this.newCategoryExamDate = null;
+    this.newCategoryError.set(null);
+    this.newCategoryModalOpen.set(true);
+  }
+
+  closeNewCategoryModal(): void {
+    if (this.newCategoryBusy()) return;
+    this.newCategoryModalOpen.set(false);
+  }
+
+  submitNewCategory(): void {
+    const name = this.newCategoryName.trim();
+    if (!name) return;
+    this.newCategoryBusy.set(true);
+    this.newCategoryError.set(null);
+    this.categoryService.create({
+      name,
+      description: this.newCategoryDescription.trim() || null,
+      parentId: this.newCategoryParentId,
+      timeLimitMinutes: this.newCategoryTimeLimit,
+      examDate: this.newCategoryExamDate || null,
+    }).subscribe({
+      next: cat => {
+        this.newCategoryBusy.set(false);
+        this.newCategoryModalOpen.set(false);
+        this.reload();
+        // Jump into the newly-created category's manage page
+        this.router.navigate(['/manage', cat.id]);
+      },
+      error: err => {
+        this.newCategoryBusy.set(false);
+        this.newCategoryError.set(err?.error?.message ?? 'Could not create category.');
+      }
+    });
   }
 }

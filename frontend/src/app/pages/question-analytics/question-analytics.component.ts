@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
@@ -13,7 +13,7 @@ type FavFilter = 'ALL' | 'FAV' | 'NONFAV';
 @Component({
   selector: 'app-question-analytics',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe],
   templateUrl: './question-analytics.component.html',
   styleUrl: './question-analytics.component.scss'
 })

@@ -183,10 +183,43 @@
               <option value="HARD">🔴 Hard</option>
             </select>
           </div>
-          <div>
-            <label>Image URL <span class="muted">(optional diagram, photo, etc.)</span></label>
-            <input type="url" [(ngModel)]="formImageUrl" [ngModelOptions]="{ standalone: true }"
-                   placeholder="https://..." />
+          <div class="images-field">
+            <label>
+              Question images <span class="muted">(optional — multiple = carousel)</span>
+            </label>
+
+            @if (formImages.length > 0) {
+              <div class="image-list">
+                @for (img of formImages; track $index; let i = $index) {
+                  <div class="image-row">
+                    <img [src]="img | assetUrl" class="thumb" alt="preview" />
+                    <input type="url" [ngModel]="img" (ngModelChange)="updateImage(i, $event)"
+                           [ngModelOptions]="{ standalone: true }"
+                           placeholder="https://..." class="url-input" />
+                    <div class="row-controls">
+                      <button type="button" class="btn-tiny" (click)="moveImageUp(i)"
+                              [disabled]="i === 0" title="Move up">▲</button>
+                      <button type="button" class="btn-tiny" (click)="moveImageDown(i)"
+                              [disabled]="i === formImages.length - 1" title="Move down">▼</button>
+                      <button type="button" class="btn-tiny danger" (click)="removeImage(i)"
+                              title="Remove">✕</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="muted small">No images yet. Upload a file or paste a URL below.</p>
+            }
+
+            <div class="add-image-controls">
+              <input type="file" accept="image/*" multiple
+                     (change)="onImageFilesPicked($event)"
+                     class="file-input" />
+              <button type="button" class="btn btn-ghost" (click)="addEmptyImageUrl()">
+                ➕ Add URL row
+              </button>
+              @if (uploadingImage()) { <span class="muted small">Uploading…</span> }
+            </div>
           </div>
         </div>
 
@@ -388,6 +421,9 @@
         <div class="preview-panel">
           <div class="preview-label">What the exam-taker sees</div>
           <p class="preview-q-text">{{ formText || '(write a question first)' }}</p>
+          @if (formImages.length > 0) {
+            <app-image-carousel [images]="formImages" alt="Question image" [maxHeight]="260"></app-image-carousel>
+          }
           @if (formHint) { <p class="preview-hint">💡 {{ formHint }}</p> }
 
           @switch (formType) {
@@ -471,6 +507,23 @@
         }
       </div>
       <div class="selection-info">
+        <div class="sort-group" role="group" aria-label="Sort order">
+          <span class="group-label">Sort:</span>
+          <button type="button"
+                  class="sort-btn"
+                  [class.active]="sortMode() === 'id'"
+                  (click)="setSortMode('id')"
+                  title="Show in the order they were added">
+            📋 Original
+          </button>
+          <button type="button"
+                  class="sort-btn"
+                  [class.active]="sortMode() === 'recent'"
+                  (click)="setSortMode('recent')"
+                  title="Show most recently edited first">
+            🕐 Recently edited
+          </button>
+        </div>
         <div class="fav-filter-group" role="group" aria-label="Filter by favorite">
           <button type="button"
                   class="fav-filter-btn"
@@ -529,7 +582,7 @@
 
     <div class="card question-list">
       @for (q of filteredQuestions(); track q.id; let i = $index) {
-        <div class="question-row" [style.--i]="i">
+        <div class="question-row" [attr.id]="'q-' + q.id" [style.--i]="i">
           <div class="q-main">
             <input type="checkbox" class="row-check"
                    [checked]="isSelected(q.id)"

@@ -4,6 +4,7 @@ import com.fiecl.exampractice.domain.QuestionType;
 import com.fiecl.exampractice.domain.ScoringMode;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 public record QuestionDetailDto(
@@ -27,7 +28,9 @@ public record QuestionDetailDto(
         List<String> orderingItems,
         List<ChoiceDetailDto> choices,
         List<MatchPairDetailDto> matchPairs,
-        String difficulty
+        String difficulty,
+        List<String> images,
+        Instant updatedAt
 ) {
     public record ClozeBlankDto(int blankIndex, List<String> acceptedAnswers) {}
 }

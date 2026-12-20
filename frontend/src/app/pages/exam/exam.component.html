@@ -107,9 +107,11 @@
         🚩
       </button>
 
-      @if (q.imageUrl) {
+      @if (q.images && q.images.length > 0) {
+        <app-image-carousel [images]="q.images" alt="Question image" [maxHeight]="360"></app-image-carousel>
+      } @else if (q.imageUrl) {
         <div class="question-image">
-          <img [src]="q.imageUrl" alt="Question image" />
+          <img [src]="q.imageUrl | assetUrl" alt="Question image" />
         </div>
       }
 

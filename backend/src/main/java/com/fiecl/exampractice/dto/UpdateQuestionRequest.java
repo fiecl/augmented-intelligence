@@ -21,5 +21,6 @@ public record UpdateQuestionRequest(
         @Valid List<CreateQuestionRequest.ChoiceInput> choices,
         @Valid List<CreateQuestionRequest.PairInput> pairs,
         @Valid List<CreateQuestionRequest.ClozeBlankInput> blanks,
-        String difficulty
+        String difficulty,
+        List<String> images
 ) {}

@@ -762,10 +762,22 @@ public class ExamService {
             default -> {}
         }
 
+        // Carousel images — prefer the new multi-image set, fall back to the legacy single imageUrl
+        java.util.List<String> imgs;
+        if (q.getImages() != null && !q.getImages().isEmpty()) {
+            imgs = q.getImages().stream()
+                    .sorted(java.util.Comparator.comparingInt(com.fiecl.exampractice.domain.QuestionImage::getDisplayOrder))
+                    .map(com.fiecl.exampractice.domain.QuestionImage::getUrl)
+                    .toList();
+        } else if (q.getImageUrl() != null && !q.getImageUrl().isBlank()) {
+            imgs = java.util.List.of(q.getImageUrl());
+        } else {
+            imgs = java.util.List.of();
+        }
         return new QuestionDto(q.getId(), q.getQuestionType(), q.getQuestionText(),
                                q.getImageUrl(), q.getHint(), q.getPoints(),
                                choices, expectedCount, leftItems, rightItems,
-                               clozeBlankCount, orderingItems, q.getDifficulty());
+                               clozeBlankCount, orderingItems, q.getDifficulty(), imgs);
     }
 
     private static ResponseStatusException badReq(String msg) {

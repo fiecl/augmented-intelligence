@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild, inject, signal, effect } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -49,6 +49,9 @@ export class GeographyComponent implements OnInit {
   // Zoom state (flat map only)
   private zoomBehavior?: ZoomBehavior<SVGSVGElement, unknown>;
   zoomLevel = signal(1);
+  private globeWheelHandler?: (ev: WheelEvent) => void;
+  isFullscreen = signal(false);
+  @ViewChild('mapWrap', { static: false }) mapWrapRef?: ElementRef<HTMLDivElement>;
 
   // ===== Settings =====
   mode = signal<GameMode>('NAME_THIS');
@@ -78,6 +81,10 @@ export class GeographyComponent implements OnInit {
   projection: GeoProjection = geoEquirectangular();
   rotation = signal<[number, number, number]>([0, -20, 0]);  // yaw, pitch, roll
   rotationAngle = signal(0);                                  // for display
+  globeScale = signal(240);                                   // persists across renders
+
+  /** Globe ocean circle radius tracks the projection scale */
+  globeRadius = () => this.globeScale();
 
   // Transform-only state (for render loop)
   countryPaths = signal<{ id: string; d: string }[]>([]);
@@ -96,7 +103,7 @@ export class GeographyComponent implements OnInit {
   constructor() {
     // Re-render paths whenever rotation, view, or features change
     effect(() => {
-      this.rotation(); this.view(); this.features();
+      this.rotation(); this.view(); this.features(); this.globeScale();
       this.rebuildPaths();
     });
   }
@@ -145,7 +152,7 @@ export class GeographyComponent implements OnInit {
         .translate([this.width / 2, this.height / 2]);
     } else {
       this.projection = geoOrthographic()
-        .scale(240)
+        .scale(this.globeScale())
         .translate([this.width / 2, this.height / 2])
         .clipAngle(90)
         .rotate(this.rotation());
@@ -257,6 +264,53 @@ export class GeographyComponent implements OnInit {
     this.zoomBehavior.transform(select(svg), zoomIdentity);
   }
 
+  /** Default globe scale. Setup uses 240; buttons anchor around this. */
+  private readonly globeDefaultScale = 240;
+  private readonly globeMinScale = 120;
+  private readonly globeMaxScale = 900;
+
+  globeZoomIn(event?: MouseEvent): void {
+    event?.stopPropagation();
+    this.globeScale.update(s => Math.min(this.globeMaxScale, s * 1.4));
+  }
+
+  globeZoomOut(event?: MouseEvent): void {
+    event?.stopPropagation();
+    this.globeScale.update(s => Math.max(this.globeMinScale, s / 1.4));
+  }
+
+  globeResetZoom(event?: MouseEvent): void {
+    event?.stopPropagation();
+    this.globeScale.set(this.globeDefaultScale);
+  }
+
+  async toggleFullscreen(): Promise<void> {
+    const el = this.mapWrapRef?.nativeElement;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        this.isFullscreen.set(false);
+      } else {
+        await el.requestFullscreen();
+        this.isFullscreen.set(true);
+        // Re-attach handlers after the browser rearranges the DOM
+        this.whenSvgReady(() => {
+          if (this.view() === 'GLOBE') this.attachGlobeDrag();
+          else this.attachFlatZoom();
+        });
+      }
+    } catch (e) {
+      console.warn('Fullscreen toggle failed:', e);
+    }
+  }
+
+  /** Browser fired a fullscreen change (e.g. user pressed Esc). Keep our signal in sync. */
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange(): void {
+    this.isFullscreen.set(!!document.fullscreenElement);
+  }
+
   attachGlobeDrag(): void {
     const svg = this.mapSvgRef?.nativeElement;
     if (!svg) return;
@@ -275,17 +329,21 @@ export class GeographyComponent implements OnInit {
       });
     sel.call(dragBehavior);
 
-    // Wheel on the globe: adjust projection scale manually (we're not using d3-zoom here).
+    // Wheel on the globe: adjust the globeScale signal (which the effect re-renders from).
     // Prevent the browser page from scrolling in the process.
-    const wheelHandler = (ev: WheelEvent) => {
+    // First remove any previously-attached wheel handler to avoid stacking.
+    if (this.globeWheelHandler) {
+      svg.removeEventListener('wheel', this.globeWheelHandler);
+    }
+    const handler = (ev: WheelEvent) => {
       ev.preventDefault();
-      const curScale = (this.projection as any).scale();
-      const delta = -ev.deltaY * 0.5;
-      const newScale = Math.max(120, Math.min(900, curScale + delta));
-      (this.projection as any).scale(newScale);
-      this.rebuildPaths();
+      ev.stopPropagation();
+      const delta = -ev.deltaY * 0.8;
+      const next = Math.max(120, Math.min(900, this.globeScale() + delta));
+      this.globeScale.set(next);
     };
-    svg.addEventListener('wheel', wheelHandler, { passive: false });
+    this.globeWheelHandler = handler;
+    svg.addEventListener('wheel', handler, { passive: false });
   }
 
   // ===== Game flow =====

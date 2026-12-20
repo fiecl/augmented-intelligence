@@ -21,6 +21,17 @@ export class CategoryService {
     return this.http.get<Category>(`${this.baseUrl}/${id}`);
   }
 
+  create(req: {
+    name: string;
+    description?: string | null;
+    timeLimitMinutes?: number | null;
+    favorite?: boolean;
+    examDate?: string | null;
+    parentId?: number | null;
+  }): Observable<Category> {
+    return this.http.post<Category>(this.baseUrl, req);
+  }
+
   update(id: number, req: UpdateCategoryRequest): Observable<Category> {
     return this.http.put<Category>(`${this.baseUrl}/${id}`, req);
   }

@@ -34,7 +34,7 @@ public class QuestionService {
         if (!categoryRepository.existsById(categoryId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found");
         }
-        return questionRepository.findByCategoryId(categoryId).stream()
+        return questionRepository.findByCategoryIdOrderByIdAsc(categoryId).stream()
                 .map(this::toDetail)
                 .toList();
     }
@@ -66,6 +66,7 @@ public class QuestionService {
                 .build();
 
         applyByType(q, req.type(), req.answer(), req.items(), req.choices(), req.pairs(), req.blanks());
+        applyImages(q, req.images());
 
         return toDetail(questionRepository.saveAndFlush(q));
     }
@@ -91,6 +92,7 @@ public class QuestionService {
         q.setCorrectAnswerText(null);
 
         applyByType(q, q.getQuestionType(), req.answer(), req.items(), req.choices(), req.pairs(), req.blanks());
+        applyImages(q, req.images());
 
         // Explicit save+flush ensures the ManyToMany tag change is written to the join
         // table NOW, not deferred till commit. Prevents 'tag applied but not showing'.
@@ -323,8 +325,24 @@ public class QuestionService {
                         .map(p -> new MatchPairDetailDto(p.getId(), p.getLeftText(), p.getRightText(),
                                                          p.getDisplayOrder()))
                         .toList(),
-                q.getDifficulty()
+                q.getDifficulty(),
+                resolveImages(q),
+                q.getUpdatedAt()
         );
+    }
+
+    /** Return the list of image URLs for a question — prefers question_images, falls back to the legacy imageUrl field. */
+    private List<String> resolveImages(com.fiecl.exampractice.domain.Question q) {
+        if (q.getImages() != null && !q.getImages().isEmpty()) {
+            return q.getImages().stream()
+                    .sorted(Comparator.comparingInt(com.fiecl.exampractice.domain.QuestionImage::getDisplayOrder))
+                    .map(com.fiecl.exampractice.domain.QuestionImage::getUrl)
+                    .toList();
+        }
+        if (q.getImageUrl() != null && !q.getImageUrl().isBlank()) {
+            return List.of(q.getImageUrl());
+        }
+        return List.of();
     }
 
     @Transactional(readOnly = true)
@@ -383,5 +401,19 @@ public class QuestionService {
         if (t.isEmpty()) return null;
         if (t.equals("EASY") || t.equals("MEDIUM") || t.equals("HARD")) return t;
         return null;
+    }
+
+    /** Replace the question's carousel images from the given list (clears old ones). */
+    private void applyImages(com.fiecl.exampractice.domain.Question q, List<String> urls) {
+        q.getImages().clear();
+        if (urls == null) return;
+        int order = 0;
+        for (String url : urls) {
+            if (url == null || url.isBlank()) continue;
+            q.addImage(com.fiecl.exampractice.domain.QuestionImage.builder()
+                    .url(url.trim())
+                    .displayOrder(order++)
+                    .build());
+        }
     }
 }

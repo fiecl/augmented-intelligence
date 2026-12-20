@@ -40,6 +40,8 @@ export interface QuestionDetail {
   choices: ChoiceDetail[];
   matchPairs: MatchPairDetail[];
   difficulty: string | null;
+  images: string[];
+  updatedAt: string;  // ISO timestamp
 }
 
 export interface ChoiceInput {
@@ -74,6 +76,7 @@ export interface CreateQuestionRequest {
   pairs?: PairInput[];
   blanks?: ClozeBlankInput[];
   difficulty?: string | null;
+  images?: string[];
 }
 
 export interface UpdateQuestionRequest {
@@ -91,6 +94,7 @@ export interface UpdateQuestionRequest {
   pairs?: PairInput[];
   blanks?: ClozeBlankInput[];
   difficulty?: string | null;
+  images?: string[];
 }
 
 export interface UpdateCategoryRequest {

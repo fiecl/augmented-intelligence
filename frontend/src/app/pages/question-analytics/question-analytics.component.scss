@@ -1,19 +1,21 @@
-.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
 
 .controls-card {
   display: grid; gap: 1rem; padding: 1.25rem; margin-bottom: 1.25rem;
 
   .control-row {
-    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
     .control-label {
-      min-width: 180px; font-weight: 600; font-size: 0.9rem;
+      min-width: 140px;
+      font-weight: 600; font-size: 0.9rem;
+      color: var(--text-primary);
     }
     select {
       padding: 0.5rem 0.7rem;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--bg-input); color: var(--text-primary);
-      min-width: 240px;
+      min-width: 220px; max-width: 100%;
     }
     .min-input {
       width: 100px; padding: 0.4rem 0.6rem;
@@ -32,7 +34,7 @@
     color: var(--text-primary);
     transition: all 0.15s;
     &:hover:not(.active) { transform: translateY(-1px); background: var(--bg-hover); }
-    &.active { background: var(--accent); color: white; font-weight: 600; }
+    &.active { background: var(--accent); color: white; font-weight: 600; border-color: var(--accent); }
   }
 }
 
@@ -50,18 +52,36 @@
   }
 }
 
-.table-card { padding: 0; overflow: hidden; }
+.table-card {
+  padding: 0;
+  overflow: hidden;
+  /* Horizontal scroll container so the table never breaks the page layout */
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
 
 .analytics-table {
   display: grid;
   grid-template-columns: 1fr;
+  min-width: 920px;  /* Ensures all columns visible or horizontal scroll kicks in */
 
   .row {
     display: grid;
-    grid-template-columns: 40px minmax(240px, 2.5fr) 50px 110px 40px 90px 80px 140px 110px;
+    grid-template-columns:
+      48px          /* # */
+      minmax(240px, 2.5fr)  /* Question */
+      56px          /* Type */
+      110px         /* Difficulty */
+      48px          /* ⭐ */
+      84px          /* Answered */
+      72px          /* Correct */
+      130px         /* Accuracy */
+      110px;        /* Last practiced */
     gap: 0.6rem;
     align-items: center;
-    padding: 0.6rem 1rem;
+    padding: 0.65rem 1rem;
     border-bottom: 1px solid var(--border-subtle);
     font-size: 0.85rem;
 
@@ -87,11 +107,14 @@
     .col-q {
       overflow: hidden; text-overflow: ellipsis;
       white-space: nowrap;
+      min-width: 0;
+      color: var(--text-primary);
     }
     .col-type { font-size: 1.1rem; text-align: center; }
-    .col-fav { text-align: center; color: #f59e0b; font-size: 1rem; }
-    .col-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .col-fav { text-align: center; color: #f59e0b; font-size: 1rem; font-weight: 700; }
+    .col-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
     .col-last { font-size: 0.78rem; color: var(--text-secondary); }
+    .col-idx { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 0.8rem; }
 
     .diff-chip {
       display: inline-block; font-size: 0.7rem; padding: 0.1rem 0.5rem;
@@ -105,28 +128,35 @@
       position: relative;
       background: var(--bg-elevated);
       border-radius: var(--radius-sm);
-      height: 18px;
+      height: 22px;
       overflow: hidden;
       border: 1px solid var(--border-subtle);
+
       .acc-bar {
         height: 100%;
         transition: width 0.3s ease-out;
-        &.hot  { background: rgba(239, 68, 68, 0.55); }
-        &.warm { background: rgba(245, 158, 11, 0.6); }
-        &.cool { background: rgba(16, 185, 129, 0.65); }
+        &.hot  { background: linear-gradient(90deg, rgba(239, 68, 68, 0.45), rgba(239, 68, 68, 0.7)); }
+        &.warm { background: linear-gradient(90deg, rgba(245, 158, 11, 0.5), rgba(245, 158, 11, 0.75)); }
+        &.cool { background: linear-gradient(90deg, rgba(16, 185, 129, 0.55), rgba(16, 185, 129, 0.8)); }
       }
       .acc-text {
         position: absolute; inset: 0;
         display: flex; align-items: center; justify-content: center;
-        font-size: 0.72rem; font-weight: 600;
+        font-size: 0.75rem; font-weight: 700;
         font-variant-numeric: tabular-nums;
-        mix-blend-mode: difference; color: white;
+        /* Use a clear text + subtle dark outline so it reads on every theme + bar color */
+        color: #1f2937;
+        text-shadow:
+          -1px -1px 0 rgba(255,255,255,0.8),
+           1px -1px 0 rgba(255,255,255,0.8),
+          -1px  1px 0 rgba(255,255,255,0.8),
+           1px  1px 0 rgba(255,255,255,0.8);
       }
     }
   }
 }
 
-.footnote { text-align: center; margin-top: 0.75rem; font-size: 0.8rem; }
+.footnote { text-align: center; margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-secondary); }
 
 .empty { text-align: center; padding: 2rem; }
 
@@ -135,20 +165,40 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Responsive: collapse table on narrow screens */
-@media (max-width: 900px) {
-  .analytics-table .row {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
-    .col-idx, .col-type, .col-fav, .col-num, .col-last, .col-diff, .col-acc, .col-q {
-      text-align: left;
-    }
-    &.head { display: none; }
-    &.data {
-      display: block;
-      padding: 0.75rem 1rem;
-      .col-q { white-space: normal; font-weight: 600; margin-bottom: 0.3rem; }
-      > div { display: inline-block; margin-right: 0.75rem; }
+/* On narrow screens: switch to card layout per row (no table grid) */
+@media (max-width: 760px) {
+  .analytics-table {
+    min-width: 0;
+    .row {
+      grid-template-columns: 1fr;
+      gap: 0.3rem;
+      padding: 0.85rem 1rem;
+
+      &.head { display: none; }
+
+      &.data {
+        display: grid;
+        grid-template-areas:
+          "q q"
+          "meta meta"
+          "accuracy accuracy"
+          "last last";
+        grid-template-columns: 1fr 1fr;
+
+        .col-q { grid-area: q; white-space: normal; font-weight: 600; margin-bottom: 0.2rem; font-size: 0.95rem; }
+        .col-idx { display: none; }
+        .col-type, .col-diff, .col-fav, .col-num {
+          display: inline-block; margin-right: 0.75rem;
+          font-size: 0.8rem; color: var(--text-secondary);
+        }
+        .col-type, .col-diff, .col-fav { grid-column: span 1; }
+
+        .col-num { text-align: left; }
+        .col-num::before { content: ""; }
+
+        .col-acc { grid-area: accuracy; margin-top: 0.3rem; }
+        .col-last { grid-area: last; margin-top: 0.2rem; }
+      }
     }
   }
 }

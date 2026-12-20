@@ -1,6 +1,7 @@
 package com.fiecl.exampractice.controller;
 
 import com.fiecl.exampractice.dto.CategoryDto;
+import com.fiecl.exampractice.dto.CreateCategoryRequest;
 import com.fiecl.exampractice.dto.QuestionDetailDto;
 import com.fiecl.exampractice.dto.QuestionImportDto;
 import com.fiecl.exampractice.dto.UpdateCategoryRequest;
@@ -39,6 +40,11 @@ public class CategoryController {
     public List<com.fiecl.exampractice.dto.CategoryMistakeSummaryDto> mistakeSummary(
             @AuthenticationPrincipal String username) {
         return categoryService.mistakeSummary(username);
+    }
+
+    @PostMapping
+    public CategoryDto create(@Valid @RequestBody CreateCategoryRequest req) {
+        return categoryService.create(req);
     }
 
     @GetMapping("/{id}")

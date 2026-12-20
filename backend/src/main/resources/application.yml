@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   application:
     name: exam-practice
   config:
@@ -40,6 +44,8 @@ app:
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   cors:
     allowed-origins: http://localhost:4200
+  uploads:
+    dir: ${APP_UPLOADS_DIR:./uploads}
 
 logging:
   level:

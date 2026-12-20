@@ -6,11 +6,16 @@
     <p class="muted">Pick a category to practice or take an actual exam.</p>
   </div>
   <div class="head-actions">
+    <button class="btn btn-primary"
+            (click)="openNewCategoryModal()"
+            title="Create a new category">
+      ➕ New category
+    </button>
     @if (favoriteQuestionsTotal() > 0) {
       <button class="btn btn-secondary review-all"
               (click)="reviewFlaggedAll()"
               title="Practice only your ⭐ flagged questions across every category">
-        ⭐ Review all flagged ({{ favoriteQuestionsTotal() }})
+        ⭐ Review all favorited ({{ favoriteQuestionsTotal() }})
       </button>
     }
     @if (categories().length > 0) {
@@ -204,3 +209,56 @@
     }
   </div>
 </ng-template>
+
+<!-- New category modal -->
+@if (newCategoryModalOpen()) {
+  <div class="modal-overlay" (click)="closeNewCategoryModal()">
+    <div class="card new-cat-modal" (click)="$event.stopPropagation()">
+      <h2>➕ New category</h2>
+      <p class="muted">Create an empty category — add questions to it from its Manage page.</p>
+
+      <label>
+        <span class="field-label">Name <small class="required">*</small></span>
+        <input type="text" [(ngModel)]="newCategoryName" placeholder="e.g. Earth Science" autofocus />
+      </label>
+
+      <label>
+        <span class="field-label">Description <small class="muted">(optional)</small></span>
+        <textarea rows="2" [(ngModel)]="newCategoryDescription" placeholder="What's this category about?"></textarea>
+      </label>
+
+      <div class="field-row">
+        <label>
+          <span class="field-label">Parent <small class="muted">(for nesting)</small></span>
+          <select [(ngModel)]="newCategoryParentId">
+            <option [ngValue]="null">— None (root) —</option>
+            @for (c of categories(); track c.id) {
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          <span class="field-label">Time limit (min)</span>
+          <input type="number" min="1" [(ngModel)]="newCategoryTimeLimit" placeholder="no timer" />
+        </label>
+      </div>
+
+      <label>
+        <span class="field-label">Exam date <small class="muted">(for countdown chip)</small></span>
+        <input type="date" [(ngModel)]="newCategoryExamDate" />
+      </label>
+
+      @if (newCategoryError(); as e) { <p class="error">{{ e }}</p> }
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" (click)="closeNewCategoryModal()">Cancel</button>
+        <button class="btn btn-primary"
+                (click)="submitNewCategory()"
+                [disabled]="newCategoryBusy() || !newCategoryName.trim()">
+          {{ newCategoryBusy() ? 'Creating…' : 'Create category' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
