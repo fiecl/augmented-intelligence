@@ -53,6 +53,10 @@ export class CategoryService {
     return this.http.get<QuestionAnalytics[]>(`${this.baseUrl}/${id}/question-analytics`);
   }
 
+  mostWrongedInCategory(id: number, limit = 20): Observable<number[]> {
+    return this.http.get<number[]>(`${this.baseUrl}/${id}/most-wronged`, { params: { limit } });
+  }
+
   mistakeSummary(): Observable<CategoryMistakeSummary[]> {
     return this.http.get<CategoryMistakeSummary[]>(`${this.baseUrl}/mistake-summary`);
   }

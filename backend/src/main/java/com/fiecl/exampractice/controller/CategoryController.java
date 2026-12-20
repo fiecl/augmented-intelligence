@@ -81,6 +81,14 @@ public class CategoryController {
         return questionService.getQuestionAnalytics(username, id);
     }
 
+    @GetMapping("/{id}/most-wronged")
+    public java.util.List<Long> mostWrongedInCategory(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username,
+            @PathVariable Long id,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int limit) {
+        return questionService.getMostWrongedInCategory(username, id, limit);
+    }
+
     @GetMapping("/{id}/mistake-stats")
     public List<com.fiecl.exampractice.dto.QuestionMistakeStatsDto> mistakeStats(
             @AuthenticationPrincipal String username,

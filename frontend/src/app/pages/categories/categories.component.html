@@ -24,6 +24,11 @@
               title="Practice a mix of random questions from every category">
         🎲 Random mix
       </button>
+      <button class="btn btn-secondary mix-btn"
+              (click)="retryHardestAcrossAll()"
+              title="Practice the questions you most commonly miss across EVERY category">
+        🔥 Hardest across all
+      </button>
     }
   </div>
 </div>
@@ -167,6 +172,12 @@
           ⭐
         </button>
       }
+      <button class="btn btn-ghost hardest-btn"
+              (click)="retryHardest(cat)"
+              [disabled]="cat.questionCount === 0"
+              title="Practice your most-missed questions in this category">
+        🔥
+      </button>
       <button class="btn btn-ghost"
               (click)="flashcards(cat)"
               [disabled]="cat.questionCount === 0"

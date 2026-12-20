@@ -658,3 +658,61 @@ curl -s -X POST http://localhost:8080/api/exams/start \
   -H "Content-Type: application/json" \
   -d '{"categoryId":1,"mode":"ACTUAL","questionLimit":5}'
 ```
+
+---
+
+## Additional endpoints
+
+A quick reference to the newer endpoints added after the initial API doc. Each requires `Authorization: Bearer <token>` unless noted.
+
+### Categories
+
+- `POST /api/categories` — Create a new category. Body: `{ name, description?, timeLimitMinutes?, favorite?, examDate?, parentId? }`. 409 on duplicate name.
+- `POST /api/categories/{id}/duplicate` — Deep-clone a category with its questions. Returns the new `CategoryDto`.
+- `PUT /api/categories/{id}/favorite` — Toggle a category's pin-to-top flag. Body: `{ favorite: boolean }`.
+- `GET /api/categories/favorites/count` — Returns `{ count: <total ⭐ questions across all categories> }`.
+- `GET /api/categories/mistake-summary` — Per-category aggregate: `[{ categoryId, totalAnswered, totalWrong }, ...]`.
+- `GET /api/categories/{id}/mistake-stats` — Per-question stats in a category: `[{ questionId, timesAnswered, timesWrong, timesFullyCorrect }, ...]`.
+- `GET /api/categories/{id}/question-analytics` — Richer per-question analytics (includes question metadata + last-answered timestamp).
+- `GET /api/categories/{id}/most-wronged?limit=20` — List of question IDs ordered by miss-rate DESC in that category.
+
+### Questions
+
+- `GET /api/questions/most-wronged?limit=20` — Cross-category list of question IDs ordered by miss-rate DESC.
+
+### Uploads
+
+- `POST /api/uploads/image` — Multipart file upload. `file` field. Returns `{ url: "/uploads/<uuid>.<ext>" }`. 8 MB cap, image/* content-types only.
+- `GET /uploads/**` — Static-file serving (public, no auth). The `<img>` tag hits this.
+
+### Reports
+
+- `POST /api/reports/questions/{questionId}` — Submit a question report. Body: `{ reason: "TYPO" | "WRONG_ANSWER" | "UNCLEAR" | "OUTDATED" | "OTHER", details?: string }`.
+- `GET /api/reports/open` — List all unresolved reports.
+- `GET /api/reports/category/{categoryId}/question-ids` — Set of question IDs that have open reports in a category.
+- `POST /api/reports/{reportId}/resolve` — Mark a report resolved. Returns 204.
+
+### Imports
+
+- `POST /api/import/csv` — Bulk-import questions from CSV. Body: `{ categoryId, csv }`. Returns `{ rowsRead, questionsCreated, errors: string[] }`.
+
+### Streak
+
+- `GET /api/streak` — Current streak summary: `{ currentStreak, longestStreak, totalDays, studiedToday }`.
+- `GET /api/streak/study-time` — Minutes studied per day summary.
+- `POST /api/streak/study-time` — Record minutes studied. Body: `{ minutes: int }`.
+- `GET /api/streak/heatmap?days=180` — Daily minutes for the last N days: `[{ date: "YYYY-MM-DD", minutes: int }, ...]`.
+
+### Geography
+
+- `POST /api/geography/scores` — Record a Geography Challenge round. Body: `{ mode, region, viewMode, correctCount, totalCount, durationSeconds }`.
+- `GET /api/geography/scores/recent` — Last 25 rounds for the user.
+- `GET /api/geography/scores/best?mode=NAME_THIS&region=WORLD` — Top 5 rounds for a (mode, region) combination.
+
+### Start-exam with explicit question IDs
+
+The existing `POST /api/exams/start` endpoint accepts a `questionIds: Long[]` field. When provided, it bypasses the normal category/limit/favorites logic and starts a session with exactly those questions in the given order. Used by:
+- "Retake missed" from history
+- "Retry wrong" at end of session
+- "🔥 Retry most-wronged" (per category and cross-category)
+

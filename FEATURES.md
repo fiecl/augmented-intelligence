@@ -55,7 +55,15 @@ flow see [`DISTRIBUTION.md`](./DISTRIBUTION.md).
 45. [New category creation](#new-category-creation)
 46. [Image upload for questions](#image-upload-for-questions)
 47. [Image carousel (multi-image questions)](#image-carousel-multi-image-questions)
-48. [Deployment & distribution](#deployment--distribution)
+48. [Retry wrong at end of session](#retry-wrong-at-end-of-session)
+49. [Retry most-wronged (per category + across all)](#retry-most-wronged-per-category--across-all)
+50. [Stay-in-place after saving a question](#stay-in-place-after-saving-a-question)
+51. [Sort by recently edited](#sort-by-recently-edited)
+52. [Floating scroll-to-top button](#floating-scroll-to-top-button)
+53. [Geography: 3 difficulty modes (Study / Practice / Exam)](#geography-3-difficulty-modes-study--practice--exam)
+54. [Geography: zoom controls + fullscreen mode](#geography-zoom-controls--fullscreen-mode)
+55. [Geography: floating prompt in fullscreen](#geography-floating-prompt-in-fullscreen)
+56. [Deployment & distribution](#deployment--distribution)
 
 ---
 
@@ -958,6 +966,157 @@ When a question has images:
 
 ---
 
+## Retry wrong at end of session
+
+Any practice or actual-mode exam that finishes with wrong answers shows a prominent retry button.
+
+### How it works
+- End-of-session results screen → **🔁 Retry wrong (N)** button appears when at least one question was not fully correct
+- Click → starts a **new PRACTICE session with only the missed questions**
+- "Wrong" is defined the same way as per-question mistake stats: `pointsEarned < pointsPossible` — so partial credit counts as wrong-to-retry
+- No navigation hop — the exam component swaps the session in place, preserving flow
+
+### Covers every exam mode
+Works after regular Practice, ⭐ Favorites practice, 🎲 Random mix, 🔥 Most-wronged, and 🔁 Retake sessions from history.
+
+---
+
+## Retry most-wronged (per category + across all)
+
+Historical mistake data now drives retry sessions, surfacing your worst performers.
+
+### Per category
+Three entry points:
+1. **🔥 button on each category card** (Categories page) — click to start a practice with your 20 most-missed questions in that category
+2. **🔥 Retry most-wronged in {{ CategoryName }}** button at the end of any exam in that category
+3. Backend endpoint: `GET /api/categories/{id}/most-wronged?limit=20`
+
+### Across all categories
+- **🔥 Hardest across all** button in the Categories page head actions
+- Backend endpoint: `GET /api/questions/most-wronged?limit=20`
+
+### Query logic
+- `HAVING COUNT(*) >= 1` — only questions actually attempted
+- `ORDER BY` **miss rate DESC** then **attempt count DESC** (tiebreaker favors questions you've seen more — more confident it's a real pattern)
+- `LIMIT` clamped server-side to 1..200 for safety
+- "Wrong" matches the project-wide definition: `points_earned < points_possible`
+
+### Empty states
+- Category with no history → toast: *"No mistakes recorded yet in this category — practice it first."*
+- No history anywhere → toast: *"No mistakes recorded yet — practice a bit first."*
+
+---
+
+## Stay-in-place after saving a question
+
+Editing no longer kicks you back to the top of a long category.
+
+### What changed
+- Each question row now carries a DOM id (`id="q-123"`)
+- `QuestionService.listByCategory` uses `findByCategoryIdOrderByIdAsc` — stable ordering (was non-deterministic physical row order before, which is why Postgres would "move" the edited row to the end)
+- After save, the list reloads, then the saved question's row is scrolled into view (`behavior: 'smooth'`, `block: 'center'`)
+- A **green highlight flash** on the row (1.8s) so your eye finds the one that just saved
+
+### Works for both paths
+- **Edit** → save → smooth-scroll back to that row + flash
+- **Create** → save → smooth-scroll to the newly-added row + flash
+
+---
+
+## Sort by recently edited
+
+New sort control in the Manage page.
+
+### Options (pill group)
+- **📋 Original** — insertion order (default; stable `ORDER BY id ASC`)
+- **🕐 Recently edited** — newest-edited first
+
+### Schema
+- **V15 migration** → `questions.updated_at` column (backfilled from `created_at`)
+- `@PreUpdate` hook auto-sets it on every save (points earned + favorite flips + text edits all update it)
+- `updatedAt` surfaced in `QuestionDetailDto`
+
+### Composition
+Sort composes with the three-state favorites filter and the search box — switch sort order without losing the other filters.
+
+---
+
+## Floating scroll-to-top button
+
+Reusable fixed-position FAB.
+
+### Behavior
+- Fixed bottom-right corner, 400px scroll threshold to appear
+- **Fade-in + springy bounce** entrance animation
+- Click → smooth `window.scrollTo({ top: 0, behavior: 'smooth' })`
+- Hover: lifts with deeper shadow
+- Active press: squish feedback
+- Responsive: smaller on narrow screens
+
+### Where
+Mounted globally in `app.component.html` — appears on every page (Categories, Manage, Q-stats, History, Geography, etc.)
+
+---
+
+## Geography: 3 difficulty modes (Study / Practice / Exam)
+
+New Difficulty row at the top of the Geography setup card.
+
+### 📚 Study mode
+- No quiz, no scoring
+- **All country names rendered as labels** at each country's centroid
+- Labels pan/zoom with the map (inside the countries group)
+- Click any country → toast shows its name
+- Hides the Game Mode row (not applicable)
+- On the globe, labels only render for the visible hemisphere
+
+### ✏️ Practice mode (default)
+- Normal game loop
+- **Can skip** questions (counts as wrong)
+- Wrong answers **reveal the correct country name** briefly
+- HUD chip reads "✏️ Practice"
+
+### 🎯 Actual exam mode
+- No skip button (hidden entirely)
+- Wrong answers do NOT reveal the correct country
+- Pulsing red HUD chip
+- You only see which ones you missed at the end (via red/green map coloring)
+
+---
+
+## Geography: zoom controls + fullscreen mode
+
+### Zoom controls
+- **Flat map**: `+` / `−` / `Reset` buttons (top-right), mouse-wheel zoom, drag to pan
+- **Globe**: `+` / `−` / `Reset` buttons (top-right), mouse-wheel zoom, drag to rotate
+- Globe zoom affects **both** the projection scale AND the ocean circle radius — the whole globe grows/shrinks as one unit (was a bug where only countries scaled)
+- Projection scale is backed by a signal → persists across rebuilds; previously it was being silently reset on every render
+
+### Fullscreen mode
+- **⛶ button** in top-left corner of the SVG (theme-aware styling: translucent white with accent-color border/icon)
+- Click → map container enters fullscreen via `requestFullscreen()`
+- Shows **⛌** to exit; Esc also exits
+- Zoom, drag, mouse wheel, and all buttons keep working
+- Interaction handlers re-attach after the browser rearranges the DOM
+- Works on both flat and globe modes
+
+---
+
+## Geography: floating prompt in fullscreen
+
+In fullscreen, a compact floating overlay keeps the game-state visible on the map.
+
+### What it shows
+- **FIND_THIS mode**: current target country name + score chips + Skip (if allowed)
+- **NAME_THIS mode**: prompt label + text input + Submit + Skip (if allowed)
+- Reveal note after wrong answers (in Practice difficulty)
+- Glassy white background with backdrop-blur so it reads over any country color
+
+### When it renders
+Only in fullscreen. Normal view shows the regular prompt below the map. Both share the same Angular signals → the typed text and submit state stay in sync.
+
+---
+
 ## Deployment & distribution
 
 ### Development
@@ -974,7 +1133,7 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 
 ### Updates
 
-- Flyway migrations (now at V14) run automatically on backend startup
+- Flyway migrations (now at V15) run automatically on backend startup
 - Existing data preserved across versions; migrations backfill as needed
 - Old exam history survives schema changes (e.g., per-answer points snapshot was added in V5 with sensible defaults for pre-existing rows)
 
@@ -994,5 +1153,6 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 - `user_activity_days` — streak + study-minute tracking (feeds the heatmap)
 - `geography_scores` — rounds of the Geography Challenge (mode, region, view, score, duration)
 - `question_images` — carousel images per question (url, display_order, optional caption)
+- `questions.updated_at` (added in V15) — last-edit timestamp; drives the "🕐 Recently edited" sort
 
 See [`DESIGN.md`](./DESIGN.md) for column-level details.

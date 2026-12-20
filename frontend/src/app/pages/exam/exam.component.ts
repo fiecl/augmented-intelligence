@@ -98,6 +98,24 @@ export class ExamComponent implements OnInit, OnDestroy {
   pointsEarnedTotal = signal(0);
   finished = signal(false);
 
+  /** Question IDs from this session where the user didn't get full credit. */
+  wrongQuestionIds = () => {
+    const sess = this.session();
+    if (!sess) return [];
+    const results = this.resultByQ();
+    const wrong: number[] = [];
+    for (const q of sess.questions) {
+      const r = results.get(q.id);
+      // If never answered OR earned less than possible, treat as wrong
+      if (!r || r.pointsEarned < r.pointsPossible) {
+        wrong.push(q.id);
+      }
+    }
+    return wrong;
+  };
+
+  wrongCount = () => this.wrongQuestionIds().length;
+
   /** Milliseconds remaining before the exam auto-submits. null = no timer. */
   secondsRemaining = signal<number | null>(null);
   /** True once the server (or client fallback) has forced completion from the timer. */
@@ -179,6 +197,7 @@ export class ExamComponent implements OnInit, OnDestroy {
     const mode = this.route.snapshot.paramMap.get('mode') as ExamMode;
     const flagged = this.route.snapshot.queryParamMap.get('flagged') === '1';
     const retakeSessionId = this.route.snapshot.queryParamMap.get('retake');
+    const retryHardest = this.route.snapshot.queryParamMap.get('retryHardest') === '1';
 
     if (!rawCategoryId || (mode !== 'PRACTICE' && mode !== 'ACTUAL')) {
       this.router.navigate(['/categories']);
@@ -224,7 +243,35 @@ export class ExamComponent implements OnInit, OnDestroy {
       this.error.set(err?.error?.message ?? 'Could not start the exam.');
     };
 
-    if (retakeSessionId) {
+    if (retryHardest) {
+      // Read the pre-fetched IDs from sessionStorage (set by Categories page's retryHardest buttons)
+      try {
+        const raw = sessionStorage.getItem('retryIds');
+        sessionStorage.removeItem('retryIds');
+        if (!raw) {
+          this.loading.set(false);
+          this.error.set('Retry session expired. Go back to Categories and tap the 🔥 button again.');
+          return;
+        }
+        const parsed = JSON.parse(raw) as { categoryId: number | null; ids: number[] };
+        if (!parsed.ids || parsed.ids.length === 0) {
+          this.loading.set(false);
+          this.error.set('No questions to retry.');
+          return;
+        }
+        // Pick any category id — since questionIds filter is authoritative, use the first question's category.
+        // The backend accepts categoryId: the categories.component code passed either an id or null (all).
+        const effectiveCategoryId = parsed.categoryId ?? categoryId;
+        this.examService.start({
+          categoryId: effectiveCategoryId as number,  // null allowed by backend for cross-category
+          mode: 'PRACTICE',
+          questionIds: parsed.ids,
+        } as any).subscribe({ next: onStarted, error: onError });
+      } catch (e) {
+        this.loading.set(false);
+        this.error.set('Could not start retry session');
+      }
+    } else if (retakeSessionId) {
       // Fetch the original session's detail, extract missed-question IDs, start with them.
       this.examService.sessionDetail(Number(retakeSessionId)).subscribe({
         next: detail => {
@@ -742,4 +789,76 @@ export class ExamComponent implements OnInit, OnDestroy {
 
   goHome(): void { this.router.navigate(['/categories']); }
   goHistory(): void { this.router.navigate(['/history']); }
+
+  /** Start a new practice session with only the wrong questions from this one. */
+  retryWrong(): void {
+    const sess = this.session();
+    const ids = this.wrongQuestionIds();
+    if (!sess || ids.length === 0) return;
+    // Clear current state + restart
+    this.finished.set(false);
+    this.loading.set(true);
+    this.resultByQ.set(new Map());
+    this.currentIndex.set(0);
+    this.result.set(null);
+    this.favoriteMap.set(new Map());
+
+    this.examService.start({
+      categoryId: sess.categoryId,
+      mode: 'PRACTICE',
+      questionIds: ids,
+    }).subscribe({
+      next: newSess => {
+        this.session.set(newSess);
+        this.initPerQuestionState();
+        this.studyTracker.start();
+        this.loading.set(false);
+      },
+      error: err => {
+        this.loading.set(false);
+        this.error.set(err?.error?.message ?? 'Could not start retry');
+      }
+    });
+  }
+
+  /** Start a new practice session with the user's most-wronged questions in this category. */
+  retryMostWronged(): void {
+    const sess = this.session();
+    if (!sess) return;
+    this.loading.set(true);
+    this.categoryService.mostWrongedInCategory(sess.categoryId, 20).subscribe({
+      next: ids => {
+        if (ids.length === 0) {
+          this.loading.set(false);
+          this.error.set('No historical mistakes recorded yet in this category.');
+          return;
+        }
+        this.finished.set(false);
+        this.resultByQ.set(new Map());
+        this.currentIndex.set(0);
+        this.result.set(null);
+        this.favoriteMap.set(new Map());
+        this.examService.start({
+          categoryId: sess.categoryId,
+          mode: 'PRACTICE',
+          questionIds: ids,
+        }).subscribe({
+          next: newSess => {
+            this.session.set(newSess);
+            this.initPerQuestionState();
+            this.studyTracker.start();
+            this.loading.set(false);
+          },
+          error: err => {
+            this.loading.set(false);
+            this.error.set(err?.error?.message ?? 'Could not start retry');
+          }
+        });
+      },
+      error: err => {
+        this.loading.set(false);
+        this.error.set(err?.error?.message ?? 'Could not load most-wronged questions');
+      }
+    });
+  }
 }

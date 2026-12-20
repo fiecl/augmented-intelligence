@@ -85,7 +85,7 @@ Typical rebuild time:
 - **Frontend code change (TypeScript / HTML / SCSS):** ~2-3 minutes (npm + Angular rebuild)
 - **No code changes, just docker-compose edit:** ~5 seconds
 
-Your **database stays intact** across rebuilds — the postgres data lives in a Docker volume separate from the container.
+Your **database stays intact** across rebuilds — the postgres data lives in a Docker volume separate from the container. **Uploaded images** also persist via a second named volume (`uploads_data` → `/app/uploads` inside the backend).
 
 ---
 

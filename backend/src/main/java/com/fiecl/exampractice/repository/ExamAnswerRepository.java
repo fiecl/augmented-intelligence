@@ -42,6 +42,36 @@ public interface ExamAnswerRepository extends JpaRepository<ExamAnswer, Long> {
             nativeQuery = true)
     List<Object[]> aggregateByCategory(@Param("userId") Long userId);
 
+    /** Top wrong-rate questions in a single category (min 1 attempt). */
+    @Query(value = "SELECT ea.question_id "
+                 + "FROM exam_answers ea "
+                 + "JOIN exam_sessions es ON es.id = ea.session_id "
+                 + "JOIN questions q ON q.id = ea.question_id "
+                 + "WHERE es.user_id = :userId AND q.category_id = :categoryId "
+                 + "GROUP BY ea.question_id "
+                 + "HAVING COUNT(*) >= 1 "
+                 + "ORDER BY (SUM(CASE WHEN ea.points_earned < ea.points_possible THEN 1.0 ELSE 0.0 END) / COUNT(*)) DESC, "
+                 + "         COUNT(*) DESC "
+                 + "LIMIT :limit",
+            nativeQuery = true)
+    List<Long> mostWrongedInCategory(@Param("userId") Long userId,
+                                      @Param("categoryId") Long categoryId,
+                                      @Param("limit") int limit);
+
+    /** Top wrong-rate questions across every category for the user (min 1 attempt). */
+    @Query(value = "SELECT ea.question_id "
+                 + "FROM exam_answers ea "
+                 + "JOIN exam_sessions es ON es.id = ea.session_id "
+                 + "WHERE es.user_id = :userId "
+                 + "GROUP BY ea.question_id "
+                 + "HAVING COUNT(*) >= 1 "
+                 + "ORDER BY (SUM(CASE WHEN ea.points_earned < ea.points_possible THEN 1.0 ELSE 0.0 END) / COUNT(*)) DESC, "
+                 + "         COUNT(*) DESC "
+                 + "LIMIT :limit",
+            nativeQuery = true)
+    List<Long> mostWrongedAll(@Param("userId") Long userId,
+                               @Param("limit") int limit);
+
     /**
      * Richer per-question analytics: [question_id, total_answered, total_wrong,
      * total_fully_correct, max(answered_at) as last_answered_at] for a user+category.

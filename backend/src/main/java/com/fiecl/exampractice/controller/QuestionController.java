@@ -21,6 +21,13 @@ public class QuestionController {
 
     private final QuestionService questionService;
 
+    @GetMapping("/most-wronged")
+    public java.util.List<Long> mostWrongedAcrossAll(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int limit) {
+        return questionService.getMostWrongedAll(username, limit);
+    }
+
     @GetMapping("/{id}")
     public QuestionDetailDto get(@PathVariable Long id) {
         return questionService.get(id);

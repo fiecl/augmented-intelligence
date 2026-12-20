@@ -376,6 +376,20 @@ public class QuestionService {
         return out;
     }
 
+    @Transactional(readOnly = true)
+    public java.util.List<Long> getMostWrongedInCategory(String username, Long categoryId, int limit) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        return examAnswerRepository.mostWrongedInCategory(user.getId(), categoryId, Math.max(1, Math.min(200, limit)));
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<Long> getMostWrongedAll(String username, int limit) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        return examAnswerRepository.mostWrongedAll(user.getId(), Math.max(1, Math.min(200, limit)));
+    }
+
     public java.util.List<com.fiecl.exampractice.dto.QuestionMistakeStatsDto> getMistakeStats(String username, Long categoryId) {
         var user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));

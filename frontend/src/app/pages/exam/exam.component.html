@@ -32,6 +32,18 @@
       Category: {{ sess.categoryName }} · Mode: {{ sess.mode }}
     </p>
     <div class="actions">
+      @if (wrongCount() > 0) {
+        <button class="btn btn-primary retry-wrong-btn"
+                (click)="retryWrong()"
+                title="Practice only the questions you missed in this session">
+          🔁 Retry wrong ({{ wrongCount() }})
+        </button>
+      }
+      <button class="btn btn-secondary"
+              (click)="retryMostWronged()"
+              title="Practice the questions you most commonly miss in this category">
+        🔥 Retry most-wronged in {{ sess.categoryName }}
+      </button>
       <button class="btn btn-secondary" (click)="goHome()">Back to categories</button>
       @if (sess.mode === 'ACTUAL') {
         <button class="btn" (click)="goHistory()">See history</button>

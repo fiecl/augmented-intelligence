@@ -147,6 +147,15 @@ All schema changes go through Flyway:
 - `V4__matching_and_hint.sql` — adds MATCHING (new `question_match_pairs` table), widens CHECK constraint, adds `hint` column on questions
 - `V5__points_and_scoring.sql` — adds `points` + `scoring_mode` to questions and `points_earned` / `points_possible` to sessions and answers; backfills existing rows
 - `V6__timer_and_export.sql` — adds `time_limit_minutes` to categories and `expires_at` + `time_expired` to exam_sessions
+- `V7__favorites_cloze_ordering.sql` — adds question `favorite` flag and CLOZE / ORDERING types
+- `V8__category_favorites_and_review.sql` — pins categories to the top of the list; review-all-flagged flow
+- `V9__user_activity_streak.sql` — new `user_activity_days` table for daily streak and study-minute tracking
+- `V10__notes_tags_study_time.sql` — private notes on questions, tag tables (later removed), study-time columns
+- `V11__remove_tags.sql` — drops the tags system (the design-pass found it added friction without enough benefit)
+- `V12__parent_difficulty_reports_exam_date.sql` — `parent_id` on categories (sub-categories), `exam_date` for countdown chip, `difficulty` on questions, `question_reports` table
+- `V13__geography_scores.sql` — `geography_scores` table for the Geography Challenge
+- `V14__question_images.sql` — multi-image support via `question_images` table (back-compat with legacy single `image_url`)
+- `V15__question_updated_at.sql` — `updated_at` timestamp on questions (feeds the "🕐 Recently edited" Manage sort)
 
 Spring Boot runs pending migrations on startup. `spring.jpa.hibernate.ddl-auto: validate` enforces that entities match the schema.
 

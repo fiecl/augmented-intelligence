@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import {
   geoPath,
   geoEquirectangular,
@@ -487,7 +488,7 @@ export class GeographyComponent implements OnInit {
 
   private finish(): void {
     const totalSeconds = Math.round((Date.now() - this.startTime) / 1000);
-    this.http.post('/api/geography/scores', {
+    this.http.post(`${environment.apiBaseUrl}/api/geography/scores`, {
       mode: this.mode(),
       region: this.region(),
       viewMode: this.view(),

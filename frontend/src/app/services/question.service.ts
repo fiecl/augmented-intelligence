@@ -36,6 +36,10 @@ export class QuestionService {
     return this.http.put<QuestionDetail>(`${this.baseUrl}/questions/${id}`, req);
   }
 
+  mostWrongedAll(limit = 20): Observable<number[]> {
+    return this.http.get<number[]>(`${this.baseUrl}/questions/most-wronged`, { params: { limit } });
+  }
+
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/questions/${id}`);
   }

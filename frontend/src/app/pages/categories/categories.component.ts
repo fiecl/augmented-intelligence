@@ -3,6 +3,8 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
+import { QuestionService } from '../../services/question.service';
+import { ToastService } from '../../services/toast.service';
 import { Category, CategoryNode } from '../../models/category.model';
 import { ExamMode } from '../../models/exam.model';
 
@@ -15,6 +17,8 @@ import { ExamMode } from '../../models/exam.model';
 })
 export class CategoriesComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
+  private readonly questionService = inject(QuestionService);
+  private readonly toastService = inject(ToastService);
   private readonly router = inject(Router);
 
   categories = signal<Category[]>([]);
@@ -304,6 +308,41 @@ export class CategoriesComponent implements OnInit {
         this.newCategoryBusy.set(false);
         this.newCategoryError.set(err?.error?.message ?? 'Could not create category.');
       }
+    });
+  }
+
+  /** Fetch per-category most-wronged IDs then start a practice session with them. */
+  retryHardest(category: Category): void {
+    this.categoryService.mostWrongedInCategory(category.id, 20).subscribe({
+      next: ids => {
+        if (ids.length === 0) {
+          this.toastService.info('No mistakes recorded yet in this category — practice it first.');
+          return;
+        }
+        // Navigate to exam with questionIds carried via session state
+        sessionStorage.setItem('retryIds', JSON.stringify({ categoryId: category.id, ids }));
+        this.router.navigate(['/exam', category.id, 'PRACTICE'], {
+          queryParams: { retryHardest: '1' }
+        });
+      },
+      error: () => this.toastService.error('Could not load hardest questions')
+    });
+  }
+
+  /** Cross-category most-wronged. */
+  retryHardestAcrossAll(): void {
+    this.questionService.mostWrongedAll(20).subscribe({
+      next: ids => {
+        if (ids.length === 0) {
+          this.toastService.info('No mistakes recorded yet — practice a bit first.');
+          return;
+        }
+        sessionStorage.setItem('retryIds', JSON.stringify({ categoryId: null, ids }));
+        this.router.navigate(['/exam', 'all', 'PRACTICE'], {
+          queryParams: { retryHardest: '1' }
+        });
+      },
+      error: () => this.toastService.error('Could not load hardest questions')
     });
   }
 }
