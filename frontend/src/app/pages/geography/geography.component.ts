@@ -25,6 +25,7 @@ import { ToastService } from '../../services/toast.service';
 
 type GameMode = 'NAME_THIS' | 'FIND_THIS';
 type ViewMode = 'FLAT' | 'GLOBE';
+type Difficulty = 'STUDY' | 'PRACTICE' | 'EXAM';
 
 interface Feature {
   id: string;
@@ -53,6 +54,7 @@ export class GeographyComponent implements OnInit {
   mode = signal<GameMode>('NAME_THIS');
   view = signal<ViewMode>('FLAT');
   region = signal<GeoRegion>('WORLD');
+  difficulty = signal<Difficulty>('PRACTICE');
 
   // ===== Map data =====
   features = signal<Feature[]>([]);
@@ -79,6 +81,7 @@ export class GeographyComponent implements OnInit {
 
   // Transform-only state (for render loop)
   countryPaths = signal<{ id: string; d: string }[]>([]);
+  countryLabels = signal<{ id: string; name: string; cx: number; cy: number; visible: boolean }[]>([]);
 
   readonly regionList: GeoRegion[] = ['WORLD', 'EUROPE', 'ASIA', 'AFRICA', 'AMERICAS', 'OCEANIA'];
   readonly regionLabels: Record<GeoRegion, string> = {
@@ -117,6 +120,24 @@ export class GeographyComponent implements OnInit {
 
   // ===== Setup =====
 
+  /**
+   * Wait for the SVG @ViewChild reference to be populated before running `fn`.
+   * Retries every 50ms up to 10 times. Needed because queueMicrotask runs BEFORE
+   * Angular's change detection updates the ViewChild query — so right after a signal flip
+   * that renders the SVG, the ref is still undefined for a tick.
+   */
+  private whenSvgReady(fn: () => void, attempt = 0): void {
+    if (this.mapSvgRef?.nativeElement && this.countriesGroupRef?.nativeElement) {
+      fn();
+      return;
+    }
+    if (attempt >= 20) {
+      console.warn('[Geography] SVG refs never resolved after 1s — aborting attach');
+      return;
+    }
+    setTimeout(() => this.whenSvgReady(fn, attempt + 1), 50);
+  }
+
   setupProjection(): void {
     if (this.view() === 'FLAT') {
       this.projection = geoEquirectangular()
@@ -143,6 +164,28 @@ export class GeographyComponent implements OnInit {
       d: path(f.geometry) ?? ''
     }));
     this.countryPaths.set(built);
+
+    // Compute label anchor positions from each feature's centroid
+    const labels = this.features().map(f => {
+      const id = String(f.id);
+      const meta = COUNTRY_BY_ID[id];
+      const [cx, cy] = path.centroid(f.geometry);
+      // For globe: skip if the centroid projects behind the sphere
+      let visible = Number.isFinite(cx) && Number.isFinite(cy);
+      if (this.view() === 'GLOBE') {
+        const [lon, lat] = geoCentroid(f.geometry);
+        const projected = this.projection([lon, lat]);
+        if (!projected) visible = false;
+      }
+      return {
+        id,
+        name: meta?.name ?? '',
+        cx: cx || 0,
+        cy: cy || 0,
+        visible: visible && !!meta,
+      };
+    });
+    this.countryLabels.set(labels);
   }
 
   // ===== View controls =====
@@ -151,7 +194,7 @@ export class GeographyComponent implements OnInit {
     this.view.set(v);
     this.setupProjection();
     this.rebuildPaths();
-    queueMicrotask(() => {
+    this.whenSvgReady(() => {
       if (v === 'GLOBE') this.attachGlobeDrag();
       else this.attachFlatZoom();
     });
@@ -159,6 +202,7 @@ export class GeographyComponent implements OnInit {
 
   setMode(m: GameMode): void { this.mode.set(m); }
   setRegion(r: GeoRegion): void { this.region.set(r); }
+  setDifficulty(d: Difficulty): void { this.difficulty.set(d); }
 
   /** Attach d3-zoom to the flat map. Called after view switches to FLAT. */
   attachFlatZoom(): void {
@@ -167,10 +211,13 @@ export class GeographyComponent implements OnInit {
     if (!svg || !g) return;
     const sel = select(svg);
     const groupSel = select(g);
+
+    // Detach any previous drag so globe behavior doesn't linger
+    sel.on('.drag', null);
+
     this.zoomBehavior = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.5, 10])
       .filter((event: any) => {
-        // Don't start a zoom when clicking the zoom buttons (they have .zoom-btn class)
         const target = event.target as SVGElement;
         if (target && target.classList && target.classList.contains('zoom-btn')) return false;
         if (target && target.classList && target.classList.contains('zoom-label')) return false;
@@ -183,21 +230,30 @@ export class GeographyComponent implements OnInit {
     sel.call(this.zoomBehavior);
   }
 
-  zoomIn(): void {
+  zoomIn(event?: MouseEvent): void {
+    event?.stopPropagation();
     const svg = this.mapSvgRef?.nativeElement;
-    if (!svg || !this.zoomBehavior) return;
+    if (!svg) return;
+    if (!this.zoomBehavior) this.attachFlatZoom();
+    if (!this.zoomBehavior) return;
     this.zoomBehavior.scaleBy(select(svg), 1.5);
   }
 
-  zoomOut(): void {
+  zoomOut(event?: MouseEvent): void {
+    event?.stopPropagation();
     const svg = this.mapSvgRef?.nativeElement;
-    if (!svg || !this.zoomBehavior) return;
+    if (!svg) return;
+    if (!this.zoomBehavior) this.attachFlatZoom();
+    if (!this.zoomBehavior) return;
     this.zoomBehavior.scaleBy(select(svg), 1 / 1.5);
   }
 
-  resetZoom(): void {
+  resetZoom(event?: MouseEvent): void {
+    event?.stopPropagation();
     const svg = this.mapSvgRef?.nativeElement;
-    if (!svg || !this.zoomBehavior) return;
+    if (!svg) return;
+    if (!this.zoomBehavior) this.attachFlatZoom();
+    if (!this.zoomBehavior) return;
     this.zoomBehavior.transform(select(svg), zoomIdentity);
   }
 
@@ -205,19 +261,46 @@ export class GeographyComponent implements OnInit {
     const svg = this.mapSvgRef?.nativeElement;
     if (!svg) return;
     const sel = select(svg);
-    sel.call(drag<SVGSVGElement, unknown>()
+
+    // Detach d3-zoom so its handler doesn't swallow drag events before they reach us
+    sel.on('.zoom', null);
+    this.zoomBehavior = undefined;
+
+    const dragBehavior = drag<SVGSVGElement, unknown>()
       .on('drag', (event) => {
         const [yaw, pitch, roll] = this.rotation();
         const newYaw = yaw + event.dx * 0.5;
         const newPitch = Math.max(-90, Math.min(90, pitch - event.dy * 0.5));
         this.rotation.set([newYaw, newPitch, roll]);
-      })
-    );
+      });
+    sel.call(dragBehavior);
+
+    // Wheel on the globe: adjust projection scale manually (we're not using d3-zoom here).
+    // Prevent the browser page from scrolling in the process.
+    const wheelHandler = (ev: WheelEvent) => {
+      ev.preventDefault();
+      const curScale = (this.projection as any).scale();
+      const delta = -ev.deltaY * 0.5;
+      const newScale = Math.max(120, Math.min(900, curScale + delta));
+      (this.projection as any).scale(newScale);
+      this.rebuildPaths();
+    };
+    svg.addEventListener('wheel', wheelHandler, { passive: false });
   }
 
   // ===== Game flow =====
 
   start(): void {
+    // STUDY mode: just enter map view with labels shown, no game flow
+    if (this.difficulty() === 'STUDY') {
+      this.started.set(true);
+      this.whenSvgReady(() => {
+        if (this.view() === 'GLOBE') this.attachGlobeDrag();
+        else this.attachFlatZoom();
+      });
+      return;
+    }
+
     const list = countriesForRegion(this.region());
     // Only include countries whose geometry we actually have
     const available = list.filter(c => this.features().some(f => String(f.id) === c.id));
@@ -238,7 +321,7 @@ export class GeographyComponent implements OnInit {
     this.startTime = Date.now();
 
     // Wire up the right interaction behavior for the current view
-    queueMicrotask(() => {
+    this.whenSvgReady(() => {
       if (this.view() === 'GLOBE') {
         this.attachGlobeDrag();
         this.rotateToCurrent();
@@ -256,11 +339,17 @@ export class GeographyComponent implements OnInit {
 
   /** Called when the user clicks a country on the map. */
   onCountryClick(countryId: string): void {
+    // Study mode: tapping reveals the country name as a toast (no scoring)
+    if (this.difficulty() === 'STUDY') {
+      const meta = COUNTRY_BY_ID[countryId];
+      if (meta) this.toasts.info(`${meta.name}`);
+      return;
+    }
     if (!this.started()) return;
     if (this.mode() !== 'FIND_THIS') return;
     const want = this.current();
     if (!want) return;
-    if (this.answered().has(want.id)) return;  // already processed
+    if (this.answered().has(want.id)) return;
 
     if (countryId === want.id) {
       this.markCorrect(want);
@@ -285,10 +374,13 @@ export class GeographyComponent implements OnInit {
   }
 
   skip(): void {
+    if (this.difficulty() === 'EXAM') return;  // No skipping in actual exam
     const want = this.current();
     if (!want) return;
     this.markWrong(want);
   }
+
+  canSkip(): boolean { return this.difficulty() !== 'EXAM'; }
 
   private markCorrect(c: CountryMeta): void {
     this.correct.update(n => n + 1);
@@ -300,8 +392,11 @@ export class GeographyComponent implements OnInit {
   private markWrong(c: CountryMeta): void {
     this.wrong.update(n => n + 1);
     this.recordAnswer(c, 'wrong');
-    this.revealedName.set(c.name);
-    setTimeout(() => this.revealedName.set(null), 1500);
+    // Only reveal the correct answer in PRACTICE (not in EXAM mode)
+    if (this.difficulty() === 'PRACTICE') {
+      this.revealedName.set(c.name);
+      setTimeout(() => this.revealedName.set(null), 1500);
+    }
     this.advance();
   }
 
@@ -355,9 +450,9 @@ export class GeographyComponent implements OnInit {
 
   // ===== View helpers =====
 
-  isCurrentCountry(id: string): boolean {
-    const c = this.current();
-    return !!c && c.id === id && this.mode() === 'FIND_THIS';
+  /** Intentionally returns false — FIND_THIS mode gives NO visual hint about the target. */
+  isCurrentCountry(_id: string): boolean {
+    return false;
   }
 
   answerState(id: string): 'correct' | 'wrong' | null {

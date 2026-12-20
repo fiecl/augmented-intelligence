@@ -21,6 +21,37 @@
       <h2>Set up your challenge</h2>
 
       <div class="setup-row">
+        <label>Difficulty</label>
+        <div class="pill-group">
+          <button type="button" class="pill"
+                  [class.active]="difficulty() === 'STUDY'"
+                  (click)="setDifficulty('STUDY')">
+            📚 Study
+          </button>
+          <button type="button" class="pill"
+                  [class.active]="difficulty() === 'PRACTICE'"
+                  (click)="setDifficulty('PRACTICE')">
+            ✏️ Practice
+          </button>
+          <button type="button" class="pill"
+                  [class.active]="difficulty() === 'EXAM'"
+                  (click)="setDifficulty('EXAM')">
+            🎯 Actual exam
+          </button>
+        </div>
+        <small class="muted">
+          @if (difficulty() === 'STUDY') {
+            View the map with all country labels shown. No quiz, no scoring — just explore.
+          } @else if (difficulty() === 'PRACTICE') {
+            Game with feedback — you can skip questions, and wrong answers reveal the correct country.
+          } @else {
+            Strict test: no skipping, no reveal on wrong answers. See your misses only at the end.
+          }
+        </small>
+      </div>
+
+      @if (difficulty() !== 'STUDY') {
+      <div class="setup-row">
         <label>Game mode</label>
         <div class="pill-group">
           <button type="button"
@@ -40,10 +71,11 @@
           @if (mode() === 'NAME_THIS') {
             A country will be highlighted. Type its name (fuzzy matching — "USA", "US", "United States" all work).
           } @else {
-            A country name will be shown. Click it on the map.
+            A country name will be shown. Click it on the map (no hint — you have to know where).
           }
         </small>
       </div>
+      }
 
       <div class="setup-row">
         <label>Map style</label>
@@ -74,7 +106,11 @@
       </div>
 
       <div class="setup-row">
-        <button class="btn btn-primary btn-lg" (click)="start()">▶ Start challenge</button>
+        <button class="btn btn-primary btn-lg" (click)="start()">
+          @if (difficulty() === 'STUDY') { 📚 Open study map }
+          @else if (difficulty() === 'PRACTICE') { ▶ Start practice }
+          @else { 🎯 Start exam }
+        </button>
       </div>
     </div>
   }
@@ -84,17 +120,31 @@
     <div class="game-panel">
       <div class="game-head">
         <div class="hud">
+          <span class="chip diff-chip" [class.exam]="difficulty() === 'EXAM'">
+            @if (difficulty() === 'STUDY') { 📚 Study }
+            @else if (difficulty() === 'PRACTICE') { ✏️ Practice }
+            @else { 🎯 EXAM }
+          </span>
           <span class="chip">{{ regionLabels[region()] }}</span>
           <span class="chip">{{ view() === 'FLAT' ? '🗺 Flat' : '🌐 Globe' }}</span>
-          <span class="chip score">✓ {{ correct() }}</span>
-          <span class="chip score wrong">✗ {{ wrong() }}</span>
-          <span class="chip">{{ progress() }}</span>
-          <span class="chip accuracy">{{ accuracy() }}% accuracy</span>
+          @if (difficulty() !== 'STUDY') {
+            <span class="chip score">✓ {{ correct() }}</span>
+            <span class="chip score wrong">✗ {{ wrong() }}</span>
+            <span class="chip">{{ progress() }}</span>
+            <span class="chip accuracy">{{ accuracy() }}% accuracy</span>
+          }
         </div>
         <button class="btn btn-ghost" (click)="quit()">Quit</button>
       </div>
 
-      <!-- Prompt area -->
+      <!-- Prompt area (only during Practice/Exam) -->
+      @if (difficulty() === 'STUDY') {
+        <div class="prompt">
+          <div class="prompt-text">
+            📚 <strong>Study mode</strong> — click any country to hear its name. Labels are shown directly on the map.
+          </div>
+        </div>
+      } @else {
       <div class="prompt">
         @if (current(); as c) {
           @if (mode() === 'NAME_THIS') {
@@ -111,14 +161,18 @@
                      placeholder="Type the country name…"
                      class="name-input" />
               <button type="submit" class="btn btn-primary">Submit</button>
-              <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
+              @if (canSkip()) {
+                <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
+              }
             </form>
           } @else {
             <div class="prompt-text big">
               🎯 Click on <strong class="target">{{ c.name }}</strong>
               @if (revealedName(); as r) { <span class="reveal">— was: <strong>{{ r }}</strong></span> }
             </div>
-            <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
+            @if (canSkip()) {
+              <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
+            }
           }
         } @else {
           <div class="prompt-text big">
@@ -126,6 +180,7 @@
           </div>
         }
       </div>
+      }
 
       <!-- Map -->
       <div class="map-wrap" [class.globe]="view() === 'GLOBE'">
@@ -141,6 +196,7 @@
           }
           <!-- The zoom-transformed countries group -->
           <g class="countries" #countriesGroup>
+            <!-- Country name labels — shown only in STUDY mode, scales with zoom -->
             @for (p of countryPaths(); track p.id) {
               <path [attr.d]="p.d"
                     [attr.data-id]="p.id"
@@ -150,11 +206,22 @@
                     [class.correct]="answerState(p.id) === 'correct'"
                     [class.wrong]="answerState(p.id) === 'wrong'"
                     (click)="onCountryClick(p.id)">
-                <!-- Only render a tooltip AFTER the country is answered — never leak the name during an in-flight question -->
                 @if (answerState(p.id)) {
                   <title>{{ countryName(p.id) }}</title>
                 }
               </path>
+            }
+
+            <!-- Study-mode labels — scale with the countries group so they pan/zoom together -->
+            @if (difficulty() === 'STUDY') {
+              @for (lbl of countryLabels(); track lbl.id) {
+                @if (lbl.visible) {
+                  <text class="country-label"
+                        [attr.x]="lbl.cx"
+                        [attr.y]="lbl.cy"
+                        text-anchor="middle">{{ lbl.name }}</text>
+                }
+              }
             }
           </g>
           <!-- Zoom controls overlay (flat map only) -->

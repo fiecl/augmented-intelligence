@@ -66,6 +66,12 @@
       .chip.score { background: rgba(16, 185, 129, 0.15); color: #059669; }
       .chip.score.wrong { background: rgba(239, 68, 68, 0.15); color: #b91c1c; }
       .chip.accuracy { background: rgba(99, 102, 241, 0.12); color: #4f46e5; }
+      .chip.diff-chip {
+        font-weight: 700; letter-spacing: 0.02em;
+        background: rgba(99, 102, 241, 0.15); color: #4f46e5;
+        &.exam { background: rgba(239, 68, 68, 0.2); color: #b91c1c;
+                 animation: exam-pulse 1.8s ease-in-out infinite; }
+      }
     }
   }
 
@@ -113,6 +119,9 @@
       display: block;
       background: transparent;
       cursor: default;
+      /* Capture wheel/pinch events on the SVG so d3-zoom gets them BEFORE the browser scrolls the page. */
+      touch-action: none;
+      overscroll-behavior: contain;
 
       .countries .country {
         fill: #d8e0ec;
@@ -198,10 +207,28 @@
   }
 }
 
+      /* Country name labels — shown in STUDY mode only */
+      .country-label {
+        font-size: 9px;
+        font-weight: 600;
+        fill: #1f2937;
+        stroke: white;
+        stroke-width: 2.5;
+        stroke-linejoin: round;
+        paint-order: stroke fill;
+        pointer-events: none;
+        user-select: none;
+      }
+
 @keyframes highlight-pulse {
   0%, 100% { opacity: 0.85; }
   50% { opacity: 1; }
 }
+@keyframes exam-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  50%      { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15); }
+}
+
 @keyframes pulse-reveal {
   from { opacity: 0; transform: translateY(-4px); }
   to   { opacity: 1; transform: translateY(0); }
