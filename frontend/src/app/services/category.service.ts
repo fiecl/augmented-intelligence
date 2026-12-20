@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Category } from '../models/category.model';
 import { QuestionMistakeStats } from '../models/mistake-stats.model';
+import { QuestionAnalytics } from '../models/question-analytics.model';
 import { CategoryMistakeSummary } from '../models/category-mistake-summary.model';
 import { UpdateCategoryRequest } from '../models/question-detail.model';
 
@@ -35,6 +36,10 @@ export class CategoryService {
 
   mistakeStats(id: number): Observable<QuestionMistakeStats[]> {
     return this.http.get<QuestionMistakeStats[]>(`${this.baseUrl}/${id}/mistake-stats`);
+  }
+
+  questionAnalytics(id: number): Observable<QuestionAnalytics[]> {
+    return this.http.get<QuestionAnalytics[]>(`${this.baseUrl}/${id}/question-analytics`);
   }
 
   mistakeSummary(): Observable<CategoryMistakeSummary[]> {

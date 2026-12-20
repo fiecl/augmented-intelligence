@@ -51,7 +51,8 @@ flow see [`DISTRIBUTION.md`](./DISTRIBUTION.md).
 41. [Auto-focus during exams](#auto-focus-during-exams)
 42. [Three-state favorites filter](#three-state-favorites-filter)
 43. [Geography challenge](#geography-challenge)
-44. [Deployment & distribution](#deployment--distribution)
+44. [Question Analytics page](#question-analytics-page)
+45. [Deployment & distribution](#deployment--distribution)
 
 ---
 
@@ -831,6 +832,55 @@ Normalized against: case, accents, punctuation, leading "the ". Country-specific
 
 ### Where to find it
 Main nav → **🌍 Geography**, or visit `/geography`.
+
+---
+
+## Question Analytics page
+
+Bird's-eye view of every question's performance in a category.
+
+### What it shows
+A sortable, filterable table of every question in the selected category, columns:
+
+- `#` — row position
+- `Question` — truncated text (160 chars max)
+- `Type` — icon (🔘 MC, ☑️ Multi-select, ✅ True/False, ✏️ ID, 📋 Enumeration, 🔗 Matching, 🧩 Cloze, 🔢 Ordering)
+- `Difficulty` — color-coded chip (🟢 Easy, 🟡 Medium, 🔴 Hard, or `—` for unset)
+- `⭐` — favorite marker
+- `Answered` — total times you've answered this question across all exam modes
+- `Correct` — times you got it fully right
+- `Accuracy` — visual progress bar colored by severity: green ≥80%, amber 50-80%, red <50%
+- `Last practiced` — relative time (`5m ago`, `3d ago`, `2mo ago`, `—` if never)
+
+### Summary tiles
+Above the table: questions shown, ever answered, never answered, total answers, overall accuracy. Reflects whatever filters are applied.
+
+### Filters
+- **Category** dropdown — pick which category to analyze
+- **Difficulty** pill group — ALL / Easy / Medium / Hard / Unset
+- **Favorites** pill group — All / ★ Favorites / ☆ Non-favorites
+- **Minimum times answered** — hide untouched questions
+
+### Sorting
+Click any sortable column header to sort by it:
+- `#` (original order)
+- Difficulty
+- ⭐ Favorite
+- Answered count
+- Accuracy
+- Last practiced
+
+Second click reverses direction.
+
+### Interaction
+- Click any row → jumps to the question in **Manage** for that category
+- Responsive: on narrow screens the table collapses to one-question-per-block
+
+### Endpoint
+`GET /api/categories/{id}/question-analytics` — returns one `QuestionAnalyticsDto` per question in the category, including unanswered ones. Underlying query joins `exam_answers` → `exam_sessions` → `questions`, aggregated by question id, with `MAX(answered_at)` for the last-practiced timestamp.
+
+### Where
+Main nav → **📊 Q-stats**, or visit `/question-analytics`.
 
 ---
 

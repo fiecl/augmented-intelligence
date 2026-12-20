@@ -60,16 +60,19 @@
         <ng-container *ngTemplateOutlet="catCard; context: { $implicit: cat, i: i }"></ng-container>
       }
     </div>
-
-    <h2 class="section-head">📁 All categories</h2>
   }
 
-  <!-- Tree view: roots first; each root's children shown nested below -->
-  <div class="category-grid">
-    @for (root of treeRoots(); track root.id; let i = $index) {
-      <ng-container *ngTemplateOutlet="catNode; context: { $implicit: root, i: i }"></ng-container>
+  @if (treeRoots().length > 0) {
+    @if (favoriteCategories().length > 0) {
+      <h2 class="section-head">📁 All categories</h2>
     }
-  </div>
+    <!-- Tree view: roots first; each root's children shown nested below -->
+    <div class="category-grid">
+      @for (root of treeRoots(); track root.id; let i = $index) {
+        <ng-container *ngTemplateOutlet="catNode; context: { $implicit: root, i: i }"></ng-container>
+      }
+    </div>
+  }
 }
 
 <!-- Category card template -->

@@ -1,0 +1,143 @@
+<div class="page-head">
+  <div>
+    <h1>📊 Question Analytics</h1>
+    <p class="muted">Per-question performance across every category you've practiced.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+<div class="card controls-card">
+  <!-- Category picker -->
+  <div class="control-row">
+    <label class="control-label">Category</label>
+    <select [ngModel]="selectedCategoryId()" (ngModelChange)="loadFor($event)">
+      @for (c of categories(); track c.id) {
+        <option [ngValue]="c.id">{{ c.name }} ({{ c.questionCount }} q)</option>
+      }
+    </select>
+  </div>
+
+  <!-- Filters -->
+  <div class="control-row">
+    <label class="control-label">Difficulty</label>
+    <div class="pill-group">
+      @for (d of ['ALL','EASY','MEDIUM','HARD','UNSET']; track d) {
+        <button type="button" class="pill"
+                [class.active]="difficultyFilter() === d"
+                (click)="difficultyFilter.set($any(d))">
+          {{ d === 'ALL' ? 'All' : d === 'EASY' ? '🟢 Easy' : d === 'MEDIUM' ? '🟡 Medium' : d === 'HARD' ? '🔴 Hard' : '— Unset' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="control-row">
+    <label class="control-label">Favorites</label>
+    <div class="pill-group">
+      <button type="button" class="pill"
+              [class.active]="favoriteFilter() === 'ALL'"
+              (click)="favoriteFilter.set('ALL')">All</button>
+      <button type="button" class="pill"
+              [class.active]="favoriteFilter() === 'FAV'"
+              (click)="favoriteFilter.set('FAV')">★ Favorites</button>
+      <button type="button" class="pill"
+              [class.active]="favoriteFilter() === 'NONFAV'"
+              (click)="favoriteFilter.set('NONFAV')">☆ Non-favorites</button>
+    </div>
+  </div>
+
+  <div class="control-row">
+    <label class="control-label">Minimum times answered</label>
+    <input type="number" min="0" step="1"
+           [ngModel]="minAnswered()"
+           (ngModelChange)="minAnswered.set(+$event || 0)"
+           class="min-input" />
+  </div>
+</div>
+
+<!-- Summary -->
+@if (!loading() && filteredSorted().length > 0) {
+  <div class="summary-row">
+    <div class="stat-tile">
+      <span class="stat-value">{{ summary().totalQuestions }}</span>
+      <span class="stat-label">Questions shown</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ summary().answered }}</span>
+      <span class="stat-label">Ever answered</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ summary().neverAnswered }}</span>
+      <span class="stat-label">Never answered</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ summary().totalAnswers }}</span>
+      <span class="stat-label">Total answers</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ (summary().overallAccuracy * 100) | number:'1.0-0' }}%</span>
+      <span class="stat-label">Overall accuracy</span>
+    </div>
+  </div>
+}
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (filteredSorted().length === 0) {
+  <div class="card empty">
+    <p>No questions match the current filters.</p>
+  </div>
+} @else {
+  <!-- Table -->
+  <div class="card table-card">
+    <div class="analytics-table">
+      <!-- Header row -->
+      <div class="row head">
+        <div class="col-idx" (click)="toggleSort('order')">#{{ sortIndicator('order') }}</div>
+        <div class="col-q">Question</div>
+        <div class="col-type">Type</div>
+        <div class="col-diff sortable" (click)="toggleSort('difficulty')">Difficulty{{ sortIndicator('difficulty') }}</div>
+        <div class="col-fav sortable" (click)="toggleSort('favorite')">⭐{{ sortIndicator('favorite') }}</div>
+        <div class="col-num sortable" (click)="toggleSort('answered')">Answered{{ sortIndicator('answered') }}</div>
+        <div class="col-num">Correct</div>
+        <div class="col-acc sortable" (click)="toggleSort('accuracy')">Accuracy{{ sortIndicator('accuracy') }}</div>
+        <div class="col-last sortable" (click)="toggleSort('last')">Last practiced{{ sortIndicator('last') }}</div>
+      </div>
+
+      <!-- Data rows -->
+      @for (q of filteredSorted(); track q.questionId; let i = $index) {
+        <div class="row data" (click)="jumpToEdit(q)">
+          <div class="col-idx">{{ i + 1 }}</div>
+          <div class="col-q">{{ q.questionText }}</div>
+          <div class="col-type">{{ typeIcons[q.type] || '❓' }}</div>
+          <div class="col-diff">
+            @if (q.difficulty === 'EASY')   { <span class="diff-chip easy">🟢 Easy</span> }
+            @else if (q.difficulty === 'MEDIUM') { <span class="diff-chip medium">🟡 Medium</span> }
+            @else if (q.difficulty === 'HARD')   { <span class="diff-chip hard">🔴 Hard</span> }
+            @else { <span class="muted">—</span> }
+          </div>
+          <div class="col-fav">{{ q.favorite ? '★' : '' }}</div>
+          <div class="col-num">{{ q.timesAnswered }}</div>
+          <div class="col-num">{{ q.timesFullyCorrect }}</div>
+          <div class="col-acc">
+            @if (accuracy(q) !== null) {
+              <div class="acc-bar-wrap" [title]="(accuracy(q)! * 100).toFixed(0) + '% (' + q.timesFullyCorrect + '/' + q.timesAnswered + ')'">
+                <div class="acc-bar"
+                     [class.hot]="accuracySeverity(q) === 'hot'"
+                     [class.warm]="accuracySeverity(q) === 'warm'"
+                     [class.cool]="accuracySeverity(q) === 'cool'"
+                     [style.width.%]="accuracy(q)! * 100"></div>
+                <span class="acc-text">{{ (accuracy(q)! * 100) | number:'1.0-0' }}%</span>
+              </div>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </div>
+          <div class="col-last">{{ relativeTime(q.lastAnsweredAt) }}</div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <p class="muted footnote">💡 Click any row to jump to the question in Manage.</p>
+}

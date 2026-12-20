@@ -41,4 +41,22 @@ public interface ExamAnswerRepository extends JpaRepository<ExamAnswer, Long> {
                  + "GROUP BY q.category_id",
             nativeQuery = true)
     List<Object[]> aggregateByCategory(@Param("userId") Long userId);
+
+    /**
+     * Richer per-question analytics: [question_id, total_answered, total_wrong,
+     * total_fully_correct, max(answered_at) as last_answered_at] for a user+category.
+     */
+    @Query(value = "SELECT ea.question_id, "
+                 + "       COUNT(*) AS total_answered, "
+                 + "       SUM(CASE WHEN ea.points_earned < ea.points_possible THEN 1 ELSE 0 END) AS total_wrong, "
+                 + "       SUM(CASE WHEN ea.is_correct THEN 1 ELSE 0 END) AS total_correct, "
+                 + "       MAX(ea.answered_at) AS last_answered_at "
+                 + "FROM exam_answers ea "
+                 + "JOIN exam_sessions es ON es.id = ea.session_id "
+                 + "JOIN questions q ON q.id = ea.question_id "
+                 + "WHERE es.user_id = :userId AND q.category_id = :categoryId "
+                 + "GROUP BY ea.question_id",
+            nativeQuery = true)
+    List<Object[]> aggregateAnalyticsByCategory(@Param("userId") Long userId,
+                                                @Param("categoryId") Long categoryId);
 }

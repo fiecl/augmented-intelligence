@@ -328,6 +328,36 @@ public class QuestionService {
     }
 
     @Transactional(readOnly = true)
+    public java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> getQuestionAnalytics(String username, Long categoryId) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        // Index mistake rows by question id
+        java.util.Map<Long, Object[]> byQid = new java.util.HashMap<>();
+        for (Object[] row : examAnswerRepository.aggregateAnalyticsByCategory(user.getId(), categoryId)) {
+            byQid.put(((Number) row[0]).longValue(), row);
+        }
+        // Then walk every question in the category so unanswered ones also show up
+        java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> out = new java.util.ArrayList<>();
+        for (com.fiecl.exampractice.domain.Question q : questionRepository.findByCategoryIdOrderByIdAsc(categoryId)) {
+            Object[] row = byQid.get(q.getId());
+            int answered = row == null ? 0 : ((Number) row[1]).intValue();
+            int wrong    = row == null ? 0 : ((Number) row[2]).intValue();
+            int correct  = row == null ? 0 : ((Number) row[3]).intValue();
+            java.time.Instant last = null;
+            if (row != null && row[4] != null) {
+                if (row[4] instanceof java.sql.Timestamp ts) last = ts.toInstant();
+                else if (row[4] instanceof java.time.Instant i) last = i;
+            }
+            String text = q.getQuestionText();
+            if (text != null && text.length() > 160) text = text.substring(0, 157) + "...";
+            out.add(new com.fiecl.exampractice.dto.QuestionAnalyticsDto(
+                    q.getId(), q.getCategory().getId(), q.getCategory().getName(),
+                    text, q.getQuestionType().name(), q.getDifficulty(), q.isFavorite(),
+                    answered, correct, wrong, last));
+        }
+        return out;
+    }
+
     public java.util.List<com.fiecl.exampractice.dto.QuestionMistakeStatsDto> getMistakeStats(String username, Long categoryId) {
         var user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));

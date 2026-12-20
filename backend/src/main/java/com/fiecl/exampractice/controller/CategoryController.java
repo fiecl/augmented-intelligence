@@ -68,6 +68,13 @@ public class CategoryController {
         return categoryService.setFavorite(id, body.favorite());
     }
 
+    @GetMapping("/{id}/question-analytics")
+    public List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> questionAnalytics(
+            @AuthenticationPrincipal String username,
+            @PathVariable Long id) {
+        return questionService.getQuestionAnalytics(username, id);
+    }
+
     @GetMapping("/{id}/mistake-stats")
     public List<com.fiecl.exampractice.dto.QuestionMistakeStatsDto> mistakeStats(
             @AuthenticationPrincipal String username,

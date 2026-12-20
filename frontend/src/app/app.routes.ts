@@ -68,6 +68,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./pages/geography/geography.component').then(m => m.GeographyComponent)
   },
+  {
+    path: 'question-analytics',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/question-analytics/question-analytics.component').then(m => m.QuestionAnalyticsComponent)
+  },
 
   { path: '**', redirectTo: 'categories' }
 ];

@@ -39,27 +39,46 @@ export class CategoriesComponent implements OnInit {
     );
   });
 
-  /** Parent/child tree built from flat list — roots are categories with no parent. */
+  /**
+   * Parent/child tree built from flat list — roots are categories with no parent.
+   * Favorites are EXCLUDED from this view (they appear in the Favorites section instead).
+   * Non-favorite children of a favorite parent get promoted to the root level so they stay reachable.
+   */
   readonly treeRoots = computed<CategoryNode[]>(() => {
     const flat = this.filteredCategories();
+    // Full lookup of all categories (needed to walk up ancestry even past favorites)
+    const allById = new Map<number, Category>();
+    for (const c of flat) allById.set(c.id, c);
+
+    // Only non-favorites get a tree node
     const byId = new Map<number, CategoryNode>();
-    for (const c of flat) byId.set(c.id, { ...c, children: [], depth: 0 });
+    for (const c of flat) {
+      if (!c.favorite) byId.set(c.id, { ...c, children: [], depth: 0 });
+    }
+
     const roots: CategoryNode[] = [];
     for (const n of byId.values()) {
-      const parent = n.parentId != null ? byId.get(n.parentId) : undefined;
-      if (parent) {
-        n.depth = parent.depth + 1;
-        parent.children.push(n);
+      // Walk up the ancestry until we hit a non-favorite ancestor or a root
+      let parentNode: CategoryNode | undefined;
+      let cursor = n.parentId != null ? allById.get(n.parentId) : undefined;
+      while (cursor) {
+        if (!cursor.favorite && byId.has(cursor.id)) {
+          parentNode = byId.get(cursor.id);
+          break;
+        }
+        cursor = cursor.parentId != null ? allById.get(cursor.parentId) : undefined;
+      }
+      if (parentNode) {
+        n.depth = parentNode.depth + 1;
+        parentNode.children.push(n);
       } else {
         roots.push(n);
       }
     }
-    // Pin favorites to top at each level
+
+    // Alphabetical sort at every level (no favorites to pin anymore)
     const sortRec = (list: CategoryNode[]) => {
-      list.sort((a, b) => {
-        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
-        return a.name.localeCompare(b.name);
-      });
+      list.sort((a, b) => a.name.localeCompare(b.name));
       list.forEach(x => sortRec(x.children));
     };
     sortRec(roots);
