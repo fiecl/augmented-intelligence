@@ -22,6 +22,8 @@ export class LeechReviewComponent implements OnInit {
   leeches = signal<Leech[]>([]);
   loading = signal(true);
   starting = signal(false);
+  shownAnswers = signal<Set<number>>(new Set());
+  allAnswersShown = signal(false);
 
   ngOnInit(): void {
     this.extras.leeches(50).subscribe({
@@ -51,7 +53,31 @@ export class LeechReviewComponent implements OnInit {
     });
   }
 
-  severity(l: Leech): 'critical' | 'bad' | 'struggling' {
+  toggleAnswer(questionId: number): void {
+    const next = new Set(this.shownAnswers());
+    if (next.has(questionId)) next.delete(questionId);
+    else next.add(questionId);
+    this.shownAnswers.set(next);
+    // Sync master toggle: true iff every leech's answer is now shown
+    const allIds = this.leeches().map(l => l.questionId);
+    this.allAnswersShown.set(allIds.length > 0 && allIds.every(id => next.has(id)));
+  }
+
+  isAnswerShown(questionId: number): boolean {
+    return this.shownAnswers().has(questionId);
+  }
+
+  toggleAllAnswers(): void {
+    if (this.allAnswersShown()) {
+      this.shownAnswers.set(new Set());
+      this.allAnswersShown.set(false);
+    } else {
+      this.shownAnswers.set(new Set(this.leeches().map(l => l.questionId)));
+      this.allAnswersShown.set(true);
+    }
+  }
+
+    severity(l: Leech): 'critical' | 'bad' | 'struggling' {
     if (l.consecutiveWrong >= 3) return 'critical';
     if (l.accuracy < 0.25) return 'bad';
     return 'struggling';

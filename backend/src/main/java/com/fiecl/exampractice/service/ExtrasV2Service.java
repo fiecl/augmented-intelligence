@@ -161,7 +161,8 @@ public class ExtrasV2Service {
                     q.getQuestionText(),
                     q.getQuestionType() != null ? q.getQuestionType().name() : null,
                     q.getDifficulty(),
-                    t, w, a, cw
+                    t, w, a, cw,
+                    buildAnswerPreview(q)
             )));
             if (out.size() >= limit) break;
         }
@@ -226,6 +227,89 @@ public class ExtrasV2Service {
             }
         }
         return new ArrayList<>(seriesByCat.values());
+    }
+
+
+    /**
+     * Build a human-readable "the correct answer is …" preview for any question type.
+     * Used in Leech Review so the user can see what they SHOULD have answered before
+     * diving into the retry round.
+     */
+    private String buildAnswerPreview(com.fiecl.exampractice.domain.Question q) {
+        if (q == null || q.getQuestionType() == null) return null;
+        try {
+            switch (q.getQuestionType()) {
+                case IDENTIFICATION: {
+                    if (q.getAcceptedAnswers() != null && !q.getAcceptedAnswers().isEmpty()) {
+                        java.util.List<String> all = new java.util.ArrayList<>();
+                        for (var a : q.getAcceptedAnswers()) {
+                            if (a.getAnswerText() != null && !a.getAnswerText().isBlank()) all.add(a.getAnswerText());
+                        }
+                        if (!all.isEmpty()) return String.join(" / ", all);
+                    }
+                    return q.getCorrectAnswerText();
+                }
+                case TRUE_FALSE: {
+                    return q.getCorrectAnswerText();
+                }
+                case ENUMERATION: {
+                    if (q.getAcceptedAnswers() == null || q.getAcceptedAnswers().isEmpty()) return null;
+                    java.util.List<String> items = new java.util.ArrayList<>();
+                    for (var a : q.getAcceptedAnswers()) {
+                        if (a.getAnswerText() != null && !a.getAnswerText().isBlank()) items.add(a.getAnswerText());
+                    }
+                    return String.join(", ", items);
+                }
+                case MULTIPLE_CHOICE: {
+                    if (q.getChoices() == null) return null;
+                    for (var c : q.getChoices()) {
+                        if (c.isCorrect() && c.getChoiceText() != null) return c.getChoiceText();
+                    }
+                    return null;
+                }
+                case MULTI_SELECT: {
+                    if (q.getChoices() == null) return null;
+                    java.util.List<String> correct = new java.util.ArrayList<>();
+                    for (var c : q.getChoices()) {
+                        if (c.isCorrect() && c.getChoiceText() != null) correct.add(c.getChoiceText());
+                    }
+                    return correct.isEmpty() ? null : String.join(", ", correct);
+                }
+                case MATCHING: {
+                    if (q.getMatchPairs() == null || q.getMatchPairs().isEmpty()) return null;
+                    java.util.List<String> parts = new java.util.ArrayList<>();
+                    for (var mp : q.getMatchPairs()) {
+                        parts.add(mp.getLeftText() + " → " + mp.getRightText());
+                    }
+                    return String.join(" · ", parts);
+                }
+                case CLOZE: {
+                    if (q.getAcceptedAnswers() == null || q.getAcceptedAnswers().isEmpty()) return null;
+                    java.util.Map<Integer, java.util.List<String>> byBlank = new java.util.TreeMap<>();
+                    for (var a : q.getAcceptedAnswers()) {
+                        byBlank.computeIfAbsent(a.getBlankIndex(), k -> new java.util.ArrayList<>())
+                                .add(a.getAnswerText());
+                    }
+                    java.util.List<String> parts = new java.util.ArrayList<>();
+                    for (var e : byBlank.entrySet()) {
+                        parts.add("[" + (e.getKey() + 1) + "] " + String.join("/", e.getValue()));
+                    }
+                    return String.join(" · ", parts);
+                }
+                case ORDERING: {
+                    if (q.getAcceptedAnswers() == null || q.getAcceptedAnswers().isEmpty()) return null;
+                    java.util.List<String> items = new java.util.ArrayList<>();
+                    for (var a : q.getAcceptedAnswers()) {
+                        if (a.getAnswerText() != null && !a.getAnswerText().isBlank()) items.add(a.getAnswerText());
+                    }
+                    return String.join(" → ", items);
+                }
+                default:
+                    return null;
+            }
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
 }

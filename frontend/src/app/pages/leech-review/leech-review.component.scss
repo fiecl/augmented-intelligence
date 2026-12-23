@@ -64,3 +64,44 @@
     }
   }
 }
+
+/* Answer reveal — show/hide the correct answer per leech */
+.summary-info {
+  display: flex; align-items: center; gap: 1rem;
+  .link-btn {
+    background: transparent; border: none;
+    color: var(--accent); cursor: pointer;
+    font-size: 0.82rem; text-decoration: underline;
+    padding: 0.2rem 0.4rem;
+    &:hover { filter: brightness(1.1); }
+  }
+}
+.answer-toggle {
+  display: inline-block; margin-top: 0.5rem;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-secondary); cursor: pointer;
+  padding: 0.25rem 0.6rem; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 500;
+  transition: all 0.15s;
+  &:hover { border-color: var(--accent); color: var(--accent); }
+}
+.answer-reveal {
+  margin-top: 0.5rem; padding: 0.55rem 0.75rem;
+  background: rgba(16, 185, 129, 0.1);
+  border-left: 3px solid #10b981;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  animation: reveal-fade 0.2s ease-out;
+  .answer-label {
+    font-weight: 600; color: #059669;
+    margin-right: 0.4rem;
+  }
+  .answer-text {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+}
+@keyframes reveal-fade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

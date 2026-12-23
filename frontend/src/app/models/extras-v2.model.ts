@@ -31,6 +31,7 @@ export interface Leech {
   questionText: string; type: string; difficulty: string | null;
   timesAnswered: number; timesWrong: number;
   accuracy: number; consecutiveWrong: number;
+  correctAnswerPreview: string | null;
 }
 
 export interface HeatmapCell { date: string; count: number; }

@@ -12,7 +12,12 @@
   </div>
 } @else {
   <div class="summary">
-    <strong>{{ leeches().length }}</strong> leech{{ leeches().length === 1 ? '' : 'es' }} found.
+    <div class="summary-info">
+      <strong>{{ leeches().length }}</strong> leech{{ leeches().length === 1 ? '' : 'es' }} found.
+      <button type="button" class="link-btn" (click)="toggleAllAnswers()">
+        {{ allAnswersShown() ? '🙈 Hide all answers' : '👁 Show all answers' }}
+      </button>
+    </div>
     <button type="button" class="btn btn-primary"
             [disabled]="starting()"
             (click)="startReview()">
@@ -34,6 +39,18 @@
               <span class="streak">🔥 {{ l.consecutiveWrong }} wrong in a row</span>
             }
           </div>
+          @if (l.correctAnswerPreview) {
+            <button type="button" class="answer-toggle"
+                    (click)="toggleAnswer(l.questionId); $event.stopPropagation()">
+              {{ isAnswerShown(l.questionId) ? '🙈 Hide answer' : '👁 Show answer' }}
+            </button>
+            @if (isAnswerShown(l.questionId)) {
+              <div class="answer-reveal">
+                <span class="answer-label">Correct answer:</span>
+                <span class="answer-text">{{ l.correctAnswerPreview }}</span>
+              </div>
+            }
+          }
         </div>
         <div class="leech-stats">
           <div class="acc">{{ (l.accuracy * 100) | number:'1.0-0' }}%</div>
