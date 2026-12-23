@@ -1,4 +1,4 @@
-import { Component, HostListener, signal } from '@angular/core';
+import { Component, HostListener, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 /**
@@ -24,19 +24,19 @@ import { CommonModule } from '@angular/common';
   styles: [`
     .scroll-to-top-btn {
       position: fixed;
-      right: 1.5rem;
-      bottom: 1.5rem;
-      width: 3rem;
-      height: 3rem;
+      left: 1.25rem;         /* left side — Quick-add FAB has the right side */
+      bottom: 1.25rem;       /* same vertical offset as the FAB — both sit at page bottom corners */
+      width: 2.8rem;
+      height: 2.8rem;
       border-radius: 50%;
       border: none;
       background: var(--accent, #6366f1);
       color: white;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: bold;
       cursor: pointer;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-      z-index: 50;
+      z-index: 91;  /* one above the Quick-add FAB (z-index 90) for safety */
       transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
                   background 0.15s, box-shadow 0.2s;
       animation: fab-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -54,13 +54,18 @@ import { CommonModule } from '@angular/common';
     }
 
     @media (max-width: 500px) {
-      .scroll-to-top-btn { right: 1rem; bottom: 1rem; width: 2.6rem; height: 2.6rem; }
+      .scroll-to-top-btn { left: 1rem; bottom: 1rem; width: 2.5rem; height: 2.5rem; font-size: 1.2rem; }
     }
   `]
 })
-export class ScrollToTopComponent {
+export class ScrollToTopComponent implements OnInit {
   visible = signal(false);
-  readonly threshold = 400;
+  readonly threshold = 200;  // Show once scrolled 200px — fast on short pages, non-intrusive otherwise
+
+  ngOnInit(): void {
+    // Check once on mount in case the page is already scrolled when this component loads
+    this.onScroll();
+  }
 
   @HostListener('window:scroll')
   onScroll(): void {
