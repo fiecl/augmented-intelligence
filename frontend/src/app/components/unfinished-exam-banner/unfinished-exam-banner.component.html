@@ -1,0 +1,13 @@
+@if (latest(); as s) {
+  <div class="unfinished-banner">
+    <div class="icon">⏯</div>
+    <div class="body">
+      <strong>Unfinished {{ s.mode.toLowerCase() }} exam</strong>
+      <span class="muted"> · at question {{ s.currentIndex + 1 }}{{ savedRelative() ? ' · saved ' + savedRelative() : '' }}</span>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" (click)="resume()">Resume</button>
+      <button type="button" class="btn btn-ghost" (click)="discard()" title="Discard progress">✕</button>
+    </div>
+  </div>
+}

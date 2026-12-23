@@ -43,6 +43,15 @@ public class Category {
     @Builder.Default
     private boolean favorite = false;
 
+    /** Optional per-question countdown in seconds; null disables it. */
+    @Column(name = "per_question_seconds")
+    private Integer perQuestionSeconds;
+
+    /** Opt-in: when true, answering questions here updates spaced-repetition schedule. */
+    @Column(name = "srs_enabled", nullable = false)
+    @Builder.Default
+    private boolean srsEnabled = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

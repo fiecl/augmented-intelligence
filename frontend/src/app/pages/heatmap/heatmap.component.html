@@ -1,0 +1,65 @@
+<div class="page-head">
+  <h1>🔥 Study Heatmap</h1>
+  <p class="muted">Every square is a day. Darker = more questions answered that day.</p>
+</div>
+
+<div class="controls">
+  <label>
+    Range:
+    <select [ngModel]="days()" (ngModelChange)="days.set($event); reload()">
+      <option [ngValue]="90">90 days</option>
+      <option [ngValue]="182">6 months</option>
+      <option [ngValue]="365">1 year</option>
+    </select>
+  </label>
+  <div class="legend">
+    <span class="muted small">Less</span>
+    <span class="cell demo empty"></span>
+    <span class="cell demo low"></span>
+    <span class="cell demo med"></span>
+    <span class="cell demo high"></span>
+    <span class="cell demo peak"></span>
+    <span class="muted small">More</span>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi"><span class="val">{{ totalQuestions() }}</span><span class="lbl">Questions answered</span></div>
+  <div class="kpi"><span class="val">{{ activeDays() }}</span><span class="lbl">Active days</span></div>
+  <div class="kpi"><span class="val">{{ bestDay()?.count ?? 0 }}</span><span class="lbl">Best day</span></div>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading your activity…</p>
+} @else {
+  <div class="grid-wrap">
+    <div class="month-axis">
+      @for (m of monthLabels(); track m.column) {
+        <span class="month-label" [style.left.px]="m.column * 14">{{ m.label }}</span>
+      }
+    </div>
+    <div class="weekday-axis">
+      <span>Mon</span>
+      <span>Wed</span>
+      <span>Fri</span>
+    </div>
+    <div class="grid">
+      @for (week of weeks(); track $index) {
+        <div class="week-col">
+          @for (cell of week; track $index) {
+            <div class="cell" [class]="intensityClass(cell)"
+                 (mouseenter)="hovered.set(cell)"
+                 (mouseleave)="hovered.set(null)">
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (hovered(); as h) {
+    <div class="tooltip-bar">
+      <strong>{{ h.count }}</strong> question{{ h.count === 1 ? '' : 's' }} · {{ formatDate(h.date) }}
+    </div>
+  }
+}

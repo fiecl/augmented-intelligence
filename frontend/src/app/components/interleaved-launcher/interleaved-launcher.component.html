@@ -1,0 +1,44 @@
+@if (open) {
+  <div class="il-overlay" (click)="close()">
+    <div class="il-modal" (click)="$event.stopPropagation()">
+      <header>
+        <h2>🔀 Interleaved practice</h2>
+        <button type="button" class="icon-btn" (click)="close()">×</button>
+      </header>
+      <p class="muted small">Pick 2 or more categories. Questions are shuffled across all of them — the deliberate mixing is known to improve long-term retention.</p>
+
+      <div class="cat-grid">
+        @for (c of categories(); track c.id) {
+          <button type="button" class="cat-chip"
+                  [class.selected]="isSelected(c.id)"
+                  (click)="toggle(c.id)">
+            {{ isSelected(c.id) ? '✓ ' : '' }}{{ c.name }}
+          </button>
+        }
+      </div>
+
+      <div class="controls-row">
+        <div class="selection-info">
+          <strong>{{ selectedCount() }}</strong> selected
+          <button type="button" class="link" (click)="selectAll()">All</button>
+          <button type="button" class="link" (click)="clearAll()">None</button>
+        </div>
+        <label class="limit">
+          Questions:
+          <input type="number" min="5" max="200" step="5"
+                 [ngModel]="limit()"
+                 (ngModelChange)="limit.set($event)" />
+        </label>
+      </div>
+
+      <footer>
+        <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+        <button type="button" class="btn btn-primary"
+                [disabled]="!canStart() || starting()"
+                (click)="start()">
+          {{ starting() ? 'Starting…' : 'Start interleaved round' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

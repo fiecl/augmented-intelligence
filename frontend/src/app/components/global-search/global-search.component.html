@@ -1,0 +1,32 @@
+<button class="search-trigger" (click)="openSearch()" title="Search (/, Ctrl+K)">🔍</button>
+@if (open()) {
+  <div class="search-overlay" (click)="close()">
+    <div class="search-modal" (click)="$event.stopPropagation()">
+      <input type="text" class="global-search-input"
+             [(ngModel)]="query"
+             (ngModelChange)="onInput()"
+             placeholder="Search questions across every category…"
+             autocomplete="off" />
+      @if (loading()) {
+        <p class="muted small">Searching…</p>
+      }
+      @if (results().length === 0 && query.length >= 2 && !loading()) {
+        <p class="muted small">No matches for "<strong>{{ query }}</strong>".</p>
+      }
+      <div class="results">
+        @for (r of results(); track r.questionId) {
+          <div class="result-row" (click)="openQuestion(r)">
+            <div class="row-text">{{ preview(r) }}</div>
+            <div class="row-meta muted">
+              <span>{{ r.categoryName }}</span>
+              <span>· {{ r.type }}</span>
+              @if (r.difficulty) { <span>· {{ r.difficulty }}</span> }
+              @if (r.favorite) { <span>· ⭐</span> }
+            </div>
+          </div>
+        }
+      </div>
+      <p class="hint muted">Press <kbd>/</kbd> or <kbd>Ctrl+K</kbd> to open · <kbd>Esc</kbd> to close.</p>
+    </div>
+  </div>
+}

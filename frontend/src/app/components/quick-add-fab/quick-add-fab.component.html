@@ -1,0 +1,147 @@
+<button type="button" class="fab" (click)="openDrawer()" title="Quick-add question (Ctrl+Shift+N)">
+  <span>+</span>
+</button>
+
+@if (open()) {
+  <div class="qa-overlay" (click)="close()">
+    <div class="qa-drawer" (click)="$event.stopPropagation()">
+      <header class="qa-head">
+        <h2>+ Quick-add question</h2>
+        <button type="button" class="icon-btn" (click)="close()" title="Close (Esc)">×</button>
+      </header>
+
+      <div class="qa-body">
+        <!-- Category -->
+        <label class="field">
+          <span class="field-label">Category</span>
+          <select [ngModel]="selectedCategoryId()" (ngModelChange)="selectedCategoryId.set($event)">
+            <option [ngValue]="null">— Pick a category —</option>
+            @for (c of categories(); track c.id) {
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </label>
+
+        <!-- Type -->
+        <label class="field">
+          <span class="field-label">Type</span>
+          <div class="type-pills">
+            <button type="button" class="pill"
+                    [class.active]="type() === 'MULTIPLE_CHOICE'"
+                    (click)="type.set('MULTIPLE_CHOICE')">Multiple choice</button>
+            <button type="button" class="pill"
+                    [class.active]="type() === 'IDENTIFICATION'"
+                    (click)="type.set('IDENTIFICATION')">Identification</button>
+            <button type="button" class="pill"
+                    [class.active]="type() === 'TRUE_FALSE'"
+                    (click)="type.set('TRUE_FALSE')">True / False</button>
+          </div>
+          <p class="hint">Need something richer (matching, cloze, enum)? Use the Manage page.</p>
+        </label>
+
+        <!-- Question text + clipboard paste -->
+        <label class="field">
+          <span class="field-label">Question <span class="muted small">· Ctrl+V an image to attach</span></span>
+          <textarea rows="3"
+                    placeholder="Type the question… (paste an image here to attach it)"
+                    [ngModel]="questionText()"
+                    (ngModelChange)="questionText.set($event)"
+                    (paste)="onPaste($event)"></textarea>
+        </label>
+
+        @if (imageUrl()) {
+          <div class="image-preview">
+            <img [src]="imageUrl()" alt="Attached image" />
+            <button type="button" class="link" (click)="removeImage()">Remove image</button>
+          </div>
+        }
+        @if (uploading()) {
+          <p class="muted small">Uploading pasted image…</p>
+        }
+
+        <!-- Type-specific answer fields -->
+        @if (type() === 'MULTIPLE_CHOICE') {
+          <div class="field">
+            <span class="field-label">Choices (click ○ to mark the correct one)</span>
+            @for (c of mcChoices(); track $index; let i = $index) {
+              <div class="choice-row">
+                <button type="button" class="radio-btn"
+                        [class.selected]="c.correct"
+                        (click)="setChoiceCorrect(i)">
+                  {{ c.correct ? '●' : '○' }}
+                </button>
+                <input type="text"
+                       [placeholder]="'Choice ' + (i + 1)"
+                       [ngModel]="c.text"
+                       (ngModelChange)="setChoiceText(i, $event)" />
+              </div>
+            }
+          </div>
+        }
+        @if (type() === 'IDENTIFICATION') {
+          <label class="field">
+            <span class="field-label">Correct answer</span>
+            <input type="text"
+                   placeholder="e.g. Mitochondria"
+                   [ngModel]="identAnswer()"
+                   (ngModelChange)="identAnswer.set($event)" />
+          </label>
+        }
+        @if (type() === 'TRUE_FALSE') {
+          <label class="field">
+            <span class="field-label">Correct answer</span>
+            <div class="tf-pills">
+              <button type="button" class="pill"
+                      [class.active]="tfAnswer() === 'TRUE'"
+                      (click)="tfAnswer.set('TRUE')">True</button>
+              <button type="button" class="pill"
+                      [class.active]="tfAnswer() === 'FALSE'"
+                      (click)="tfAnswer.set('FALSE')">False</button>
+            </div>
+          </label>
+        }
+
+        <!-- Difficulty + explanation -->
+        <label class="field">
+          <span class="field-label">Difficulty <span class="muted small">(optional)</span></span>
+          <div class="diff-pills">
+            <button type="button" class="pill"
+                    [class.active]="difficulty() === ''"
+                    (click)="difficulty.set('')">—</button>
+            <button type="button" class="pill easy"
+                    [class.active]="difficulty() === 'EASY'"
+                    (click)="difficulty.set('EASY')">🟢 Easy</button>
+            <button type="button" class="pill medium"
+                    [class.active]="difficulty() === 'MEDIUM'"
+                    (click)="difficulty.set('MEDIUM')">🟡 Medium</button>
+            <button type="button" class="pill hard"
+                    [class.active]="difficulty() === 'HARD'"
+                    (click)="difficulty.set('HARD')">🔴 Hard</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Explanation <span class="muted small">(optional)</span></span>
+          <textarea rows="2"
+                    placeholder="Shown to the user after they answer"
+                    [ngModel]="explanation()"
+                    (ngModelChange)="explanation.set($event)"></textarea>
+        </label>
+      </div>
+
+      <footer class="qa-foot">
+        <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+        <button type="button" class="btn"
+                (click)="save(true)"
+                [disabled]="!canSubmit() || saving()">
+          {{ saving() ? 'Saving…' : 'Save & add another' }}
+        </button>
+        <button type="button" class="btn btn-primary"
+                (click)="save(false)"
+                [disabled]="!canSubmit() || saving()">
+          {{ saving() ? 'Saving…' : 'Save & close' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

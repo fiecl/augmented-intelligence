@@ -1,0 +1,38 @@
+@if (goal(); as g) {
+  <div class="daily-goal" [class.complete]="g.pctComplete >= 1" (click)="openEdit()">
+    <svg viewBox="0 0 64 64" class="ring">
+      <circle cx="32" cy="32" [attr.r]="radius" class="track" />
+      <circle cx="32" cy="32" [attr.r]="radius" class="progress"
+              [attr.stroke-dasharray]="circumference"
+              [attr.stroke-dashoffset]="dashOffset()" />
+    </svg>
+    <div class="label">
+      <span class="count">{{ g.answeredToday }}</span>
+      <span class="divider">/</span>
+      <span class="goal">{{ g.dailyGoal }}</span>
+    </div>
+    @if (g.pctComplete >= 1) {
+      <span class="check">✓</span>
+    }
+  </div>
+
+  @if (weekly(); as w) {
+    <span class="weekly-chip" [class.hit]="w.pctComplete >= 1"
+          [title]="w.answeredThisWeek + ' / ' + w.weeklyGoal + ' this week'">
+      📅 {{ w.answeredThisWeek }}/{{ w.weeklyGoal }}
+    </span>
+  }
+
+  @if (editing()) {
+    <div class="goal-editor-overlay" (click)="cancel()">
+      <div class="goal-editor" (click)="$event.stopPropagation()">
+        <h3>Daily question goal</h3>
+        <input type="number" min="1" max="500" [(ngModel)]="newGoal" autofocus />
+        <div class="actions">
+          <button class="btn btn-ghost" (click)="cancel()">Cancel</button>
+          <button class="btn btn-primary" (click)="save()">Save</button>
+        </div>
+      </div>
+    </div>
+  }
+}

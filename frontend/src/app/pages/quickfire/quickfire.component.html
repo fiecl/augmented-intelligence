@@ -1,0 +1,181 @@
+<div class="page-head">
+  <div>
+    <h1>📝 Quick-fire Identification</h1>
+    <p class="muted">Type answers — questions auto-mark as correct when you get them. Great for memorization.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+}
+@if (!loading() && category(); as c) {
+  @if (rows().length === 0) {
+    <div class="card empty">
+      <h2>No IDENTIFICATION questions in "{{ c.name }}"</h2>
+      <p class="muted">This mode only works with IDENTIFICATION-type questions. Add some to this category first.</p>
+      <a class="btn" [routerLink]="['/manage', c.id]">Manage {{ c.name }}</a>
+    </div>
+  } @else if (!started()) {
+    <!-- Setup -->
+    <div class="card quickfire-setup">
+      <h2>{{ c.name }}</h2>
+      <p>{{ rows().length }} identification questions · typed answers auto-check</p>
+
+      <div class="timer-choice">
+        <label>Timer:</label>
+        <div class="pill-group">
+          <button type="button" class="pill" [class.active]="timerPreset() === 0" (click)="setTimerPreset(0)">∞ Untimed</button>
+          <button type="button" class="pill" [class.active]="timerPreset() === 180" (click)="setTimerPreset(180)">⏱ 3 min</button>
+          <button type="button" class="pill" [class.active]="timerPreset() === 300" (click)="setTimerPreset(300)">⏱ 5 min</button>
+          <button type="button" class="pill" [class.active]="timerPreset() === 600" (click)="setTimerPreset(600)">⏱ 10 min</button>
+          <button type="button" class="pill" [class.active]="timerPreset() === 900" (click)="setTimerPreset(900)">⏱ 15 min</button>
+        </div>
+      </div>
+
+      <div class="rules">
+        <strong>How it works:</strong>
+        <ul>
+          <li>Type your answer in each row — it auto-checks on every keystroke</li>
+          <li>Match any accepted answer and the row locks ✓ green</li>
+          <li>Case / accents / punctuation are ignored</li>
+          @if (timerPreset() > 0) {
+            <li>⏱ When the timer runs out, all remaining answers are revealed</li>
+          } @else {
+            <li>∞ Untimed — click "Reveal remaining" when you're done guessing</li>
+          }
+        </ul>
+      </div>
+
+      <div class="setup-actions">
+        <button class="btn btn-primary btn-lg" (click)="start()">▶ Start</button>
+        <a class="btn btn-secondary btn-lg" [routerLink]="['/quickfire', categoryId, 'stats']">📊 View my attempts</a>
+      </div>
+    </div>
+  } @else {
+    <!-- Playing -->
+    <div class="quickfire-hud" [class.sticky]="started() && !finished()">
+      <div class="hud-chips">
+        <span class="chip score">✓ {{ correctCount() }}</span>
+        <span class="chip">{{ totalCount() }} total</span>
+        @if (timerPreset() > 0) {
+          <span class="chip timer" [class.low]="timeLeft() <= 30">⏱ {{ timerDisplay() }}</span>
+        }
+      </div>
+      @if (!finished()) {
+        <button class="btn btn-ghost reveal-btn" (click)="revealAll()">
+          🏳️ Reveal remaining ({{ pendingCount() }})
+        </button>
+      } @else {
+        <button class="btn btn-secondary" (click)="restart()">🔁 Restart</button>
+      }
+    </div>
+
+    <div class="quickfire-list">
+      @for (row of rows(); track row.id; let i = $index) {
+        <div class="quickfire-row"
+             [attr.data-row-id]="row.id"
+             [class.correct]="row.status === 'correct'"
+             [class.revealed]="row.status === 'revealed'">
+          <span class="row-num">{{ i + 1 }}</span>
+          <div class="row-body">
+            <div class="row-text">
+              {{ row.text }}
+              @if (row.hint && row.status === 'pending' && !finished()) {
+                <span class="row-hint" [title]="row.hint">💡</span>
+              }
+            </div>
+            <div class="row-answer">
+              @if (row.status === 'correct') {
+                <span class="locked">✅ <strong>{{ row.matchedWith }}</strong></span>
+              } @else if (row.status === 'revealed') {
+                <span class="locked revealed">🏳️ <strong>{{ row.correctAnswerText }}</strong></span>
+              } @else {
+                <input type="text"
+                       [value]="row.input"
+                       (input)="onInput(row, $any($event.target).value)"
+                       [placeholder]="row.hint ? row.hint : 'Type to check…'"
+                       autocomplete="off"
+                       spellcheck="false" />
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (finished()) {
+      <div class="card finish-card">
+        <h2>🏁 Done!</h2>
+        <p class="final-score">{{ correctCount() }} / {{ totalCount() }}</p>
+        <p class="accuracy-sub">{{ accuracyPct() }}% accuracy</p>
+
+        <!-- Visual accuracy bar -->
+        <div class="accuracy-bar">
+          <div class="bar-fill" [style.width.%]="accuracyPct()"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" (click)="restart()">🔁 Try again</button>
+          @if (missedRows().length > 0) {
+            <button class="btn btn-primary retry-missed"
+                    (click)="retryMissedOnly()"
+                    title="Shuffle and practice ONLY the ones you missed">
+              🎯 Retry missed ({{ missedRows().length }})
+            </button>
+          }
+          <a class="btn btn-secondary" routerLink="/categories">Back to categories</a>
+        </div>
+      </div>
+
+      <!-- Review breakdown -->
+      <div class="review-grid">
+        @if (missedRows().length > 0) {
+          <div class="card review-section missed">
+            <h3>❌ Missed ({{ missedRows().length }})</h3>
+            <p class="muted small">These are the ones you didn't get — focus your review here.</p>
+            <ul class="review-list">
+              @for (r of missedRows(); track r.id) {
+                <li class="review-item">
+                  <span class="review-q">{{ r.text }}</span>
+                  <span class="review-a">→ <strong>{{ r.correctAnswerText }}</strong></span>
+                  @if (r.acceptedAnswers.length > 1) {
+                    <span class="review-aliases muted small">(also: {{ r.acceptedAnswers.slice(1).join(', ') }})</span>
+                  }
+                  @if (r.hint) {
+                    <span class="review-hint muted small">💡 {{ r.hint }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (correctRows().length > 0) {
+          <div class="card review-section got-right">
+            <h3>✅ Got right ({{ correctRows().length }})</h3>
+            <p class="muted small">Nicely done — these are already solid for you.</p>
+            <details>
+              <summary>Show the list</summary>
+              <ul class="review-list">
+                @for (r of correctRows(); track r.id) {
+                  <li class="review-item">
+                    <span class="review-q">{{ r.text }}</span>
+                    <span class="review-a">→ {{ r.matchedWith }}</span>
+                  </li>
+                }
+              </ul>
+            </details>
+          </div>
+        }
+
+        @if (missedRows().length === 0 && correctRows().length === totalCount()) {
+          <div class="card review-section perfect">
+            <h2>🏆 Perfect run!</h2>
+            <p>Every answer correct. Try again to beat your time.</p>
+          </div>
+        }
+      </div>
+    }
+  }
+}

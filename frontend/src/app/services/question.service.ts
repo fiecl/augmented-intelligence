@@ -13,6 +13,8 @@ export interface BatchUpdateFields {
   favorite?: boolean;
   points?: number;
   scoringMode?: ScoringMode;
+  difficulty?: string | null;
+  categoryId?: number;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -3,7 +3,12 @@
 
 <div class="header-row">
   <h1>Stats</h1>
-  <a routerLink="/history" class="muted">See history →</a>
+  <div class="header-actions">
+    <button class="btn btn-secondary" (click)="downloadReport()" [disabled]="exportingReport()">
+      {{ exportingReport() ? 'Generating…' : '📄 Download PDF report' }}
+    </button>
+    <a routerLink="/history" class="muted">See history →</a>
+  </div>
 </div>
 
 @if (loading()) {

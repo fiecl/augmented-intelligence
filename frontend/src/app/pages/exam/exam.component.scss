@@ -747,3 +747,23 @@
 
 /* Render KaTeX math at correct size inside the question text */
 .question-text .katex { font-size: 1.05em; }
+
+/* Per-question countdown timer */
+.timer-badge.pq-timer {
+  background: rgba(99, 102, 241, 0.15);
+  color: var(--accent, #4f46e5);
+  margin-left: 0.4rem;
+}
+.timer-badge.pq-timer.low {
+  background: rgba(239, 68, 68, 0.2);
+  color: #b91c1c;
+  animation: pulse-urgent 0.5s ease-in-out infinite;
+}
+
+/* Simulation mode header badge */
+.sim-badge {
+  display: inline-block; margin-left: 0.5rem;
+  background: rgba(139, 92, 246, 0.2); color: #6d28d9;
+  padding: 0.15rem 0.6rem; border-radius: var(--radius-pill);
+  font-size: 0.75rem; font-weight: 700;
+}

@@ -3,6 +3,9 @@ import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { StudyHeatmapComponent } from '../../components/study-heatmap/study-heatmap.component';
 import { RouterLink } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
+import { PdfExportService } from '../../services/pdf-export.service';
+import { ExtrasV2Service } from '../../services/extras-v2.service';
+import { StreakService } from '../../services/streak.service';
 import { StudyTrackerService } from '../../services/study-tracker.service';
 import { CategoryBreakdown, SessionPoint, Stats } from '../../models/stats.model';
 
@@ -15,6 +18,10 @@ import { CategoryBreakdown, SessionPoint, Stats } from '../../models/stats.model
 })
 export class StatsComponent implements OnInit {
   private readonly examService = inject(ExamService);
+  private readonly pdfService = inject(PdfExportService);
+  private readonly extrasV2 = inject(ExtrasV2Service);
+  private readonly streakService = inject(StreakService);
+  exportingReport = signal(false);
   readonly studyTracker = inject(StudyTrackerService);
 
   stats = signal<Stats | null>(null);
@@ -85,4 +92,22 @@ export class StatsComponent implements OnInit {
     return m === 0 ? `${h}h` : `${h}h ${m}m`;
   }
   trackByPoint(_: number, p: SessionPoint) { return p.sessionId; }
+
+  async downloadReport(): Promise<void> {
+    this.exportingReport.set(true);
+    try {
+      // Pull mastery + streak summary in parallel
+      const [mastery] = await Promise.all([
+        new Promise<any[]>(resolve => this.extrasV2.mastery().subscribe({ next: v => resolve(v), error: () => resolve([]) }))
+      ]);
+      await this.pdfService.exportStudyReport({
+        username: 'You',  // auth service could inject real name
+        overallStats: this.stats(),
+        streakSummary: this.streakService.summary() ?? null,
+        masteryList: mastery
+      });
+    } finally {
+      this.exportingReport.set(false);
+    }
+  }
 }

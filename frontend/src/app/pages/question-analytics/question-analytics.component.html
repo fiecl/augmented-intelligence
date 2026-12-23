@@ -91,35 +91,46 @@
   <!-- Table -->
   <div class="card table-card">
     <div class="table-scroll">
-    <div class="analytics-table">
+    <div class="analytics-table" [style.--q-col-width]="questionColStyle()">
       <!-- Header row -->
       <div class="row head">
         <div class="col-idx" (click)="toggleSort('order')">#{{ sortIndicator('order') }}</div>
-        <div class="col-q">Question</div>
+        <div class="col-q">
+          <span>Question</span>
+          <span class="col-resize"
+                title="Drag to resize · double-click to reset"
+                (mousedown)="startResize($event)"
+                (dblclick)="resetWidth()"></span>
+        </div>
         <div class="col-type">Type</div>
         <div class="col-diff sortable" (click)="toggleSort('difficulty')">Difficulty{{ sortIndicator('difficulty') }}</div>
         <div class="col-fav sortable" (click)="toggleSort('favorite')">⭐{{ sortIndicator('favorite') }}</div>
-        <div class="col-num sortable" (click)="toggleSort('answered')">Answered{{ sortIndicator('answered') }}</div>
-        <div class="col-num">Correct</div>
+        <div class="col-num sortable" (click)="toggleSort('answered')" title="Times answered">Tries{{ sortIndicator('answered') }}</div>
+        <div class="col-num" title="Fully correct / times answered">Score</div>
         <div class="col-acc sortable" (click)="toggleSort('accuracy')">Accuracy{{ sortIndicator('accuracy') }}</div>
-        <div class="col-last sortable" (click)="toggleSort('last')">Last practiced{{ sortIndicator('last') }}</div>
+        <div class="col-last sortable" (click)="toggleSort('last')" title="Last practiced">Last{{ sortIndicator('last') }}</div>
       </div>
 
       <!-- Data rows -->
       @for (q of filteredSorted(); track q.questionId; let i = $index) {
         <div class="row data" (click)="jumpToEdit(q)">
           <div class="col-idx">{{ i + 1 }}</div>
-          <div class="col-q">{{ q.questionText }}</div>
+          <div class="col-q q-clickable"
+               [class.expanded]="isExpanded(q.questionId)"
+               (click)="toggleExpand(q.questionId, $event)"
+               [title]="isExpanded(q.questionId) ? 'Click to collapse' : 'Click to read full question'">{{ q.questionText }}</div>
           <div class="col-type">{{ typeIcons[q.type] || '❓' }}</div>
           <div class="col-diff">
-            @if (q.difficulty === 'EASY')   { <span class="diff-chip easy">🟢 Easy</span> }
-            @else if (q.difficulty === 'MEDIUM') { <span class="diff-chip medium">🟡 Medium</span> }
-            @else if (q.difficulty === 'HARD')   { <span class="diff-chip hard">🔴 Hard</span> }
+            @if (q.difficulty === 'EASY')   { <span class="diff-chip easy" title="Easy">🟢</span> }
+            @else if (q.difficulty === 'MEDIUM') { <span class="diff-chip medium" title="Medium">🟡</span> }
+            @else if (q.difficulty === 'HARD')   { <span class="diff-chip hard" title="Hard">🔴</span> }
             @else { <span class="muted">—</span> }
           </div>
           <div class="col-fav">{{ q.favorite ? '★' : '' }}</div>
           <div class="col-num">{{ q.timesAnswered }}</div>
-          <div class="col-num">{{ q.timesFullyCorrect }}</div>
+          <div class="col-num col-score">
+            <span class="num-correct">{{ q.timesFullyCorrect }}</span><span class="num-sep">/</span><span class="num-total">{{ q.timesAnswered }}</span>
+          </div>
           <div class="col-acc">
             @if (accuracy(q) !== null) {
               <div class="acc-bar-wrap" [title]="(accuracy(q)! * 100).toFixed(0) + '% (' + q.timesFullyCorrect + '/' + q.timesAnswered + ')'">

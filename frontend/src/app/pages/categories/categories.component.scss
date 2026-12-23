@@ -534,3 +534,205 @@
   from { opacity: 0; transform: translateY(20px) scale(0.95); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* ===== Density toggle (pill group in head actions) ===== */
+
+.density-group {
+  display: inline-flex;
+  border-radius: var(--radius-pill, 999px);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  margin-right: 0.5rem;
+
+  .density-btn {
+    background: transparent;
+    border: none;
+    padding: 0.4rem 0.75rem;
+    font-size: 1rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    border-right: 1px solid var(--border-subtle);
+    min-width: 2.2rem;
+
+    &:last-child { border-right: none; }
+    &:hover:not(.active) { background: var(--bg-hover); color: var(--text-primary); }
+    &.active { background: var(--accent); color: white; font-weight: 600; }
+  }
+}
+
+/* ===== Density variants for the category grid ===== */
+
+.category-grid.density-comfortable {
+  /* Default — keeps the existing larger card feel */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.category-grid.density-compact {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.75rem;
+
+  .category-card {
+    padding: 0.75rem !important;
+    font-size: 0.9rem;
+
+    h2 { font-size: 1.05rem; }
+    .muted { font-size: 0.78rem; }
+
+    /* Collapse chips to a tighter row */
+    .meta-row { gap: 0.25rem; font-size: 0.72rem; }
+    .chip { padding: 0.1rem 0.5rem; font-size: 0.7rem; }
+
+    .actions {
+      gap: 0.25rem;
+      .btn { padding: 0.35rem 0.55rem; font-size: 0.78rem; }
+      .btn-ghost { min-width: 2rem; padding: 0.35rem 0.4rem; }
+    }
+
+    /* Hide the per-card length picker in compact mode — defaults to all */
+    .limit-row { display: none; }
+  }
+}
+
+.category-grid.density-dense {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem;
+
+  .category-card {
+    padding: 0.5rem 0.6rem !important;
+    font-size: 0.8rem;
+    min-height: 0;
+
+    h2 {
+      font-size: 0.9rem;
+      line-height: 1.2;
+      margin: 0 0 0.2rem 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    /* Hide description and most chips to keep tiles tiny */
+    .muted, .meta-row .chip-timer, .chip-fav, .chip-countdown { display: none; }
+
+    .card-head { align-items: flex-start; }
+    .fav-btn {
+      font-size: 0.95rem;
+      width: 1.5rem; height: 1.5rem;
+      padding: 0;
+    }
+
+    /* Just show the question-count chip */
+    .meta-row {
+      margin-top: 0.15rem;
+      font-size: 0.68rem;
+      .chip { padding: 0.08rem 0.4rem; font-size: 0.68rem; }
+      /* Show only the first chip (question count) */
+      .chip:not(:first-child) { display: none; }
+    }
+
+    .limit-row, .limit-controls { display: none; }
+
+    .actions {
+      gap: 0.2rem;
+      margin-top: 0.35rem;
+
+      /* Only keep Practice + the three ghost buttons (star, flashcards, fire) */
+      .btn {
+        padding: 0.25rem 0.4rem;
+        font-size: 0.7rem;
+      }
+      /* Hide "Take exam" — Practice is the primary dense-mode action */
+      .btn:not(.btn-ghost):not(.btn-secondary) + .btn:not(.btn-ghost) { display: none; }
+    }
+  }
+
+  /* Children strip inside the tree gets even denser */
+  .category-tree-node .children-strip {
+    margin-left: 0.75rem;
+    padding-left: 0.5rem;
+    gap: 0.35rem;
+  }
+}
+
+/* The density override also applies inside tree-node children, not just at the top */
+.category-tree-node .category-grid { grid-template-columns: inherit; }
+
+/* Make head-actions wrap on narrow screens with the extra button */
+.head-actions { flex-wrap: wrap; }
+
+/* SRS "Due today" per-card chip — standout primary color */
+.srs-due-chip {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1) !important;
+  color: white !important;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem !important;
+  font-size: 0.78rem;
+  border: none !important;
+  animation: srs-pulse 2s ease-in-out infinite;
+
+  &:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); }
+}
+
+.srs-due-btn {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1) !important;
+  color: white !important;
+  font-weight: 700;
+}
+
+@keyframes srs-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+  50%      { box-shadow: 0 0 0 5px rgba(99, 102, 241, 0); }
+}
+
+/* SRS toggle label in Manage edit form */
+.srs-toggle-label {
+  display: flex; flex-direction: row !important; align-items: flex-start; gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(99, 102, 241, 0.08);
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  input { margin-top: 0.2rem; }
+  small { display: inline; }
+}
+
+/* Mastery chip on category card */
+.chip-mastery {
+  font-weight: 600 !important;
+  &.new        { background: var(--bg-elevated) !important; color: var(--text-secondary) !important; }
+  &.struggling { background: rgba(239, 68, 68, 0.15) !important; color: #b91c1c !important; }
+  &.learning   { background: rgba(245, 158, 11, 0.15) !important; color: #d97706 !important; }
+  &.proficient { background: rgba(16, 185, 129, 0.15) !important; color: #059669 !important; }
+  &.mastered {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(16, 185, 129, 0.2)) !important;
+    color: #b45309 !important;
+    animation: mastered-glow 2.5s ease-in-out infinite;
+  }
+}
+@keyframes mastered-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+  50%      { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0); }
+}
+
+/* Study plan modal — reuses .modal-overlay + .new-cat-modal base */
+.study-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 0.5rem; margin: 0.5rem 0;
+  .stat {
+    background: var(--bg-elevated); padding: 0.75rem; border-radius: var(--radius-sm);
+    text-align: center;
+    .stat-val { display: block; font-size: 1.5rem; font-weight: 700; color: var(--text-primary); }
+    .stat-label { font-size: 0.72rem; color: var(--text-secondary); }
+    &.primary .stat-val { color: var(--accent); }
+    &.urgent .stat-val { color: #b91c1c; }
+  }
+}
+.plan-rec {
+  background: rgba(99, 102, 241, 0.08); padding: 1rem;
+  border-radius: var(--radius-sm); border-left: 3px solid var(--accent);
+  font-size: 0.95rem; line-height: 1.5;
+}

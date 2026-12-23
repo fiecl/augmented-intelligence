@@ -10,7 +10,7 @@ export type QuestionType =
 
 export type ScoringMode = 'BINARY' | 'PARTIAL' | 'RIGHT_MINUS_WRONG';
 
-export type ExamMode = 'PRACTICE' | 'ACTUAL';
+export type ExamMode = 'PRACTICE' | 'ACTUAL' | 'QUICKFIRE' | 'SIMULATION' | 'INTERLEAVED' | 'LEECH_REVIEW';
 
 export interface ChoiceDto {
   id: number;
@@ -54,6 +54,8 @@ export interface StartExamRequest {
   favoritesOnly?: boolean;
   /** If set, use exactly these questions (e.g. "retake only what I got wrong"). */
   questionIds?: number[];
+  /** INTERLEAVED mode: draw questions from this set of categories. */
+  categoryIds?: number[];
 }
 
 export interface MatchSubmission {
@@ -110,6 +112,7 @@ export interface ExamSessionDto {
   completedAt: string | null;
   expiresAt: string | null;
   timeLimitMinutes: number | null;
+  perQuestionSeconds: number | null;
   timeExpired: boolean;
   totalQuestions: number;
   correctCount: number;

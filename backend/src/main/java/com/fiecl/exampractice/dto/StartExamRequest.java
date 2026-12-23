@@ -19,5 +19,6 @@ public record StartExamRequest(
         @NotNull ExamMode mode,
         @Min(1) Integer questionLimit,
         Boolean favoritesOnly,
-        List<Long> questionIds
+        List<Long> questionIds,
+        List<Long> categoryIds
 ) {}

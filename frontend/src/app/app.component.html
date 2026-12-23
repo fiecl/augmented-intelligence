@@ -1,19 +1,34 @@
 <header class="topbar">
   <div class="brand">
-    <a routerLink="/">📚 Exam Practice</a>
+    <a routerLink="/">📚 Augmented Intelligence</a>
   </div>
 
   @if (auth.currentUser(); as user) {
     <nav class="nav">
-      <a routerLink="/categories" routerLinkActive="active">Categories</a>
-      <a routerLink="/history"    routerLinkActive="active">History</a>
-      <a routerLink="/stats"      routerLinkActive="active">Stats</a>
-      <a routerLink="/question-analytics" routerLinkActive="active">📊 Q-stats</a>
-      <a routerLink="/import"     routerLinkActive="active">Import</a>
-      <a routerLink="/import-csv" routerLinkActive="active">CSV</a>
-      <a routerLink="/reports"    routerLinkActive="active">🚩</a>
-      <a routerLink="/geography"  routerLinkActive="active">🌍 Geography</a>
+      <!-- Core -->
+      <a routerLink="/categories"        routerLinkActive="active" title="Your question categories">📚 Categories</a>
+      <a routerLink="/history"           routerLinkActive="active" title="Past exam sessions">🕒 History</a>
+      <a routerLink="/stats"             routerLinkActive="active" title="Overall stats">📊 Stats</a>
+
+      <!-- Analytics / insight -->
+      <a routerLink="/trends"            routerLinkActive="active" title="Accuracy trends per category">📈 Trends</a>
+      <a routerLink="/heatmap"           routerLinkActive="active" title="Study-time heatmap">🔥 Heatmap</a>
+      <a routerLink="/question-analytics" routerLinkActive="active" title="Per-question analytics">🔬 Q-stats</a>
+      <a routerLink="/bank-health"       routerLinkActive="active" title="Bank health dashboard">🩺 Bank Health</a>
+      <a routerLink="/leech-review"      routerLinkActive="active" title="Review your weakest questions">🩹 Leeches</a>
+      <a routerLink="/achievements"      routerLinkActive="active" title="Earned badges">🏆 Awards</a>
+
+      <!-- Practice modes -->
+      <a routerLink="/drill"             routerLinkActive="active" title="60-second rapid drill">⚡ Drill</a>
+      <a routerLink="/geography"         routerLinkActive="active" title="Geography practice">🌍 Geography</a>
+
+      <!-- Data in/out -->
+      <a routerLink="/reports"           routerLinkActive="active" title="Flagged question reports">🚩 Reports</a>
+      <a routerLink="/import"            routerLinkActive="active" title="Import questions from JSON">📥 Import JSON</a>
+      <a routerLink="/import-csv"        routerLinkActive="active" title="Import questions from CSV">📄 Import CSV</a>
     </nav>
+
+    <app-global-search />
 
     @if (streak.summary(); as st) {
       @if (st.currentStreak > 0) {
@@ -63,9 +78,13 @@
   }
 </header>
 
+<app-unfinished-exam-banner />
+
 <main class="shell">
   <router-outlet />
 </main>
 
 <app-toast-host />
 <app-scroll-to-top />
+<app-keyboard-shortcuts />
+<app-quick-add-fab />

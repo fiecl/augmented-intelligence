@@ -328,4 +328,88 @@ export class PdfExportService {
     const suffix = opts.mode === 'answers' ? 'answers' : 'questions';
     return `${slug}-${suffix}.pdf`;
   }
+
+  /**
+   * Study report — a general progress snapshot PDF (not tied to a single category).
+   * Includes overall KPIs, streak, top categories by mastery, recent sessions summary.
+   */
+  async exportStudyReport(data: {
+    username: string;
+    overallStats: any;
+    streakSummary?: { currentStreak: number; longestStreak: number } | null;
+    masteryList?: any[];
+  }): Promise<void> {
+    const pdfMakeModule = await import('pdfmake/build/pdfmake');
+    const pdfFontsModule = await import('pdfmake/build/vfs_fonts');
+    const pdfMake: any = (pdfMakeModule as any).default ?? pdfMakeModule;
+    const vfs: any = (pdfFontsModule as any).pdfMake?.vfs
+                   ?? (pdfFontsModule as any).default?.pdfMake?.vfs
+                   ?? (pdfFontsModule as any).vfs;
+    if (vfs) pdfMake.vfs = vfs;
+
+    const s = data.overallStats || {};
+    const content: any[] = [
+      { text: '📊 Study Report', style: 'h1' },
+      { text: `${data.username} · generated ${new Date().toLocaleString()}`, style: 'subtle', margin: [0, 0, 0, 20] },
+
+      { text: 'Overall', style: 'h2' },
+      {
+        columns: [
+          { text: `Total sessions:\n${s.totalSessions ?? 0}`, style: 'kpi' },
+          { text: `Questions answered:\n${s.totalQuestionsAnswered ?? 0}`, style: 'kpi' },
+          { text: `Accuracy:\n${s.overallAccuracy ? (s.overallAccuracy * 100).toFixed(1) + '%' : '—'}`, style: 'kpi' },
+        ],
+        margin: [0, 0, 0, 15]
+      },
+    ];
+
+    if (data.streakSummary) {
+      content.push(
+        { text: 'Streak', style: 'h2' },
+        {
+          columns: [
+            { text: `Current streak:\n${data.streakSummary.currentStreak} days`, style: 'kpi' },
+            { text: `Longest streak:\n${data.streakSummary.longestStreak} days`, style: 'kpi' },
+          ],
+          margin: [0, 0, 0, 15]
+        }
+      );
+    }
+
+    if (data.masteryList && data.masteryList.length > 0) {
+      content.push({ text: 'Category Mastery (last 90 days)', style: 'h2' });
+      const sorted = [...data.masteryList].sort((a: any, b: any) => (b.accuracy ?? 0) - (a.accuracy ?? 0));
+      const rows: any[][] = [[
+        { text: 'Category', bold: true },
+        { text: 'Level', bold: true },
+        { text: 'Accuracy', bold: true, alignment: 'right' },
+        { text: 'Answers', bold: true, alignment: 'right' }
+      ]];
+      for (const m of sorted) {
+        rows.push([
+          m.categoryName,
+          m.level,
+          { text: ((m.accuracy ?? 0) * 100).toFixed(0) + '%', alignment: 'right' },
+          { text: String(m.totalAnswers ?? 0), alignment: 'right' },
+        ]);
+      }
+      content.push({
+        table: { headerRows: 1, widths: ['*', 'auto', 50, 50], body: rows },
+        margin: [0, 0, 0, 15]
+      });
+    }
+
+    const docDef = {
+      content,
+      styles: {
+        h1: { fontSize: 20, bold: true, margin: [0, 0, 0, 5] },
+        h2: { fontSize: 14, bold: true, margin: [0, 10, 0, 8] },
+        kpi: { fontSize: 11, margin: [0, 0, 20, 0] },
+        subtle: { fontSize: 9, color: '#6b7280' }
+      },
+      defaultStyle: { fontSize: 10 }
+    };
+    const filename = `study-report-${new Date().toISOString().split('T')[0]}.pdf`;
+    pdfMake.createPdf(docDef).download(filename);
+  }
 }

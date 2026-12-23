@@ -1,0 +1,59 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { ExtrasV2Service } from '../../services/extras-v2.service';
+import { ExamService } from '../../services/exam.service';
+import { ToastService } from '../../services/toast.service';
+import { Leech } from '../../models/extras-v2.model';
+
+@Component({
+  selector: 'app-leech-review',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './leech-review.component.html',
+  styleUrl: './leech-review.component.scss'
+})
+export class LeechReviewComponent implements OnInit {
+  private readonly extras = inject(ExtrasV2Service);
+  private readonly examService = inject(ExamService);
+  private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
+
+  leeches = signal<Leech[]>([]);
+  loading = signal(true);
+  starting = signal(false);
+
+  ngOnInit(): void {
+    this.extras.leeches(50).subscribe({
+      next: items => { this.leeches.set(items); this.loading.set(false); },
+      error: () => this.loading.set(false)
+    });
+  }
+
+  startReview(): void {
+    if (this.starting() || this.leeches().length === 0) return;
+    this.starting.set(true);
+    const ids = this.leeches().slice(0, 20).map(l => l.questionId);
+    // Use existing specific-ids branch + LEECH_REVIEW mode
+    this.examService.start({
+      categoryId: null,
+      mode: 'LEECH_REVIEW',
+      questionIds: ids
+    }).subscribe({
+      next: s => {
+        this.starting.set(false);
+        this.router.navigate(['/exam', s.categoryId ?? 'leech', 'LEECH_REVIEW']);
+      },
+      error: err => {
+        this.starting.set(false);
+        this.toasts.error(err?.error?.message ?? 'Could not start review');
+      }
+    });
+  }
+
+  severity(l: Leech): 'critical' | 'bad' | 'struggling' {
+    if (l.consecutiveWrong >= 3) return 'critical';
+    if (l.accuracy < 0.25) return 'bad';
+    return 'struggling';
+  }
+}

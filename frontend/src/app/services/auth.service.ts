@@ -29,6 +29,16 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USERNAME_KEY);
+    // Clear any in-progress exam snapshots so another user (or a fresh login)
+    // doesn't see the previous session's resume banner.
+    try {
+      const toRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('exam-progress-')) toRemove.push(key);
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+    } catch { /* ignore */ }
     this.currentUser.set(null);
     this.router.navigate(['/login']);
   }

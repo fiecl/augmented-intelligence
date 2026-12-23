@@ -1,0 +1,74 @@
+<div class="page-head">
+  <div>
+    <h1>🩺 Question Bank Health</h1>
+    <p class="muted">Overview of your question collection — spot gaps at a glance.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+}
+@if (!loading() && data(); as d) {
+  <div class="summary-row">
+    <div class="tile"><span class="value">{{ d.totalCategories }}</span><span class="label">Categories</span></div>
+    <div class="tile"><span class="value">{{ d.totalQuestions }}</span><span class="label">Questions</span></div>
+    <div class="tile"><span class="value">{{ d.neverAnswered }}</span><span class="label">Never attempted</span></div>
+    <div class="tile"><span class="value">{{ d.withImages }}</span><span class="label">With images</span></div>
+  </div>
+
+  <div class="card">
+    <h3>📊 Difficulty distribution</h3>
+    <div class="diff-bars">
+      <div class="diff-row easy">
+        <span class="diff-label">🟢 Easy</span>
+        <div class="bar-wrap"><div class="bar" [style.width]="pct(d.easy, d.totalQuestions)"></div></div>
+        <span class="count">{{ d.easy }} ({{ pct(d.easy, d.totalQuestions) }})</span>
+      </div>
+      <div class="diff-row medium">
+        <span class="diff-label">🟡 Medium</span>
+        <div class="bar-wrap"><div class="bar" [style.width]="pct(d.medium, d.totalQuestions)"></div></div>
+        <span class="count">{{ d.medium }} ({{ pct(d.medium, d.totalQuestions) }})</span>
+      </div>
+      <div class="diff-row hard">
+        <span class="diff-label">🔴 Hard</span>
+        <div class="bar-wrap"><div class="bar" [style.width]="pct(d.hard, d.totalQuestions)"></div></div>
+        <span class="count">{{ d.hard }} ({{ pct(d.hard, d.totalQuestions) }})</span>
+      </div>
+      <div class="diff-row unset">
+        <span class="diff-label">— Unset</span>
+        <div class="bar-wrap"><div class="bar" [style.width]="pct(d.unsetDifficulty, d.totalQuestions)"></div></div>
+        <span class="count">{{ d.unsetDifficulty }} ({{ pct(d.unsetDifficulty, d.totalQuestions) }})</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="gaps-grid">
+    <div class="card gap-card">
+      <h3>⚠️ Categories without any HARD questions</h3>
+      @if (d.categoriesWithoutHard.length === 0) {
+        <p class="muted empty">🎉 All categories have at least one HARD question.</p>
+      } @else {
+        <ul>
+          @for (c of d.categoriesWithoutHard; track c.id) {
+            <li><a [routerLink]="['/manage', c.id]">{{ c.name }}</a>
+                <span class="muted">({{ c.questionCount }} questions)</span></li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="card gap-card">
+      <h3>📭 Empty categories</h3>
+      @if (d.categoriesEmpty.length === 0) {
+        <p class="muted empty">All categories have at least one question.</p>
+      } @else {
+        <ul>
+          @for (c of d.categoriesEmpty; track c.id) {
+            <li><a [routerLink]="['/manage', c.id]">{{ c.name }}</a></li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}

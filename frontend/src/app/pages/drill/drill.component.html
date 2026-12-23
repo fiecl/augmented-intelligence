@@ -1,0 +1,93 @@
+<div class="page-head">
+  <div>
+    <h1>⚡ 60-Second Drill</h1>
+    <p class="muted">Rapid-fire multiple choice, true/false, and identification. How many can you crush in a minute?</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+@if (!started() && !finished()) {
+  <div class="card drill-setup">
+    <h2>Ready?</h2>
+    <ul>
+      <li>60 seconds, one question at a time</li>
+      <li>Only MC / True-False / Identification questions</li>
+      <li>Random mix across every category</li>
+      <li>Skip anytime — but it still counts as attempted</li>
+    </ul>
+    <button class="btn btn-primary btn-lg" (click)="start()" [disabled]="loading()">
+      {{ loading() ? 'Loading pool…' : '▶ Start drill' }}
+    </button>
+
+    @if (bestScores().length > 0) {
+      <h3>🏆 Your best</h3>
+      <div class="best-list">
+        @for (s of bestScores(); track s.id) {
+          <div class="best-row">
+            <strong>{{ s.correctCount }}</strong> correct of {{ s.totalAnswered }}
+            <span class="muted">· {{ s.durationSeconds }}s · {{ s.playedAt | date:'short' }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (started() && !finished() && current(); as q) {
+  <div class="card drill-game">
+    <div class="drill-hud">
+      <div class="timer-bar">
+        <div class="timer-fill" [style.width.%]="(timeLeft() / totalSeconds) * 100"></div>
+      </div>
+      <div class="hud-chips">
+        <span class="chip time" [class.low]="timeLeft() <= 10">⏱ {{ timeLeft() }}s</span>
+        <span class="chip correct">✓ {{ correct() }}</span>
+        <span class="chip attempted">{{ attempted() }}</span>
+      </div>
+    </div>
+
+    <div class="question-text">{{ q.text }}</div>
+
+    @switch (q.type) {
+      @case ('MULTIPLE_CHOICE') {
+        <div class="choices">
+          @for (c of q.choices; track c.id; let i = $index) {
+            <button class="choice" (click)="pickChoice(c.correct)">
+              <span class="choice-letter">{{ ['A', 'B', 'C', 'D', 'E', 'F'][i] }}</span>
+              {{ c.text }}
+            </button>
+          }
+        </div>
+      }
+      @case ('TRUE_FALSE') {
+        <div class="tf-buttons">
+          <button class="choice tf-btn" (click)="pickTF(true)">TRUE</button>
+          <button class="choice tf-btn" (click)="pickTF(false)">FALSE</button>
+        </div>
+      }
+      @case ('IDENTIFICATION') {
+        <form (submit)="submitId(); $event.preventDefault()" class="id-form">
+          <input type="text" [(ngModel)]="userAnswer" name="ans"
+                 autocomplete="off" autofocus placeholder="Type your answer…" />
+          <button type="submit" class="btn btn-primary">Submit</button>
+        </form>
+      }
+    }
+
+    <button class="btn btn-ghost skip-btn" (click)="skip()">Skip →</button>
+  </div>
+}
+
+@if (finished()) {
+  <div class="card drill-result">
+    <h2>🏁 Time!</h2>
+    <p class="final-score">{{ correct() }} / {{ attempted() }}</p>
+    <p class="muted">
+      You answered {{ attempted() }} questions in {{ totalSeconds }} seconds · {{ correct() }} correct.
+    </p>
+    <div class="actions">
+      <button class="btn btn-primary" (click)="reset()">▶ Drill again</button>
+      <a class="btn btn-secondary" routerLink="/categories">Back to categories</a>
+    </div>
+  </div>
+}

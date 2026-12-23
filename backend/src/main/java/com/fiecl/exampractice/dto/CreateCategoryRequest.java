@@ -12,5 +12,7 @@ public record CreateCategoryRequest(
         @Min(1) Integer timeLimitMinutes,
         Boolean favorite,
         LocalDate examDate,
-        Long parentId
+        Long parentId,
+        Boolean srsEnabled,
+        Integer perQuestionSeconds
 ) {}

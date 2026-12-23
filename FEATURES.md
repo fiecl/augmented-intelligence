@@ -63,7 +63,32 @@ flow see [`DISTRIBUTION.md`](./DISTRIBUTION.md).
 53. [Geography: 3 difficulty modes (Study / Practice / Exam)](#geography-3-difficulty-modes-study--practice--exam)
 54. [Geography: zoom controls + fullscreen mode](#geography-zoom-controls--fullscreen-mode)
 55. [Geography: floating prompt in fullscreen](#geography-floating-prompt-in-fullscreen)
-56. [Deployment & distribution](#deployment--distribution)
+56. [Spaced Repetition (SRS, opt-in per category)](#spaced-repetition-srs-opt-in-per-category)
+57. [Category-grid density toggle](#category-grid-density-toggle)
+58. [Daily goal + progress ring](#daily-goal--progress-ring)
+59. [60-second timed drill](#60-second-timed-drill)
+60. [Question Bank Health dashboard](#question-bank-health-dashboard)
+61. [Daily review pick (automatic playlist)](#daily-review-pick-automatic-playlist)
+62. [Per-question countdown timer](#per-question-countdown-timer)
+63. [Quick-fire Identification mode](#quick-fire-identification-mode)
+64. [QuickFire Analytics (per-category)](#quickfire-analytics-per-category)
+65. [Keyboard shortcuts cheatsheet](#keyboard-shortcuts-cheatsheet)
+66. [Exam simulation mode](#exam-simulation-mode)
+67. [Achievements](#achievements)
+68. [Global question search](#global-question-search)
+69. [Weekly goal](#weekly-goal)
+70. [Study plan generator](#study-plan-generator)
+71. [Category mastery indicator](#category-mastery-indicator)
+72. [Study report PDF export](#study-report-pdf-export)
+74. [Quick-add question](#quick-add-question)
+75. [Clipboard image paste](#clipboard-image-paste)
+76. [Unfinished exam resume banner](#unfinished-exam-resume-banner)
+77. [Leech review](#leech-review)
+78. [Interleaved practice mode](#interleaved-practice-mode)
+79. [Study-time heatmap](#study-time-heatmap)
+80. [Accuracy trends per category](#accuracy-trends-per-category)
+81. [Near-duplicate question detection](#near-duplicate-question-detection)
+82. [Deployment & distribution](#deployment--distribution)
 
 ---
 
@@ -1117,6 +1142,632 @@ Only in fullscreen. Normal view shows the regular prompt below the map. Both sha
 
 ---
 
+## Spaced Repetition (SRS, opt-in per category)
+
+An opt-in SM-2 scheduler that re-surfaces questions when they're due for review.
+
+### How it works
+- **Opt-in per category** — toggled from Manage → edit category → "📅 Enable Spaced Repetition". Default is OFF. Categories without it stay as free-form practice.
+- Every answer in an SRS-enabled category feeds the SM-2 algorithm:
+  - **Fully correct** → quality 5 (easy)
+  - **Partial credit** → quality 3 (hard but recalled)
+  - **Fully wrong** → quality 1 (lapse — interval resets)
+- The algorithm produces a `next_review_at` timestamp per (user, question). That's when the question becomes "due".
+
+### SM-2 details
+- Ease factor starts at 2.5, adjusted by `max(1.3, EF + 0.1 − (5−q)(0.08 + (5−q)·0.02))`
+- Intervals: 1 day → 6 days → previous × ease_factor
+- A lapse (quality < 3) resets repetitions to 0 and interval to 1 day but keeps the ease factor near its current value
+
+### Where you see due questions
+- **Per category card** — a purple pulsing `📅 N` button appears when you have due questions in that category
+- **Top of Categories page** — a `📅 Review due (N)` head-action shows the total across all SRS-enabled categories
+- Clicking either starts a PRACTICE session with just the due question IDs
+
+### UX guarantees
+- Zero overhead for categories without SRS enabled — the algorithm isn't invoked at all
+- The hook runs inside `submitAnswer` so it updates in lockstep with your regular answer flow — no separate review ritual needed
+- Each review's effect is deterministic from the outcome: no popups or extra buttons to click
+
+### Endpoints
+- `GET /api/srs/due/category/{id}` → due question IDs for a category
+- `GET /api/srs/due/all` → due IDs across every SRS-enabled category
+- `GET /api/srs/due-counts` → `{ categoryId: dueCount }` map (used by Categories page)
+
+### Data model (V16)
+- `categories.srs_enabled` — per-category opt-in flag
+- `question_srs` — per (user, question) state: `(repetitions, interval_days, ease_factor, next_review_at, last_reviewed_at)`
+
+---
+
+## Category-grid density toggle
+
+New view-density control in the Categories page head actions.
+
+### Three modes
+- **▣ Comfortable** (default) — 320px min width, full cards with all details
+- **▤ Compact** — 230px min width, condensed padding, hides the per-card length picker
+- **⠿ Dense** — 150px min width, mini tiles showing just the name, question count, and primary action
+
+### Persists per user
+Choice is stored in `localStorage` under `categoryDensity` — reloading preserves it.
+
+### Works everywhere on the page
+Favorites section, root tree, and nested children all honor the density. Tree indentation tightens in Dense mode so sub-categories don't waste horizontal space.
+
+---
+
+## Daily goal + progress ring
+
+A small daily-question target plus a ring that fills as you answer.
+
+### Where
+Top of the Categories page — a circular progress ring with `N / goal` live counter.
+
+### How it works
+- Default goal is **20 questions/day**
+- Any answer in any exam mode (Practice, Actual, Drill, SRS review) counts
+- Progress ring fills around the number; reaches 100% → green + ✓ animation
+- **Click the ring** to edit your goal (1 to 500)
+- Goal stored per user (`users.daily_goal` column)
+- Count aggregates all exam_answers since UTC midnight
+
+### Endpoints
+- `GET /api/goal/today` → `{ dailyGoal, answeredToday, pctComplete }`
+- `PUT /api/goal` — body `{ goal: int }` → returns updated summary
+
+---
+
+## 60-second timed drill
+
+Rapid-fire question mode. How many can you crush in a minute?
+
+### How it works
+Nav → **⚡ Drill** → "Start drill". Get:
+- **60-second countdown**
+- Random mix of Multiple-Choice, True-False, and Identification questions pulled from all your categories
+- One question at a time; pick → advance instantly
+- Skip option (counts as attempted but not correct)
+- Timer bar at the top; last 10 seconds pulse red
+
+### End state
+- Final score: correct / attempted
+- Saved to `drill_scores` table
+- Top 5 best runs shown on the start screen as a target to beat
+
+### Which question types qualify
+Only MC/TF/ID — types that can be answered instantly without complex interaction. CLOZE, ORDERING, MATCHING, ENUMERATION are deliberately excluded (too slow for a drill).
+
+### Endpoints
+- `POST /api/drill/scores` — save a run
+- `GET /api/drill/scores/best` — top 5 runs for the user
+
+---
+
+## Question Bank Health dashboard
+
+Bird's-eye-view of your entire question collection — spot gaps at a glance.
+
+### What it shows
+Nav → **🩺 Bank**:
+- **Summary tiles**: total categories, total questions, never-attempted count, with-images count
+- **Difficulty distribution**: horizontal bars for 🟢 Easy / 🟡 Medium / 🔴 Hard / — Unset
+- **⚠️ Categories without any HARD questions** — list with jump links to each category's Manage page
+- **📭 Empty categories** — categories with zero questions, also jump-linked
+
+### Why it helps
+- Spot categories that need more hard questions
+- Find orphaned categories you created and never filled
+- See how much of your bank has no images (bulk-add targets)
+- Find questions you've added but never practiced
+
+### Endpoint
+`GET /api/bank-health` → one `BankHealthDto` with all the aggregated counts and gap lists.
+
+---
+
+## Daily review pick (automatic playlist)
+
+A curated 10-question playlist for every day, mixing what matters for retention.
+
+### Where
+Top of the Categories page — **🎯 Daily pick (10)** button.
+
+### What goes in
+10 questions picked from these pools (deduplicated, in priority order):
+- **3** longest-not-seen (earliest `max(answered_at)`)
+- **3** lowest-accuracy (≥2 attempts, worst accuracy first)
+- **2** never-answered (random pick)
+- **2** recently-created
+
+### Why it's useful when you don't have SRS enabled
+SRS requires enabling per-category and some practice runway. Daily pick works on day one with zero setup and covers the same purpose: "what should I practice today?"
+
+### Endpoint
+`GET /api/daily-pick?limit=10` → `number[]` question IDs
+
+---
+
+## Per-question countdown timer
+
+Optional per-question time limit for simulating real exam pressure per item.
+
+### How to enable
+Manage → Edit category → **⏲ Per-question seconds** → set a value (5–300). Leave blank to disable.
+
+### During exam
+- Badge in header: `⏲ Ns` alongside the whole-exam ⏱ timer (if both are set)
+- Counts down each question independently; resets when you advance
+- **Last 5 seconds** pulse red
+- When it hits 0, auto-advances to the next question (counts as unanswered)
+- Independent of (and composable with) the per-category whole-exam timer
+
+### Data model (V17)
+- `categories.per_question_seconds` column
+- Surfaced in `ExamSessionDto.perQuestionSeconds` so the frontend knows the limit per session
+
+---
+
+## Quick-fire Identification mode
+
+Sporcle-style one-page view for IDENTIFICATION-type questions in a category.
+
+### Where
+Each category card has a **📝 Quick-fire** button (ghost icon next to the ⭐ / 🎴 / 🔥 buttons). Clicking it opens `/quickfire/{categoryId}`.
+
+### How it works
+- Loads every IDENTIFICATION question in the category (shuffled)
+- Each row shows: question text + an input field
+- **Type your answer** — every keystroke checks against the question's accepted answers
+- On a match (case / accents / punctuation ignored), the row **locks ✓ green** and displays the canonical answer
+- Automatically **focuses the next pending row** so you keep typing without clicking
+
+### Timer options
+Before starting, pick one of:
+- **∞ Untimed** — take your time; use "🏳️ Reveal remaining" when you give up
+- **⏱ 3 / 5 / 10 / 15 min** — counts down; last 30 seconds pulse red; at 0 all remaining answers reveal
+
+### End states
+- **All correct** → auto-finish with toast and "🏁 Perfect run!"
+- **Timer expired** → all pending questions reveal their answers
+- **Manual reveal** → user hit "🏳️ Reveal remaining (N)"
+- Final tile shows `correct / total` and a Try Again button
+
+### UX touches
+- **Sticky HUD** at the top of the page: live score, countdown (if timed), reveal button
+- **Hint icon (💡)** next to question text when a hint exists — hover to read
+- **Just-matched flash animation** on each row as it locks
+- **Responsive**: narrow screens stack question + input vertically
+- **Reset / Try again** reshuffles the order for a fresh go
+
+### Empty state
+If a category has no IDENTIFICATION questions, the page shows a friendly message with a link to Manage that category.
+
+### Session recording (feeds global analytics)
+Every QuickFire round silently creates an **ExamSession with `mode = QUICKFIRE`** on Start. From that point:
+
+- Each successful match calls `submitAnswer` with the matched text → scored as fully correct
+- Each "Reveal remaining" / timer-expired row calls `submitAnswer` with empty text → scored as wrong
+
+So QuickFire feeds **every** existing analytics surface automatically:
+- Per-question mistake stats (the ⚠ badges in Manage, exam-feedback "you've seen this N times before", flashcard back-face)
+- Question Analytics page (`/question-analytics`)
+- "🔥 Most wronged" retrieval (per category and cross-category)
+- Daily goal ring counter
+- Daily pick pool (longest-not-seen, lowest-accuracy)
+- SRS schedule (if `srs_enabled` on the category)
+- Streak / activity heatmap
+- Regular History page
+
+Each QuickFire round shows up in regular History too. And the "Retry missed" button on the QuickFire finish screen locally reshuffles the misses for a focused retry (no new session recorded — purely client-side).
+
+Backend fallback: if the recording call fails (network blip), QuickFire still works fully client-side. Matching never stalls on the network.
+
+---
+
+## QuickFire Analytics (per-category)
+
+Dedicated analytics page for the QuickFire mode, isolated from your regular Practice sessions.
+
+### Where
+From the QuickFire setup screen → **📊 View my attempts** → lands at `/quickfire/{categoryId}/stats`.
+
+### What it shows
+
+**Summary tiles (top)**:
+- 🎯 Rounds played total
+- 🏆 Best run (highest accuracy %)
+- 📊 Average accuracy across all rounds
+- ⚠️ Count of questions with ≥50% miss rate in QuickFire
+
+**📅 Recent rounds** list — clickable row per attempt:
+- Score (`N / Total`)
+- Accuracy progress bar (color-coded red/amber/green)
+- Accuracy %
+- ⏱ Duration spent on that attempt
+- Relative timestamp ("3h ago")
+- **›** chevron → clicking opens the per-session detail (`/history/{sessionId}`) showing every question in that specific attempt, your answer vs. the correct answer, right/wrong markers, and a "Retake missed" button
+
+**🎯 Per-question performance** — every IDENTIFICATION question in the category, sorted worst-first:
+- Question text + canonical answer
+- Wrong-rate progress bar
+- Attempt counts (e.g. `3/5 (60% wrong)`)
+- Color-coded left border: 🔴 Hot (≥50% miss), 🟡 Warm (25-50%), 🟢 Cool (<25%), ⚪ Empty (never attempted)
+
+### Isolation from regular Practice
+- Backend queries filter `exam_sessions.mode = 'QUICKFIRE'`
+- These stats are specific to QuickFire — your Practice sessions don't pollute the signal
+- Conversely, QuickFire misses still flow into the GLOBAL per-question stats (visible in Manage, Q-stats, etc.) — the dedicated QuickFire page just gives you a mode-filtered view
+
+### Endpoints
+- `GET /api/quickfire/sessions/category/{id}` — last 25 QuickFire sessions for a category
+- `GET /api/quickfire/question-stats/category/{id}` — per-question wrong-rate within QuickFire sessions only
+
+### Data model (V18)
+- Widens `exam_sessions.mode` CHECK constraint to allow `QUICKFIRE`
+- `ExamMode.QUICKFIRE` enum value added
+
+---
+
+
+## Keyboard shortcuts cheatsheet
+
+Press **?** anywhere in the app → modal shows every keyboard shortcut available.
+
+### What's listed
+Includes global navigation, exam-mode shortcuts (number keys for MC choices, T/F for True-False, Enter to submit), flashcard controls (Space to flip, arrow keys for carousel), Geography interactions (scroll to zoom, drag to rotate), and the scroll-to-top FAB keyboard trigger.
+
+### Behaviors
+- Press **?** → open
+- Press **Esc** or click outside the modal → close
+- Press **?** again → toggle off
+- Suppressed when focus is in an input/textarea/contenteditable (so you don't trigger it mid-typing)
+
+---
+
+## Exam simulation mode
+
+Real exam-day practice with no mid-exam feedback.
+
+### How it works
+A new mode (`SIMULATION`) accessible from each category card via a **🎓 Simulate** button.
+
+Differences from regular ACTUAL mode:
+- **No per-answer feedback** — the feedback box is fully suppressed
+- **No "correct answer" reveal** mid-exam
+- **No explanation text** shown after each submit
+- Timer and per-question countdown still work (if configured)
+- A purple "🎓 Simulation" badge in the exam header reminds you which mode you're in
+- Final results screen shows the full breakdown with correct/wrong per question — same as ACTUAL
+
+Use this for last-week-before-the-exam practice when you want the pressure of unknowns.
+
+### Data model (V19)
+- `exam_sessions.mode` CHECK constraint widened to accept `SIMULATION`
+- `ExamMode.SIMULATION` enum value added
+- Sessions persist to the DB like ACTUAL sessions — show up in History normally
+
+---
+
+## Achievements
+
+A lightweight badge system that rewards milestones.
+
+### Where
+Nav → **🏆 Achievements**
+
+### What's tracked
+- 🎯 **First answer** — answered your very first question
+- 💯 **Centurion** — 100 total correct
+- 🏅 **Millenary** — 1000 total correct
+- 🔥 **Week streak** — 7 consecutive days practiced
+- 🌟 **Month streak** — 30 consecutive days practiced
+- ⭐ **Perfect round** — 100% on a session with ≥5 questions
+- 🗡 **Hard slayer** — 50 HARD-difficulty answers correct
+- 🗺 **Explorer** — practiced in 10+ categories
+- ⚡ **QuickFire champ** — 100% on a QuickFire round
+- 🦉 **Night owl** — studied past midnight
+- 🐦 **Early bird** — studied before 6 AM
+
+### Visual design
+Earned badges: colorful gradient card with a bouncing icon and the earned-on date.
+Locked badges: grayscale card with "🔒 Locked" subtext — so you can see what's possible to earn.
+
+### Evaluation
+- Opportunistic: checks run after every `submitAnswer` and session completion
+- Idempotent: same badge can only be earned once
+- Silent: failures in the check don't block normal exam flow
+- Progress tile at the top shows `N / Total earned` with a gradient fill bar
+
+### Data model (V19)
+- `achievements` table: `(user_id, code, earned_at)` with unique constraint on (user, code)
+
+---
+
+## Global question search
+
+Search any question across every category from anywhere in the app.
+
+### How to open
+- 🔍 button in the top navigation
+- Keyboard: **`/`** anywhere (except in an input field)
+- Keyboard: **Ctrl+K** / **Cmd+K** anywhere
+- Press **Esc** to close
+
+### What it searches
+Full-text match (case-insensitive, LIKE `%query%`) against:
+- Question text
+- Correct answer text
+
+Returns up to 25 most-recently-updated matches.
+
+### Results
+Each result shows: question text (truncated to 2 lines), category name, type, difficulty, and ⭐ if favorited. Click any result → jumps to that question in Manage.
+
+### Endpoint
+`GET /api/search/questions?q=...&limit=25`
+
+---
+
+## Weekly goal
+
+A weekly target that pairs with the daily goal ring.
+
+### Where
+Right beside the daily goal ring at the top of Categories, as a `📅 N/M` chip.
+
+### How it works
+- Default weekly goal: 100 questions
+- Tracks answers over the last 7 UTC days (rolling)
+- Chip turns green when you hit the target
+- Stored in `users.weekly_goal` column
+
+### Endpoints
+- `GET /api/goal/weekly` → `{ weeklyGoal, answeredThisWeek, pctComplete }`
+- `PUT /api/goal/weekly` with `{ goal: int }` to change the target
+
+---
+
+## Study plan generator
+
+Generate a daily study plan for a specific category based on your exam date.
+
+### Where
+📋 button on each category card → opens a modal with the plan.
+
+### What it computes
+- **Total questions** in the category
+- **Untouched questions** (never answered by you)
+- **Days to exam** (from the category's exam date)
+- **Suggested questions per day** = `ceil(untouched / days)`, floored at 1
+- **Recommendation text** — concrete daily plan (e.g. "Cover the 240 untouched questions by doing ≈8 fresh + 20 review questions/day for the next 30 days")
+
+### Edge cases
+- No exam date set → defaults to a 30-day plan, suggests `total / 30` per day
+- Exam date has passed → prompts to update the date
+
+### Endpoint
+`GET /api/study-plan/category/{id}` → `StudyPlanDto`
+
+---
+
+## Category mastery indicator
+
+Visual mastery level per category based on rolling 90-day accuracy.
+
+### Levels
+- ⚪ **New** (<10 answers) — not enough data
+- 🔴 **Struggling** (accuracy <60%)
+- 🟡 **Learning** (60-80%)
+- 🟢 **Proficient** (80-95%)
+- 🏆 **Mastered** (≥95% accuracy over ≥30 answers) — with gentle pulsing glow animation
+
+### Where
+A chip on each category card showing the current level. Hover for exact accuracy %.
+
+### How it's computed
+`SUM(correct) / COUNT(*)` over `exam_answers` where `answered_at >= now - 90 days`, grouped by category. Returned by `GET /api/mastery`.
+
+### Why 90 days
+Captures recent trajectory — old data drops off so your "mastery" reflects how well you remember stuff NOW, not how you did a year ago.
+
+---
+
+## Study report PDF export
+
+Downloadable PDF snapshot of your overall progress.
+
+### Where
+Nav → **Stats** → **📄 Download PDF report** button in the header.
+
+### Contents
+- Header with your name + generation timestamp
+- Overall KPIs: total sessions, questions answered, accuracy
+- Streak summary: current + longest
+- Category mastery table (sorted by accuracy descending): Category / Level / Accuracy / Answers count
+
+### Implementation
+Uses the same `pdfmake` dependency already loaded for per-category PDF exports — no new dependencies. Lazy-loaded on first click.
+
+### Filename
+`study-report-YYYY-MM-DD.pdf`
+
+---
+
+## Quick-add question
+
+A floating **+** button (bottom-right of every page) opens a drawer that lets you add a new MULTIPLE_CHOICE, IDENTIFICATION, or TRUE_FALSE question without leaving your current page.
+
+### Trigger
+- Click the floating **+** FAB
+- Keyboard: **Ctrl+Shift+N** (anywhere, except inside an input field)
+
+### Form
+- Category picker (preselected if you're on `/manage/:id`)
+- Type pills — MC / ID / T/F
+- Question text (with clipboard image paste support inside it)
+- Type-specific answer field (4 choices with radio for MC, text input for ID, True/False toggle)
+- Optional difficulty pill (Easy/Medium/Hard)
+- Optional explanation
+
+### Flow
+- **Save & add another** — persists the question, resets the form, keeps category + type sticky so you can rip through a batch
+- **Save & close** — persists and closes the drawer
+- Toasts confirm each save; errors surface inline
+
+### What's not here
+Complex types (MATCHING, MULTI_SELECT, CLOZE, ENUMERATION, ORDERING, blanks, multi-image choices, scoring modes, hints, notes) still require the full Manage page editor — Quick-add is tuned for the 80% case.
+
+---
+
+## Clipboard image paste
+
+In both the Quick-add drawer AND the full Manage question editor, pasting an image with **Ctrl+V** into the question-text field uploads the image and attaches it to the question's `images` array.
+
+### How
+- The textarea's `(paste)` handler scans `clipboardData.items` for anything with `type: 'image/*'`
+- Finds a blob → wraps in a named `File` (`pasted-{timestamp}.png`) → uploads via the existing `UploadService.uploadImage()` → adds the returned URL to `formImages`
+- Textarea's default paste behavior is prevented so you don't get the OS's paste garbage (filename, screenshot path) in the text
+
+### What this replaces
+Previously you had to save a screenshot to disk → click Upload → navigate to file → confirm. Now Ctrl+C from a screenshot tool → Ctrl+V in the editor is one step.
+
+---
+
+## Unfinished exam resume banner
+
+A persistent banner at the top of every non-exam page shows if you have an unfinished exam anywhere in the app — not just the category it belongs to.
+
+### Detection
+On every navigation, scans `localStorage` for `exam-progress-*` keys written by `persistProgress()` in the exam component. Picks the most recent snapshot (by `savedAt` timestamp) and shows a one-line banner:
+
+> ⏯ **Unfinished quickfire exam** · at question 7 · saved 23 min ago   [Resume] [✕]
+
+### Actions
+- **Resume** → navigates to the exam route for that category + mode; the existing resume logic picks up the snapshot
+- **✕ Discard** → deletes the snapshot from localStorage and hides the banner
+
+### When it hides
+- When you're inside `/exam/*` (don't nag mid-exam)
+- When you discard the snapshot
+- When you complete an exam (the completion handler already clears the snapshot)
+
+---
+
+## Leech review
+
+A dedicated page that surfaces your "leech" questions — the ones you keep getting wrong — and lets you jump into a focused review session.
+
+### What qualifies as a leech
+Primary filter: **≥3 attempts** with **<40% accuracy** (so a single wrong answer isn't a leech, but 3-of-5 wrong is).
+Secondary signal: **≥3 consecutive wrong** answers (from the most-recent 10 attempts).
+
+### Where
+Nav → **🩹 Leeches** (also linked from the top bar).
+
+### UI
+- One card per leech, severity-coded by a left border:
+  - **Red (critical)** — 3+ consecutive wrong (fresh struggle)
+  - **Orange (bad)** — accuracy under 25%
+  - **Yellow (struggling)** — under 40%
+- Each card: question text (2-line clamp), category + type + difficulty chips, streak indicator if any, big accuracy %, wrong/total count, direct **Edit →** link to the question's row on the Manage page
+- **"Review weakest 20 now →"** button at the top → fires a new `LEECH_REVIEW` exam mode with those 20 question IDs preloaded
+
+### Data flow
+`GET /api/leeches?limit=50` → render cards → click Review → `POST /api/exam/start { mode: LEECH_REVIEW, questionIds: [...] }` → navigate to `/exam/:catId/LEECH_REVIEW`.
+
+---
+
+## Interleaved practice mode
+
+Research-backed mode where you pick 2+ categories and questions are shuffled across all of them — no blocked-by-category runs.
+
+### Why
+Interleaved practice consistently beats blocked practice for long-term retention, because the brain has to do the harder work of context-switching and identifying which schema applies to each question.
+
+### Launcher
+Button on the Categories page header: **🔀 Interleaved practice**. Opens a modal:
+- Grid of category chips — click to toggle selection (needs ≥2)
+- "All" / "None" shortcuts
+- Question-count input (default 20, max 200)
+- **Start interleaved round →** fires `POST /api/exam/start { mode: INTERLEAVED, categoryIds: [...], questionLimit: N }`
+
+### Data model (V20)
+- `exam_sessions.mode = 'INTERLEAVED'` accepted by the widened CHECK constraint
+- Session stores the first-picked question's category as its primary (so it shows up in History with a category chip), with the title prefixed `🔀 Interleaved (N categories)`
+
+### Session handoff
+The launcher pre-starts the session server-side, stashes the `ExamSessionDto` in `sessionStorage`, then navigates to the exam page with `?preloadSession=1`. The exam page picks up the preloaded session instead of calling `start` again.
+
+---
+
+## Study-time heatmap
+
+GitHub-style contribution graph on `/heatmap` showing how many questions you answered each day.
+
+### Layout
+- 7 rows (days of the week) × ~26-52 columns (weeks)
+- Darker purple = more questions. Scale is relative to your busiest day in range.
+- Month labels across the top (auto-placed when the first-of-month lands on that column)
+- Legend: "Less ▢ ▢ ▣ ▣ ■ More"
+- Hover any cell → tooltip bar below shows `N questions · Wed, Mar 15`
+
+### Range picker
+90 days / 6 months / 1 year selectable from dropdown.
+
+### KPI tiles above the grid
+- Total questions answered in range
+- Active days (count of days with > 0 questions)
+- Best day (your personal record in range)
+
+### Endpoint
+`GET /api/activity/heatmap?days=182` → dense array of `{ date, count }` cells including zeros (backend fills gaps).
+
+---
+
+## Accuracy trends per category
+
+Line chart on `/trends` showing your weekly accuracy per category over time.
+
+### What you see
+- SVG line chart with one series per category
+- Y axis: 0% to 100% accuracy, with 25% grid lines
+- X axis: weeks, downsampled to ~6 labels
+- Each series: a color-coded line + dots
+- Hover any dot → native tooltip shows `Category · week · accuracy% (correct/answered)`
+- Clickable legend chips below the chart — click to isolate one, click again to show all
+
+### Why weekly buckets
+Daily is too noisy (a single wrong answer can swing it 50 points). Weekly smooths while still letting you see a month-over-month climb.
+
+### Range picker
+4 weeks / 12 weeks / 26 weeks / 1 year — default 12 weeks.
+
+### Endpoint
+`GET /api/trends/accuracy?days=84` → `TrendSeriesDto[]` per-category, each with `TrendPointDto[]` of weekly buckets (only weeks with activity).
+
+---
+
+## Near-duplicate question detection
+
+On the Manage page, every question row that has a near-duplicate elsewhere in the same category shows a **⚠ Similar to #42** chip beside its number.
+
+### Algorithm
+Pure frontend, computed on-the-fly:
+1. Tokenize each question's text into a set of 3+-letter lowercase words (stripping punctuation)
+2. For every pair of questions, compute **Jaccard similarity** = `|A ∩ B| / |A ∪ B|`
+3. Pairs with ≥70% overlap flag each other as near-duplicates
+4. Short questions (<3 unique words) are skipped to avoid noise
+5. Result is memoized per `this.questions()` reference so it doesn't recompute on every render
+
+### Why this matters
+As your question bank grows, you'll accidentally add questions with slightly different wording but the same meaning. The chip gives you a visual warning so you can decide: edit one to disambiguate, or delete the duplicate.
+
+### Not a blocker
+The chip is informational only — you can still save duplicates intentionally (sometimes same question / different difficulty is desirable). Just: it's visible.
+
+---
+
 ## Deployment & distribution
 
 ### Development
@@ -1133,7 +1784,7 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 
 ### Updates
 
-- Flyway migrations (now at V15) run automatically on backend startup
+- Flyway migrations (now at V20) run automatically on backend startup
 - Existing data preserved across versions; migrations backfill as needed
 - Old exam history survives schema changes (e.g., per-answer points snapshot was added in V5 with sensible defaults for pre-existing rows)
 
@@ -1154,5 +1805,17 @@ Short version: build Docker images once, push to GHCR or Docker Hub, give recipi
 - `geography_scores` — rounds of the Geography Challenge (mode, region, view, score, duration)
 - `question_images` — carousel images per question (url, display_order, optional caption)
 - `questions.updated_at` (added in V15) — last-edit timestamp; drives the "🕐 Recently edited" sort
+- `categories.srs_enabled` (added in V16) — per-category spaced-repetition opt-in
+- `question_srs` (added in V16) — per (user, question) SM-2 state
+- `users.daily_goal` (added in V17) — per-user daily question target
+- `categories.per_question_seconds` (added in V17) — optional per-question countdown
+- `drill_scores` (added in V17) — 60-second drill run history
+- `exam_sessions.mode = 'QUICKFIRE'` (added in V18) — tags QuickFire rounds as a distinct mode so they can be filtered separately in analytics
+- `exam_sessions.mode = 'SIMULATION'` (added in V19) — real-exam-day simulation mode with no mid-exam feedback
+- `users.weekly_goal` (added in V19) — per-user weekly question target
+- `achievements` table (added in V19) — earned badges (code + earned_at per user)
+- `exam_sessions.mode = 'INTERLEAVED'` (added in V20) — multi-category interleaved practice rounds
+- `exam_sessions.mode = 'LEECH_REVIEW'` (added in V20) — targeted review of weak questions
+- `idx_exam_answers_answered_at` and `idx_exam_sessions_user_started` (added in V20) — speed up heatmap/trends queries
 
 See [`DESIGN.md`](./DESIGN.md) for column-level details.

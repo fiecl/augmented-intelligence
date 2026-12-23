@@ -1,0 +1,253 @@
+import { Component, OnInit, OnDestroy, inject, signal, computed, ElementRef, ViewChildren, QueryList, effect } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CategoryService } from '../../services/category.service';
+import { QuestionService } from '../../services/question.service';
+import { ExamService } from '../../services/exam.service';
+import { Category } from '../../models/category.model';
+import { QuestionDetail } from '../../models/question-detail.model';
+import { ToastService } from '../../services/toast.service';
+
+/** Normalize text for fuzzy matching: strip accents, lowercase, remove non-alphanumerics. */
+function normalize(s: string): string {
+  return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+type Status = 'pending' | 'correct' | 'revealed';
+
+interface Row {
+  id: number;
+  text: string;
+  correctAnswerText: string | null;
+  acceptedAnswers: string[];
+  hint: string | null;
+  input: string;
+  status: Status;
+  matchedWith: string | null;
+}
+
+@Component({
+  selector: 'app-quickfire',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './quickfire.component.html',
+  styleUrl: './quickfire.component.scss'
+})
+export class QuickFireComponent implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly categoryService = inject(CategoryService);
+  private readonly questionService = inject(QuestionService);
+  private readonly examService = inject(ExamService);
+  private readonly toasts = inject(ToastService);
+
+  categoryId = 0;
+  category = signal<Category | null>(null);
+  loading = signal(true);
+  sessionId = signal<number | null>(null);
+  rows = signal<Row[]>([]);
+  started = signal(false);
+  finished = signal(false);
+
+  // Timer
+  timerPreset = signal<number>(0);  // 0 = untimed
+  timeLeft = signal<number>(0);
+  private timerHandle: any = null;
+
+  readonly correctCount = computed(() => this.rows().filter(r => r.status === 'correct').length);
+  readonly totalCount = computed(() => this.rows().length);
+  readonly pendingCount = computed(() => this.rows().filter(r => r.status === 'pending').length);
+  readonly correctRows = computed(() => this.rows().filter(r => r.status === 'correct'));
+  readonly missedRows = computed(() => this.rows().filter(r => r.status === 'revealed'));
+  readonly accuracyPct = computed(() => {
+    const total = this.rows().length;
+    return total === 0 ? 0 : Math.round((this.correctRows().length / total) * 100);
+  });
+
+  ngOnInit(): void {
+    this.categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
+    if (!this.categoryId) { this.router.navigate(['/categories']); return; }
+    this.categoryService.get(this.categoryId).subscribe({ next: c => this.category.set(c) });
+    this.questionService.listByCategory(this.categoryId).subscribe({
+      next: list => {
+        const idQs = list.filter(q => q.type === 'IDENTIFICATION');
+        const rows: Row[] = idQs.map(q => ({
+          id: q.id,
+          text: q.text,
+          correctAnswerText: q.correctAnswerText,
+          acceptedAnswers: q.acceptedAnswers ?? [],
+          hint: q.hint,
+          input: '',
+          status: 'pending',
+          matchedWith: null,
+        }));
+        // Shuffle each time
+        rows.sort(() => Math.random() - 0.5);
+        this.rows.set(rows);
+        this.loading.set(false);
+      },
+      error: () => { this.loading.set(false); this.toasts.error('Could not load questions'); }
+    });
+  }
+
+  ngOnDestroy(): void { this.stopTimer(); }
+
+  setTimerPreset(seconds: number): void { this.timerPreset.set(seconds); }
+
+  start(): void {
+    this.started.set(true);
+    const preset = this.timerPreset();
+    // Create a PRACTICE session with the shuffled question IDs so answers get persisted
+    const questionIds = this.rows().map(r => r.id);
+    if (questionIds.length > 0) {
+      this.examService.start({
+        categoryId: this.categoryId,
+        mode: 'QUICKFIRE',
+        questionIds,
+      }).subscribe({
+        next: s => this.sessionId.set(s.sessionId),
+        error: () => { /* non-fatal — QuickFire still works client-side */ }
+      });
+    }
+    if (preset > 0) {
+      this.timeLeft.set(preset);
+      this.timerHandle = setInterval(() => {
+        const t = this.timeLeft() - 1;
+        this.timeLeft.set(t);
+        if (t <= 0) this.revealAll();
+      }, 1000);
+    }
+    // Focus the first input
+    queueMicrotask(() => {
+      const el = document.querySelector<HTMLInputElement>('.quickfire-row input');
+      el?.focus();
+    });
+  }
+
+  private stopTimer(): void {
+    if (this.timerHandle) { clearInterval(this.timerHandle); this.timerHandle = null; }
+  }
+
+  /** Called on every keystroke in a row's input — check for a match. */
+  onInput(row: Row, value: string): void {
+    row.input = value;
+    if (row.status !== 'pending' || !this.started() || this.finished()) return;
+    const typed = normalize(value);
+    if (!typed) return;
+    const candidates = [row.correctAnswerText, ...(row.acceptedAnswers ?? [])]
+      .filter((s): s is string => !!s);
+    for (const c of candidates) {
+      if (normalize(c) === typed) {
+        row.status = 'correct';
+        row.matchedWith = c;
+        row.input = c;  // normalize display to the canonical answer
+        this.rows.update(list => [...list]);  // trigger change detection
+        this.flashRow(row.id);
+        // Persist the correct answer to the session
+        this.recordAnswer(row.id, c);
+        // Auto-advance focus to next pending row
+        queueMicrotask(() => this.focusNextPending(row.id));
+        if (this.pendingCount() === 0) this.finishByCompletion();
+        return;
+      }
+    }
+  }
+
+  private flashRow(rowId: number): void {
+    queueMicrotask(() => {
+      const el = document.querySelector<HTMLElement>(`[data-row-id="${rowId}"]`);
+      el?.classList.add('just-matched');
+      setTimeout(() => el?.classList.remove('just-matched'), 800);
+    });
+  }
+
+  private focusNextPending(afterRowId: number): void {
+    const list = this.rows();
+    const idx = list.findIndex(r => r.id === afterRowId);
+    for (let i = idx + 1; i < list.length; i++) {
+      if (list[i].status === 'pending') {
+        document.querySelector<HTMLInputElement>(`[data-row-id="${list[i].id}"] input`)?.focus();
+        return;
+      }
+    }
+    // Wrap around
+    for (let i = 0; i < idx; i++) {
+      if (list[i].status === 'pending') {
+        document.querySelector<HTMLInputElement>(`[data-row-id="${list[i].id}"] input`)?.focus();
+        return;
+      }
+    }
+  }
+
+  private finishByCompletion(): void {
+    this.stopTimer();
+    this.finished.set(true);
+    this.toasts.success('🏁 Perfect run!');
+    const sid = this.sessionId();
+    if (sid) this.examService.complete(sid).subscribe({ error: () => {} });
+  }
+
+  /** User gives up on remaining — reveal all unanswered. */
+  revealAll(): void {
+    this.stopTimer();
+    // Record each still-pending row as an empty (wrong) attempt so stats update
+    for (const r of this.rows()) {
+      if (r.status === 'pending') this.recordAnswer(r.id, '');
+    }
+    this.rows.update(list => list.map(r => r.status === 'pending' ? ({ ...r, status: 'revealed' as Status }) : r));
+    this.finished.set(true);
+    const sid = this.sessionId();
+    if (sid) this.examService.complete(sid).subscribe({ error: () => {} });
+  }
+
+  /** Submit an answer to the backend so it flows into mistake-stats / SRS / daily goal. */
+  private recordAnswer(questionId: number, text: string): void {
+    const sid = this.sessionId();
+    if (!sid) return;  // offline — rely on client-side only
+    this.examService.submitAnswer({
+      sessionId: sid,
+      questionId,
+      textAnswer: text,
+    }).subscribe({ error: () => {} });
+  }
+
+  restart(): void {
+    // Reset the recording session on restart
+    this.sessionId.set(null);
+    this.stopTimer();
+    this.started.set(false);
+    this.finished.set(false);
+    this.timeLeft.set(0);
+    this.rows.update(list => {
+      const copy = list.map(r => ({ ...r, input: '', status: 'pending' as Status, matchedWith: null }));
+      copy.sort(() => Math.random() - 0.5);
+      return copy;
+    });
+  }
+
+  /** Reset with only the missed/revealed questions for a focused retry. */
+  retryMissedOnly(): void {
+    const missedIds = new Set(this.missedRows().map(r => r.id));
+    if (missedIds.size === 0) return;
+    this.sessionId.set(null);
+    this.stopTimer();
+    this.started.set(false);
+    this.finished.set(false);
+    this.timeLeft.set(0);
+    this.rows.update(list => {
+      const copy = list
+        .filter(r => missedIds.has(r.id))
+        .map(r => ({ ...r, input: '', status: 'pending' as Status, matchedWith: null }));
+      copy.sort(() => Math.random() - 0.5);
+      return copy;
+    });
+  }
+
+  timerDisplay(): string {
+    const t = this.timeLeft();
+    const m = Math.floor(t / 60); const s = t % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+}

@@ -27,6 +27,14 @@ public class User {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    @Column(name = "daily_goal", nullable = false)
+    @Builder.Default
+    private int dailyGoal = 20;
+
+    @Column(name = "weekly_goal", nullable = false)
+    @Builder.Default
+    private int weeklyGoal = 100;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

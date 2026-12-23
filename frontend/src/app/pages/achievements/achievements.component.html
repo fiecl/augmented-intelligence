@@ -1,0 +1,33 @@
+<div class="page-head">
+  <div>
+    <h1>🏆 Achievements</h1>
+    <p class="muted">Milestones you've reached (and some to aim for).</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else {
+  <div class="progress-tile">
+    <div class="progress-text">{{ earnedCount() }} / {{ catalog().length }} earned</div>
+    <div class="progress-bar">
+      <div class="progress-fill" [style.width.%]="(earnedCount() / catalog().length) * 100"></div>
+    </div>
+  </div>
+
+  <div class="achievements-grid">
+    @for (a of catalog(); track a.code) {
+      <div class="achievement-card" [class.earned]="a.earned" [class.locked]="!a.earned">
+        <div class="ach-icon">{{ a.icon }}</div>
+        <div class="ach-title">{{ a.title }}</div>
+        <div class="ach-desc muted">{{ a.description }}</div>
+        @if (a.earned && a.earnedAt) {
+          <div class="ach-earned">✓ Earned {{ a.earnedAt | date:'mediumDate' }}</div>
+        } @else {
+          <div class="ach-locked">🔒 Locked</div>
+        }
+      </div>
+    }
+  </div>
+}

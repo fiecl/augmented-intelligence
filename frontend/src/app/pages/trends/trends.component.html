@@ -1,0 +1,65 @@
+<div class="page-head">
+  <h1>📈 Accuracy Trends</h1>
+  <p class="muted">Weekly accuracy per category over the past {{ days() }} days. Click a legend chip to isolate it.</p>
+</div>
+
+<div class="controls">
+  <label>
+    Range:
+    <select [ngModel]="days()" (ngModelChange)="days.set($event); reload()">
+      <option [ngValue]="28">4 weeks</option>
+      <option [ngValue]="84">12 weeks</option>
+      <option [ngValue]="182">26 weeks</option>
+      <option [ngValue]="365">1 year</option>
+    </select>
+  </label>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading trends…</p>
+} @else if (series().length === 0) {
+  <div class="empty">
+    <p class="muted">No accuracy data yet. Answer some questions over a few days and your trend lines will appear here.</p>
+  </div>
+} @else {
+  <div class="chart-wrap">
+    <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="xMidYMid meet" class="chart">
+      <!-- Horizontal gridlines -->
+      @for (g of gridLines(); track g) {
+        <line [attr.x1]="padL" [attr.x2]="W - padR"
+              [attr.y1]="yOf(g)" [attr.y2]="yOf(g)"
+              class="grid-line" />
+        <text [attr.x]="padL - 8" [attr.y]="yOf(g) + 4" class="axis-label right">{{ (g * 100) | number:'1.0-0' }}%</text>
+      }
+      <!-- X axis labels -->
+      @for (b of xTicks(); track b) {
+        <text [attr.x]="xOf(b)" [attr.y]="H - padB + 18" class="axis-label">{{ formatWeek(b) }}</text>
+      }
+      <!-- Series lines -->
+      @for (s of series(); track s.categoryId; let i = $index) {
+        @if (isSelected(s.categoryId)) {
+          <path [attr.d]="pathFor(s)" [attr.stroke]="colorFor(i)" fill="none" stroke-width="2.5" class="series-line" />
+          @for (p of s.points; track p.bucketStart) {
+            <circle [attr.cx]="xOf(p.bucketStart)" [attr.cy]="yOf(p.accuracy)" r="3"
+                    [attr.fill]="colorFor(i)"
+                    class="series-dot">
+              <title>{{ s.categoryName }} · {{ formatWeek(p.bucketStart) }} · {{ (p.accuracy * 100) | number:'1.0-0' }}% ({{ p.correct }}/{{ p.answered }})</title>
+            </circle>
+          }
+        }
+      }
+    </svg>
+
+    <div class="legend-grid">
+      @for (s of series(); track s.categoryId; let i = $index) {
+        <button type="button" class="legend-chip"
+                [class.active]="isSelected(s.categoryId)"
+                (click)="toggleCategory(s.categoryId)">
+          <span class="swatch" [style.background]="colorFor(i)"></span>
+          <span class="name">{{ s.categoryName }}</span>
+          <span class="count muted small">({{ s.points.length }} wk)</span>
+        </button>
+      }
+    </div>
+  </div>
+}

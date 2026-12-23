@@ -15,6 +15,7 @@ public record ExamSessionDto(
         Instant completedAt,
         Instant expiresAt,
         Integer timeLimitMinutes,
+        Integer perQuestionSeconds,
         boolean timeExpired,
         int totalQuestions,
         int correctCount,

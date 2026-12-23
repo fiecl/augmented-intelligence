@@ -74,6 +74,8 @@ public class CategoryService {
                 .description(req.description())
                 .timeLimitMinutes(req.timeLimitMinutes())
                 .favorite(Boolean.TRUE.equals(req.favorite()))
+                .srsEnabled(Boolean.TRUE.equals(req.srsEnabled()))
+                .perQuestionSeconds(req.perQuestionSeconds())
                 .examDate(req.examDate())
                 .parent(parent)
                 .build();
@@ -98,6 +100,8 @@ public class CategoryService {
         c.setTimeLimitMinutes(req.timeLimitMinutes());
         if (req.favorite() != null) c.setFavorite(req.favorite());
         c.setExamDate(req.examDate());
+        if (req.srsEnabled() != null) c.setSrsEnabled(req.srsEnabled());
+        c.setPerQuestionSeconds(req.perQuestionSeconds());
         // Parent assignment — avoid cycles
         if (req.parentId() != null) {
             if (req.parentId().equals(id)) {
@@ -348,7 +352,9 @@ public class CategoryService {
                 questionRepository.countByCategoryIdAndFavoriteTrue(c.getId()),
                 c.getExamDate(),
                 c.getParent() != null ? c.getParent().getId() : null,
-                daysToExam
+                daysToExam,
+                c.isSrsEnabled(),
+                c.getPerQuestionSeconds()
         );
     }
 }

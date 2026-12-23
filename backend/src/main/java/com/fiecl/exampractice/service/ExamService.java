@@ -32,6 +32,8 @@ public class ExamService {
 
     private final CategoryRepository categoryRepository;
     private final QuestionRepository questionRepository;
+    private final SrsService srsService;
+    private final AchievementService achievementService;
     private final ExamSessionRepository sessionRepository;
     private final UserRepository userRepository;
     private final StreakService streakService;
@@ -52,7 +54,18 @@ public class ExamService {
         Long categoryIdForDto;
         Integer timeLimitMinutes = null;
 
-        if (specificIds) {
+        if (req.mode() == ExamMode.INTERLEAVED && req.categoryIds() != null && !req.categoryIds().isEmpty()) {
+            List<Question> picked = questionRepository.findRandomAcrossCategories(
+                    req.categoryIds(), limit == UNLIMITED ? 50 : limit);
+            if (picked.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "No questions in the selected categories");
+            }
+            questions = picked;
+            category = picked.get(0).getCategory();
+            categoryName = "Interleaved (" + req.categoryIds().size() + " categories)";
+            categoryIdForDto = category != null ? category.getId() : null;
+        } else if (specificIds) {
             // Explicit question list (e.g. "retake only what I got wrong").
             // We still scope to a category for the session row, when given one.
             List<Question> fetched = questionRepository.findAllById(req.questionIds());
@@ -121,14 +134,19 @@ public class ExamService {
                 .map(Question::getPoints)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // ACTUAL mode only persists a session when a real category is in play.
-        // A cross-category favorites exam, or a retake-specific-questions exam,
-        // is treated as practice (no history row to make sense of).
-        if (req.mode() == ExamMode.ACTUAL && category != null && !specificIds) {
+        // Persist a session for ACTUAL (with a real category) AND for QUICKFIRE
+        // (so QuickFire rounds contribute to history + dedicated QuickFire analytics).
+        boolean persistThis =
+                (req.mode() == ExamMode.ACTUAL && category != null && !specificIds) ||
+                (req.mode() == ExamMode.QUICKFIRE && category != null) ||
+                (req.mode() == ExamMode.SIMULATION && category != null) ||
+                (req.mode() == ExamMode.INTERLEAVED && category != null) ||
+                (req.mode() == ExamMode.LEECH_REVIEW && category != null);
+        if (persistThis) {
             ExamSession session = ExamSession.builder()
                     .user(user)
                     .category(category)
-                    .mode(ExamMode.ACTUAL)
+                    .mode(req.mode())
                     .startedAt(startedAt)
                     .expiresAt(expiresAt)
                     .totalQuestions(questions.size())
@@ -140,8 +158,9 @@ public class ExamService {
             sessionId = session.getId();
         }
 
+        Integer perQuestionSecondsDto = category != null ? category.getPerQuestionSeconds() : null;
         return new ExamSessionDto(sessionId, req.mode(), categoryIdForDto, categoryName,
-                startedAt, null, expiresAt, timeLimitMinutes, false,
+                startedAt, null, expiresAt, timeLimitMinutes, perQuestionSecondsDto, false,
                 questions.size(), 0,
                 BigDecimal.ZERO, pointsPossible, questionDtos);
     }
@@ -204,6 +223,15 @@ public class ExamService {
                 session.setCorrectCount(session.getCorrectCount() + 1);
             }
             session.setPointsEarned(session.getPointsEarned().add(pointsEarned));
+
+            // Spaced-repetition hook: update SRS state for this (user, question) if enabled
+            if (question.getCategory() != null && question.getCategory().isSrsEnabled()) {
+                int quality = srsService.qualityFromOutcome(fullyCorrect, pointsEarned.signum() > 0);
+                srsService.applyReview(session.getUser(), question, quality);
+            }
+
+            // Achievement check (best-effort)
+            try { achievementService.checkAfterAnswer(session.getUser()); } catch (Exception ignored) {}
         }
 
         return new AnswerResultDto(
@@ -605,6 +633,8 @@ public class ExamService {
                     && session.getCompletedAt().isAfter(session.getExpiresAt())) {
                 session.setTimeExpired(true);
             }
+            // Achievement check on session completion (best-effort)
+            try { achievementService.checkAfterSession(session.getUser(), session); } catch (Exception ignored) {}
         }
 
         return toSessionSummary(session);
@@ -697,6 +727,7 @@ public class ExamService {
                 s.getCompletedAt(),
                 s.getExpiresAt(),
                 s.getCategory().getTimeLimitMinutes(),
+                s.getCategory().getPerQuestionSeconds(),
                 s.isTimeExpired(),
                 s.getTotalQuestions(),
                 s.getCorrectCount(),

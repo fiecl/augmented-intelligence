@@ -69,6 +69,46 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/geography/geography.component').then(m => m.GeographyComponent)
   },
   {
+    path: 'quickfire/:categoryId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/quickfire/quickfire.component').then(m => m.QuickFireComponent)
+  },
+  {
+    path: 'quickfire/:categoryId/stats',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/quickfire-stats/quickfire-stats.component').then(m => m.QuickFireStatsComponent)
+  },
+  {
+    path: 'leech-review',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/leech-review/leech-review.component').then(m => m.LeechReviewComponent)
+  },
+  {
+    path: 'trends',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/trends/trends.component').then(m => m.TrendsComponent)
+  },
+  {
+    path: 'heatmap',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/heatmap/heatmap.component').then(m => m.HeatmapComponent)
+  },
+  {
+    path: 'achievements',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/achievements/achievements.component').then(m => m.AchievementsComponent)
+  },
+  {
+    path: 'drill',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/drill/drill.component').then(m => m.DrillComponent)
+  },
+  {
+    path: 'bank-health',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/bank-health/bank-health.component').then(m => m.BankHealthComponent)
+  },
+  {
     path: 'question-analytics',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/question-analytics/question-analytics.component').then(m => m.QuestionAnalyticsComponent)

@@ -35,4 +35,75 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
             nativeQuery = true)
     List<Question> findRandomAcross(@Param("limit") int limit);
 
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT q.difficulty AS d, CASE WHEN q.image_url IS NOT NULL OR EXISTS (SELECT 1 FROM question_images qi WHERE qi.question_id = q.id) THEN 1 ELSE 0 END AS has_img, COUNT(*) AS n " +
+        "FROM questions q GROUP BY q.difficulty, has_img",
+        nativeQuery = true)
+    List<Object[]> healthBreakdown();
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT c.id, c.name, COUNT(q.id) AS n " +
+        "FROM categories c LEFT JOIN questions q ON q.category_id = c.id " +
+        "GROUP BY c.id, c.name " +
+        "HAVING SUM(CASE WHEN q.difficulty = 'HARD' THEN 1 ELSE 0 END) = 0 AND COUNT(q.id) > 0 " +
+        "ORDER BY n DESC",
+        nativeQuery = true)
+    List<Object[]> categoriesWithoutHard();
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT c.id, c.name FROM categories c LEFT JOIN questions q ON q.category_id = c.id " +
+        "GROUP BY c.id, c.name HAVING COUNT(q.id) = 0",
+        nativeQuery = true)
+    List<Object[]> emptyCategories();
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT COUNT(*) FROM questions q WHERE NOT EXISTS (" +
+        "  SELECT 1 FROM exam_answers ea JOIN exam_sessions es ON es.id = ea.session_id " +
+        "  WHERE ea.question_id = q.id AND es.user_id = :userId)",
+        nativeQuery = true)
+    long countNeverAnsweredByUser(@org.springframework.data.repository.query.Param("userId") Long userId);
+
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT q.id FROM questions q WHERE NOT EXISTS (" +
+        "  SELECT 1 FROM exam_answers ea JOIN exam_sessions es ON es.id = ea.session_id " +
+        "  WHERE ea.question_id = q.id AND es.user_id = :userId) ORDER BY RANDOM() LIMIT :limit",
+        nativeQuery = true)
+    List<Long> neverAnsweredByUser(@org.springframework.data.repository.query.Param("userId") Long userId,
+                                   @org.springframework.data.repository.query.Param("limit") int limit);
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT id FROM questions ORDER BY created_at DESC LIMIT :limit",
+        nativeQuery = true)
+    List<Long> recentlyCreated(@org.springframework.data.repository.query.Param("limit") int limit);
+
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT q.id, q.category_id, c.name, q.question_text, q.correct_answer_text, " +
+        "       (q.image_url IS NOT NULL AND LENGTH(q.image_url) > 0) AS has_image, " +
+        "       q.question_type, q.difficulty, q.favorite " +
+        "FROM questions q JOIN categories c ON c.id = q.category_id " +
+        "WHERE LOWER(q.question_text) LIKE LOWER(CONCAT('%', :q, '%')) " +
+        "   OR LOWER(q.correct_answer_text) LIKE LOWER(CONCAT('%', :q, '%')) " +
+        "ORDER BY q.updated_at DESC LIMIT :limit",
+        nativeQuery = true)
+    java.util.List<Object[]> searchByText(@org.springframework.data.repository.query.Param("q") String query,
+                                          @org.springframework.data.repository.query.Param("limit") int limit);
+
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT COUNT(*) FROM questions q WHERE q.category_id = :categoryId AND NOT EXISTS (" +
+        "  SELECT 1 FROM exam_answers ea JOIN exam_sessions es ON es.id = ea.session_id " +
+        "  WHERE ea.question_id = q.id AND es.user_id = :userId)",
+        nativeQuery = true)
+    long countNeverAnsweredInCategory(@org.springframework.data.repository.query.Param("userId") Long userId,
+                                      @org.springframework.data.repository.query.Param("categoryId") Long categoryId);
+
+
+    @Query(value = "SELECT * FROM questions WHERE category_id IN (:ids) ORDER BY RANDOM() LIMIT :limit",
+            nativeQuery = true)
+    List<com.fiecl.exampractice.domain.Question> findRandomAcrossCategories(
+            @Param("ids") java.util.List<Long> ids, @Param("limit") int limit);
+
 }

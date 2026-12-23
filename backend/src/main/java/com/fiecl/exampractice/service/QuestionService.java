@@ -142,8 +142,27 @@ public class QuestionService {
 
     /** Bulk field update: any of favorite / points / scoringMode. Null fields are skipped. */
     @Transactional
-    public int bulkUpdate(List<Long> ids, Boolean favorite, BigDecimal points, ScoringMode scoringMode) {
+    public int bulkUpdate(List<Long> ids, Boolean favorite, BigDecimal points, ScoringMode scoringMode,
+                          String difficulty, Long categoryId) {
         if (ids == null || ids.isEmpty()) return 0;
+        // Resolve target category once (if provided)
+        com.fiecl.exampractice.domain.Category targetCategory = null;
+        if (categoryId != null) {
+            targetCategory = categoryRepository.findById(categoryId).orElse(null);
+            if (targetCategory == null) return 0;  // bad target → no-op
+        }
+        // Normalize difficulty input (blank/"NONE" → clear)
+        String difficultyNormalized = difficulty;
+        boolean clearDifficulty = false;
+        if (difficulty != null) {
+            String d = difficulty.trim();
+            if (d.isEmpty() || "NONE".equalsIgnoreCase(d)) {
+                clearDifficulty = true;
+                difficultyNormalized = null;
+            } else {
+                difficultyNormalized = d.toUpperCase();
+            }
+        }
         int n = 0;
         for (Long id : ids) {
             Question q = questionRepository.findById(id).orElse(null);
@@ -151,6 +170,9 @@ public class QuestionService {
             if (favorite != null) q.setFavorite(favorite);
             if (points != null && points.signum() > 0) q.setPoints(points);
             if (scoringMode != null) q.setScoringMode(scoringMode);
+            if (clearDifficulty) q.setDifficulty(null);
+            else if (difficultyNormalized != null) q.setDifficulty(difficultyNormalized);
+            if (targetCategory != null) q.setCategory(targetCategory);
             n++;
         }
         return n;

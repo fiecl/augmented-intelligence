@@ -1,0 +1,48 @@
+<div class="page-head">
+  <h1>🩹 Leech Review</h1>
+  <p class="muted">Questions you've gotten wrong 3+ times with under 40% accuracy, or 3+ wrong in a row. These are where review pays off most.</p>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading your weakest questions…</p>
+} @else if (leeches().length === 0) {
+  <div class="card empty">
+    <h2>🎉 No leeches!</h2>
+    <p class="muted">You've been doing great — nothing has hit the leech criteria (≥3 wrong attempts AND under 40% accuracy, OR 3+ consecutive wrong).</p>
+  </div>
+} @else {
+  <div class="summary">
+    <strong>{{ leeches().length }}</strong> leech{{ leeches().length === 1 ? '' : 'es' }} found.
+    <button type="button" class="btn btn-primary"
+            [disabled]="starting()"
+            (click)="startReview()">
+      {{ starting() ? 'Starting…' : 'Review weakest 20 now →' }}
+    </button>
+  </div>
+
+  <div class="leech-list">
+    @for (l of leeches(); track l.questionId) {
+      <div class="leech-card" [attr.data-severity]="severity(l)">
+        <div class="severity-bar"></div>
+        <div class="leech-body">
+          <div class="leech-text">{{ l.questionText }}</div>
+          <div class="leech-meta">
+            <span class="cat-chip">{{ l.categoryName }}</span>
+            <span class="type-chip">{{ l.type }}</span>
+            @if (l.difficulty) { <span class="diff-chip">{{ l.difficulty }}</span> }
+            @if (l.consecutiveWrong >= 3) {
+              <span class="streak">🔥 {{ l.consecutiveWrong }} wrong in a row</span>
+            }
+          </div>
+        </div>
+        <div class="leech-stats">
+          <div class="acc">{{ (l.accuracy * 100) | number:'1.0-0' }}%</div>
+          <div class="muted small">{{ l.timesWrong }}/{{ l.timesAnswered }} wrong</div>
+          @if (l.categoryId) {
+            <a [routerLink]="['/manage', l.categoryId]" [fragment]="'q-' + l.questionId" class="link">Edit →</a>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

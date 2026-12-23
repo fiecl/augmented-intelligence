@@ -9,6 +9,9 @@ export interface Category {
   examDate: string | null;      // ISO date "YYYY-MM-DD"
   parentId: number | null;
   daysToExam: number | null;    // computed by server
+  srsEnabled: boolean;
+  perQuestionSeconds: number | null;
+  srsDueCount?: number;        // enriched client-side from /api/srs/due-counts
 }
 
 export interface CategoryNode extends Category {

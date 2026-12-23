@@ -29,6 +29,14 @@
                    (keydown.enter)="saveRename()" />
           </label>
           <label>
+            <span class="field-label">⏲ Per-question seconds <small class="muted">— leave blank for no per-question timer</small></span>
+            <input type="number" min="5" max="300" step="5"
+                   [(ngModel)]="renamePerQuestionSeconds"
+                   [ngModelOptions]="{ standalone: true }"
+                   placeholder="e.g. 30"
+                   (keydown.enter)="saveRename()" />
+          </label>
+          <label>
             <span class="field-label">🗓 Exam date <small class="muted">— for countdown; leave blank to disable</small></span>
             <input type="date"
                    [(ngModel)]="renameExamDate"
@@ -42,6 +50,13 @@
                 <option [ngValue]="other.id">{{ other.name }}</option>
               }
             </select>
+          </label>
+          <label class="srs-toggle-label">
+            <input type="checkbox" [(ngModel)]="renameSrsEnabled" [ngModelOptions]="{ standalone: true }" />
+            <span>
+              <strong>📅 Enable Spaced Repetition</strong>
+              <small class="muted"> — answers here update an SM-2 schedule; a "Due" button appears when questions are ripe for review</small>
+            </span>
           </label>
         </div>
         <div class="rename-actions">
@@ -140,7 +155,9 @@
           <textarea rows="3"
                     [(ngModel)]="formText"
                     [ngModelOptions]="{ standalone: true }"
-                    (input)="onClozeTextChange()"></textarea>
+                    (input)="onClozeTextChange()"
+                    (paste)="onEditorPaste($event)"
+                    title="Tip: Ctrl+V an image here to attach it to this question"></textarea>
           @if (formType === 'CLOZE') {
             <small class="muted">
               Write <code>___</code> (three underscores) wherever a blank should appear.
@@ -561,22 +578,73 @@
 
     @if (selectedCount() > 0) {
       <div class="bulk-toolbar">
+        <span class="bulk-count"><strong>{{ selectedCount() }}</strong> selected</span>
+
+        <!-- Favorite / Unfavorite -->
         <button class="btn btn-secondary btn-sm" [disabled]="bulkBusy()"
-                (click)="bulkSetFavorite(true)">★ Favorite</button>
+                (click)="bulkSetFavorite(true)" title="Mark favorite">★ Favorite</button>
         <button class="btn btn-secondary btn-sm" [disabled]="bulkBusy()"
-                (click)="bulkSetFavorite(false)">☆ Unfavorite</button>
+                (click)="bulkSetFavorite(false)" title="Remove favorite">☆ Unfavorite</button>
+
+        <!-- Difficulty dropdown -->
+        <select class="btn btn-secondary btn-sm bulk-select" [disabled]="bulkBusy()"
+                (change)="bulkSetDifficulty($any($event.target).value); $any($event.target).selectedIndex = 0"
+                title="Set difficulty">
+          <option value="" selected>Set difficulty…</option>
+          <option value="EASY">🟢 Easy</option>
+          <option value="MEDIUM">🟡 Medium</option>
+          <option value="HARD">🔴 Hard</option>
+          <option value="NONE">— Clear difficulty —</option>
+        </select>
+
+        <!-- Move to category dropdown -->
+        @if (allCategoriesForParent().length > 0) {
+          <select class="btn btn-secondary btn-sm bulk-select" [disabled]="bulkBusy()"
+                  (change)="bulkMoveToCategory(+$any($event.target).value); $any($event.target).selectedIndex = 0"
+                  title="Move selected to a different category">
+            <option value="" selected>Move to category…</option>
+            @for (c of allCategoriesForParent(); track c.id) {
+              <option [value]="c.id">→ {{ c.name }}</option>
+            }
+          </select>
+        }
+
+        <!-- Points + scoring -->
         <button class="btn btn-secondary btn-sm" [disabled]="bulkBusy()"
-                (click)="bulkSetPoints()">Set points…</button>
-        <select class="btn btn-secondary btn-sm scoring-select" [disabled]="bulkBusy()"
-                (change)="bulkSetScoringMode($any($event.target).value); $any($event.target).selectedIndex = 0">
+                (click)="bulkSetPoints()" title="Set points per question">Set points…</button>
+        <select class="btn btn-secondary btn-sm bulk-select" [disabled]="bulkBusy()"
+                (change)="bulkSetScoringMode($any($event.target).value); $any($event.target).selectedIndex = 0"
+                title="Set scoring mode">
           <option value="" selected>Set scoring…</option>
           <option value="BINARY">BINARY</option>
           <option value="PARTIAL">PARTIAL</option>
           <option value="RIGHT_MINUS_WRONG">RIGHT_MINUS_WRONG</option>
         </select>
+
+        <!-- Delete (danger) -->
         <button class="btn btn-danger btn-sm" [disabled]="bulkBusy()"
-                (click)="bulkDelete()">Delete selected</button>
-        <button class="btn btn-ghost btn-sm" (click)="clearSelection()">Cancel</button>
+                (click)="bulkDelete()" title="Delete selected questions">🗑 Delete</button>
+
+        <!-- Cancel / clear -->
+        <button class="btn btn-ghost btn-sm" (click)="clearSelection()" title="Clear selection">Cancel</button>
+      </div>
+    }
+
+    <!-- Select all / select none controls — visible when there are questions, always -->
+    @if (filteredQuestions().length > 0) {
+      <div class="bulk-select-row">
+        <button type="button" class="link-btn" (click)="selectAllVisible(true)"
+                [disabled]="bulkBusy()"
+                title="Select all questions currently visible (matches your filter/search)">
+          ☑ Select all visible ({{ filteredQuestions().length }})
+        </button>
+        @if (selectedCount() > 0) {
+          <button type="button" class="link-btn" (click)="selectAllVisible(false)"
+                  [disabled]="bulkBusy()"
+                  title="Deselect all currently visible">
+            ☐ Deselect visible
+          </button>
+        }
       </div>
     }
 
@@ -588,6 +656,9 @@
                    [checked]="isSelected(q.id)"
                    (change)="toggleSelected(q.id)" />
             <span class="q-number">{{ i + 1 }}</span>
+            @if (duplicateOf(q.id); as dupId) {
+              <span class="duplicate-chip" [title]="'Near-duplicate of question #' + dupId">⚠ Similar to #{{ dupId }}</span>
+            }
             <span class="type-badge"
                   [class.mc]="q.type === 'MULTIPLE_CHOICE'"
                   [class.id]="q.type === 'IDENTIFICATION'"

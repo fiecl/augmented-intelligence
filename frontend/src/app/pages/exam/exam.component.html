@@ -55,7 +55,11 @@
     <div class="header">
       <div>
         <h2>{{ sess.categoryName }}</h2>
-        <p class="muted mode-tag">{{ sess.mode }}</p>
+        <p class="muted mode-tag">{{ sess.mode }}
+          @if (sess.mode === 'SIMULATION') {
+            <span class="sim-badge" title="Simulation mode — no feedback until the end">🎓 Simulation</span>
+          }
+        </p>
       </div>
       <div class="header-right">
         @if (timerDisplay()) {
@@ -63,6 +67,12 @@
                [class.low]="timerLow()"
                [class.expired]="timeExpired()">
             ⏱ {{ timerDisplay() }}
+          </div>
+        }
+        @if (perQuestionTimeLeft() !== null) {
+          <div class="timer-badge pq-timer"
+               [class.low]="(perQuestionTimeLeft() ?? 999) <= 5">
+            ⏲ {{ perQuestionTimeLeft() }}s
           </div>
         }
         <button type="button" class="panel-toggle" (click)="panelOpen.set(!panelOpen())"
@@ -310,8 +320,9 @@
         </ol>
       }
 
-      <!-- Feedback -->
+      <!-- Feedback (hidden in SIMULATION mode — only shown at end) -->
       @if (res; as r) {
+        @if (sess.mode !== 'SIMULATION') {
         <div class="feedback" [class.correct]="r.correct" [class.partial]="!r.correct && r.pointsEarned > 0" [class.wrong]="!r.correct && r.pointsEarned === 0">
           <div class="verdict">
             @if (r.correct) { ✓ Correct — {{ r.pointsEarned }} / {{ r.pointsPossible }} pts }
@@ -376,12 +387,13 @@
             }
           }
         </div>
+        }
       }
 
       <!-- Actions -->
       <div class="actions">
         @if (res === null) {
-          <button class="btn" (click)="submitAnswer()" [disabled]="!canSubmit()">
+          <button class="btn" (click)="submitAnswer()" [disabled]="!canSubmit() || res !== null" [title]="res !== null ? 'Already answered — move to another question or finish' : ''">
             Submit answer
           </button>
         } @else {

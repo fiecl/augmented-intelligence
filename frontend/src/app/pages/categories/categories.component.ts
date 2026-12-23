@@ -3,15 +3,21 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
+import { InterleavedLauncherComponent } from '../../components/interleaved-launcher/interleaved-launcher.component';
 import { QuestionService } from '../../services/question.service';
 import { ToastService } from '../../services/toast.service';
+import { SrsService } from '../../services/srs.service';
+import { ExtrasService } from '../../services/extras.service';
+import { ExtrasV2Service } from '../../services/extras-v2.service';
+import { CategoryMastery } from '../../models/extras-v2.model';
+import { DailyGoalRingComponent } from '../../components/daily-goal-ring/daily-goal-ring.component';
 import { Category, CategoryNode } from '../../models/category.model';
 import { ExamMode } from '../../models/exam.model';
 
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [CommonModule, NgTemplateOutlet, FormsModule, RouterLink],
+  imports: [CommonModule, NgTemplateOutlet, FormsModule, RouterLink, DailyGoalRingComponent, InterleavedLauncherComponent],
   templateUrl: './categories.component.html',
   styleUrl: './categories.component.scss'
 })
@@ -19,9 +25,17 @@ export class CategoriesComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly questionService = inject(QuestionService);
   private readonly toastService = inject(ToastService);
+  private readonly srsService = inject(SrsService);
+  private readonly extrasService = inject(ExtrasService);
+  private readonly extrasV2 = inject(ExtrasV2Service);
   private readonly router = inject(Router);
 
   categories = signal<Category[]>([]);
+
+  /** Visual density of the category grid: comfy (default) → compact → dense. */
+  density = signal<'comfortable' | 'compact' | 'dense'>(
+    (localStorage.getItem('categoryDensity') as any) || 'comfortable'
+  );
 
   // New category modal state
   newCategoryModalOpen = signal(false);
@@ -33,6 +47,11 @@ export class CategoriesComponent implements OnInit {
   newCategoryTimeLimit: number | null = null;
   newCategoryExamDate: string | null = null;
   mistakeSummary = signal<Map<number, { wrong: number; total: number }>>(new Map());
+  srsDueCounts = signal<Record<number, number>>({});
+  masteryByCategory = signal<Map<number, CategoryMastery>>(new Map());
+  studyPlanOpen = signal<any | null>(null);
+  interleavedOpen = signal(false);
+  totalSrsDueCount = () => Object.values(this.srsDueCounts()).reduce((a, b) => a + b, 0);
   loading = signal(true);
   error = signal<string | null>(null);
   exporting = signal<number | null>(null);
@@ -106,6 +125,8 @@ export class CategoriesComponent implements OnInit {
     this.loadMistakeSummary();
     this.reload();
     this.refreshFavCount();
+    this.loadSrsDueCounts();
+    this.loadMastery();
   }
 
   reload(): void {
@@ -270,6 +291,11 @@ export class CategoriesComponent implements OnInit {
     URL.revokeObjectURL(url);
   }
 
+  setDensity(d: 'comfortable' | 'compact' | 'dense'): void {
+    this.density.set(d);
+    localStorage.setItem('categoryDensity', d);
+  }
+
   openNewCategoryModal(): void {
     this.newCategoryName = '';
     this.newCategoryDescription = '';
@@ -345,4 +371,95 @@ export class CategoriesComponent implements OnInit {
       error: () => this.toastService.error('Could not load hardest questions')
     });
   }
+
+  loadSrsDueCounts(): void {
+    this.srsService.dueCountsByCategory().subscribe({
+      next: counts => this.srsDueCounts.set(counts),
+      error: () => {}
+    });
+  }
+
+  srsDueFor(categoryId: number): number {
+    return this.srsDueCounts()[categoryId] ?? 0;
+  }
+
+  startSrsDueInCategory(category: Category): void {
+    this.srsService.dueInCategory(category.id).subscribe({
+      next: ids => {
+        if (ids.length === 0) {
+          this.toastService.info('No questions due yet in this category — come back later!');
+          return;
+        }
+        sessionStorage.setItem('retryIds', JSON.stringify({ categoryId: category.id, ids }));
+        this.router.navigate(['/exam', category.id, 'PRACTICE'], {
+          queryParams: { retryHardest: '1' }
+        });
+      },
+      error: () => this.toastService.error('Could not load due questions')
+    });
+  }
+
+  startSrsDueAll(): void {
+    this.srsService.dueAll().subscribe({
+      next: ids => {
+        if (ids.length === 0) {
+          this.toastService.info('Nothing due right now across your SRS categories — nice work!');
+          return;
+        }
+        sessionStorage.setItem('retryIds', JSON.stringify({ categoryId: null, ids }));
+        this.router.navigate(['/exam', 'all', 'PRACTICE'], {
+          queryParams: { retryHardest: '1' }
+        });
+      },
+      error: () => this.toastService.error('Could not load due questions')
+    });
+  }
+
+  startDailyPick(): void {
+    this.extrasService.dailyPick(10).subscribe({
+      next: ids => {
+        if (ids.length === 0) {
+          this.toastService.info('No pick available — add or practice some questions first.');
+          return;
+        }
+        sessionStorage.setItem('retryIds', JSON.stringify({ categoryId: null, ids }));
+        this.router.navigate(['/exam', 'all', 'PRACTICE'], {
+          queryParams: { retryHardest: '1' }
+        });
+      },
+      error: () => this.toastService.error('Could not load daily pick')
+    });
+  }
+
+  startQuickFire(category: Category): void {
+    this.router.navigate(['/quickfire', category.id]);
+  }
+
+  loadMastery(): void {
+    this.extrasV2.mastery().subscribe({
+      next: list => {
+        const m = new Map<number, CategoryMastery>();
+        for (const x of list) m.set(x.categoryId, x);
+        this.masteryByCategory.set(m);
+      },
+      error: () => {}
+    });
+  }
+
+  masteryFor(categoryId: number): CategoryMastery | null {
+    return this.masteryByCategory().get(categoryId) ?? null;
+  }
+
+  simulateExam(category: Category): void {
+    this.router.navigate(['/exam', category.id, 'SIMULATION']);
+  }
+
+  openStudyPlan(category: Category): void {
+    this.extrasV2.studyPlan(category.id).subscribe({
+      next: p => this.studyPlanOpen.set(p),
+      error: () => this.toastService.error('Could not load study plan')
+    });
+  }
+
+  closeStudyPlan(): void { this.studyPlanOpen.set(null); }
 }

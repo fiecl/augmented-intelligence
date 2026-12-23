@@ -95,6 +95,8 @@ export class ExamComponent implements OnInit, OnDestroy {
 
   result = signal<AnswerResult | null>(null);
   correctCount = signal(0);
+  perQuestionTimeLeft = signal<number | null>(null);
+  private perQuestionTimer: any = null;
   pointsEarnedTotal = signal(0);
   finished = signal(false);
 
@@ -195,11 +197,27 @@ export class ExamComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const rawCategoryId = this.route.snapshot.paramMap.get('categoryId');
     const mode = this.route.snapshot.paramMap.get('mode') as ExamMode;
+    const preloadFlag = this.route.snapshot.queryParamMap.get('preloadSession') === '1';
+    if (preloadFlag) {
+      try {
+        const raw = sessionStorage.getItem('interleaved-session');
+        if (raw) {
+          const session = JSON.parse(raw);
+          sessionStorage.removeItem('interleaved-session');
+          this.session.set(session);
+          this.loading.set(false);
+          this.initTimer(session);
+          this.initPerQuestionState();
+          this.studyTracker.start();
+          return;
+        }
+      } catch {}
+    }
     const flagged = this.route.snapshot.queryParamMap.get('flagged') === '1';
     const retakeSessionId = this.route.snapshot.queryParamMap.get('retake');
     const retryHardest = this.route.snapshot.queryParamMap.get('retryHardest') === '1';
 
-    if (!rawCategoryId || (mode !== 'PRACTICE' && mode !== 'ACTUAL')) {
+    if (!rawCategoryId || (mode !== 'PRACTICE' && mode !== 'ACTUAL' && mode !== 'SIMULATION' && mode !== 'INTERLEAVED' && mode !== 'LEECH_REVIEW')) {
       this.router.navigate(['/categories']);
       return;
     }
@@ -301,6 +319,9 @@ export class ExamComponent implements OnInit, OnDestroy {
     const q = this.currentQuestion();
     const s = this.session();
     if (!q || !s) return;
+    // Guard: if this question was already submitted, don't re-submit.
+    // Without this, navigating back and clicking Submit again inflated correctCount.
+    if (this.resultByQ().has(q.id)) return;
 
     const payload: SubmitAnswerRequest = {
       sessionId: s.sessionId,
@@ -785,6 +806,29 @@ export class ExamComponent implements OnInit, OnDestroy {
   speakCurrent(): void {
     const q = this.currentQuestion(); if (!q) return;
     if (this.tts.speaking()) this.tts.stop(); else this.tts.speak(q.text);
+  }
+
+  resetPerQuestionTimer(): void {
+    if (this.perQuestionTimer) { clearInterval(this.perQuestionTimer); this.perQuestionTimer = null; }
+    const s = this.session();
+    if (!s || !s.perQuestionSeconds || s.perQuestionSeconds <= 0) {
+      this.perQuestionTimeLeft.set(null);
+      return;
+    }
+    this.perQuestionTimeLeft.set(s.perQuestionSeconds);
+    this.perQuestionTimer = setInterval(() => {
+      const t = (this.perQuestionTimeLeft() ?? 0) - 1;
+      this.perQuestionTimeLeft.set(t);
+      if (t <= 0) {
+        clearInterval(this.perQuestionTimer);
+        this.perQuestionTimer = null;
+        // Auto-skip when time's up — submit if answered, otherwise just move on
+        if (this.result() === null) {
+          // Flag a no-answer: just move to next question
+          this.next();
+        }
+      }
+    }, 1000);
   }
 
   goHome(): void { this.router.navigate(['/categories']); }

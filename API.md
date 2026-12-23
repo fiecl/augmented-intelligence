@@ -703,6 +703,72 @@ A quick reference to the newer endpoints added after the initial API doc. Each r
 - `POST /api/streak/study-time` — Record minutes studied. Body: `{ minutes: int }`.
 - `GET /api/streak/heatmap?days=180` — Daily minutes for the last N days: `[{ date: "YYYY-MM-DD", minutes: int }, ...]`.
 
+### QuickFire Analytics
+
+- `GET /api/quickfire/sessions/category/{id}` — Last 25 QuickFire rounds in a category: `[{ sessionId, startedAt, completedAt, totalQuestions, correctCount, accuracy }, ...]`.
+- `GET /api/quickfire/question-stats/category/{id}` — Per-question wrong-rate within QuickFire sessions only: `[{ questionId, questionText, correctAnswerText, totalAttempts, wrongCount, wrongRate }, ...]`. Sorted worst-first; never-attempted questions at the bottom.
+
+Session details drill via the regular session-detail endpoint: `GET /api/exams/sessions/{sessionId}`. QuickFire sessions have `mode = QUICKFIRE` which clients can use to filter or tag them.
+
+### Leeches, heatmap, trends, interleaved
+
+- `GET /api/leeches?limit=20` — Questions the user keeps getting wrong. Primary filter: ≥3 attempts with <40% accuracy OR ≥3 consecutive wrong. Returns a list of `LeechDto { questionId, categoryId, categoryName, questionText, type, difficulty, timesAnswered, timesWrong, accuracy, consecutiveWrong }` sorted most-struggling-first.
+- `GET /api/activity/heatmap?days=182` — Daily activity counts over the last N days (7-400, default 182). Returns a dense `HeatmapCellDto[] { date (YYYY-MM-DD), count }` — one entry per day including zeros.
+- `GET /api/trends/accuracy?days=84` — Weekly bucketed accuracy per category over the last N days (14-365, default 84). Returns `TrendSeriesDto[] { categoryId, categoryName, points: TrendPointDto[] { bucketStart, answered, correct, accuracy } }`.
+
+### Interleaved exam start
+
+- `POST /api/exam/start` — The existing start endpoint accepts a new shape: `{ mode: "INTERLEAVED", categoryIds: [1,2,3], questionLimit?: 20 }` to pull a shuffled set of questions drawn from the chosen category set. Session persists with the first question's category as its primary.
+- `POST /api/exam/start` — Also accepts `{ mode: "LEECH_REVIEW", questionIds: [...] }` — frontend sources these from `/api/leeches`.
+
+### Global question search
+
+- `GET /api/search/questions?q=<text>&limit=25` — Search questions across every category by text. Case-insensitive LIKE match against question text + correct answer. Returns up to 25 results sorted by most-recently-updated.
+
+### Achievements
+
+- `GET /api/achievements` — User's earned badges sorted newest-first.
+- `GET /api/achievements/catalog` — Full badge catalog with earned/locked state for the current user.
+
+### Study plan
+
+- `GET /api/study-plan/category/{id}` — Generates a daily study plan for a category. Returns `{ totalQuestions, neverAnswered, daysToExam, questionsPerDay, recommendation }`.
+
+### Category mastery
+
+- `GET /api/mastery` — Rolling 90-day accuracy per category. Returns a list of `{ categoryId, categoryName, totalAnswers, correctAnswers, accuracy, level }` where `level` is one of `NEW | STRUGGLING | LEARNING | PROFICIENT | MASTERED`.
+
+### Weekly goal
+
+- `GET /api/goal/weekly` — `{ weeklyGoal, answeredThisWeek, pctComplete }` — rolling 7-day window.
+- `PUT /api/goal/weekly` — Body `{ goal: int }` (1-2000). Returns updated summary.
+
+### Daily goal
+
+- `GET /api/goal/today` — Daily question goal summary: `{ dailyGoal, answeredToday, pctComplete }`.
+- `PUT /api/goal` — Body: `{ goal: int }`. Sets a new daily goal (1-500). Returns the updated summary.
+
+### Question Bank Health
+
+- `GET /api/bank-health` — Aggregate view of your question bank: counts by difficulty, images, never-attempted, and lists of gap categories (without HARD questions, empty).
+
+### Daily review pick
+
+- `GET /api/daily-pick?limit=10` — Curated playlist IDs mixing longest-not-seen, lowest-accuracy, never-answered, and recently-created.
+
+### Timed drill
+
+- `POST /api/drill/scores` — Save a drill run. Body: `{ correctCount, totalAnswered, durationSeconds }`.
+- `GET /api/drill/scores/best` — Top 5 drill runs for the user.
+
+### Spaced Repetition (SRS)
+
+- `GET /api/srs/due/category/{id}` — Question IDs due for review in a specific category, ordered by most overdue first.
+- `GET /api/srs/due/all` — Due question IDs across every SRS-enabled category the user has.
+- `GET /api/srs/due-counts` — Map of `categoryId → dueCount` for every SRS-enabled category with at least one due question.
+
+SRS is opt-in per category via `categories.srs_enabled` (settable via `PUT /api/categories/{id}` with `srsEnabled: true`). When enabled, answering a question in that category automatically runs SM-2 against the (user, question) pair — no separate "review" endpoint is needed.
+
 ### Geography
 
 - `POST /api/geography/scores` — Record a Geography Challenge round. Body: `{ mode, region, viewMode, correctCount, totalCount, durationSeconds }`.

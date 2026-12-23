@@ -156,6 +156,11 @@ All schema changes go through Flyway:
 - `V13__geography_scores.sql` — `geography_scores` table for the Geography Challenge
 - `V14__question_images.sql` — multi-image support via `question_images` table (back-compat with legacy single `image_url`)
 - `V15__question_updated_at.sql` — `updated_at` timestamp on questions (feeds the "🕐 Recently edited" Manage sort)
+- `V16__spaced_repetition.sql` — opt-in per-category `srs_enabled` flag + `question_srs` table for SM-2 state (repetitions, interval, ease factor, next-review timestamp)
+- `V17__daily_goal_timers_drill.sql` — `users.daily_goal` for the daily-questions target, `categories.per_question_seconds` for per-question countdown, `drill_scores` table for 60-second drill mode
+- `V18__quickfire_mode.sql` — widens `exam_sessions.mode` CHECK constraint to allow `QUICKFIRE`, so Quick-fire Identification rounds can be filtered separately from regular Practice
+- `V20__interleaved_and_activity.sql` — widens `exam_sessions.mode` CHECK constraint to allow `INTERLEAVED` (mixed-category practice) and `LEECH_REVIEW` (targeted weak-question review); adds `idx_exam_answers_answered_at` and `idx_exam_sessions_user_started` to speed up heatmap/trends queries.
+- `V19__simulation_achievements_weekly.sql` — adds `SIMULATION` to the `exam_sessions.mode` CHECK constraint (for the exam-simulation mode), adds `users.weekly_goal INT` for weekly-goal tracking, creates the `achievements` table for the badge system
 
 Spring Boot runs pending migrations on startup. `spring.jpa.hibernate.ddl-auto: validate` enforces that entities match the schema.
 

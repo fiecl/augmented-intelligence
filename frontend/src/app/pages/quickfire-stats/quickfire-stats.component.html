@@ -1,0 +1,95 @@
+<div class="page-head">
+  <div>
+    <h1>📝 QuickFire Analytics</h1>
+    @if (category(); as c) {
+      <p class="muted">All your QuickFire rounds in <strong>{{ c.name }}</strong>.</p>
+    }
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" [routerLink]="['/quickfire', categoryId]">▶ New round</a>
+    <a class="btn btn-secondary" routerLink="/categories">← Back</a>
+  </div>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (totalAttempts() === 0) {
+  <div class="card empty">
+    <h2>No QuickFire rounds in this category yet</h2>
+    <p class="muted">Play a round first — your stats will land here.</p>
+    <p class="muted small">
+      ℹ️ <strong>Important:</strong> QuickFire rounds played before the latest rebuild were saved as regular
+      Practice sessions. They show up in your normal
+      <a routerLink="/history">History</a> and
+      <a [routerLink]="['/manage', categoryId]">Manage</a> stats, but not here — this page only shows
+      rounds with <code>mode=QUICKFIRE</code>, which rolled out in the latest update.
+      If you've just done a round now and still see this message, make sure
+      you've fully rebuilt (<code>docker compose up --build</code>) and the backend finished starting
+      before pressing Start.
+    </p>
+    <a class="btn btn-primary" [routerLink]="['/quickfire', categoryId]">▶ Start QuickFire</a>
+  </div>
+} @else {
+  <!-- Summary tiles -->
+  <div class="summary-row">
+    <div class="tile"><span class="value">{{ totalAttempts() }}</span><span class="label">Rounds played</span></div>
+    <div class="tile"><span class="value">{{ (bestAccuracy() * 100) | number:'1.0-0' }}%</span><span class="label">Best run</span></div>
+    <div class="tile"><span class="value">{{ (avgAccuracy() * 100) | number:'1.0-0' }}%</span><span class="label">Average</span></div>
+    <div class="tile warn"><span class="value">{{ questionsNeverMastered() }}</span><span class="label">Questions ≥50% miss rate</span></div>
+  </div>
+
+  <!-- Recent sessions -->
+  <div class="card">
+    <h3>📅 Recent rounds</h3>
+    <div class="sessions-list">
+      @for (s of sessions(); track s.sessionId) {
+        <div class="session-row" (click)="openSession(s)" role="button" tabindex="0"
+             title="Open this attempt to see which questions you missed">
+          <span class="session-score">{{ s.correctCount }} / {{ s.totalQuestions }}</span>
+          <div class="acc-bar-wrap">
+            <div class="acc-bar"
+                 [class.hot]="s.accuracy < 0.5"
+                 [class.warm]="s.accuracy >= 0.5 && s.accuracy < 0.8"
+                 [class.cool]="s.accuracy >= 0.8"
+                 [style.width.%]="s.accuracy * 100"></div>
+          </div>
+          <span class="session-pct">{{ (s.accuracy * 100) | number:'1.0-0' }}%</span>
+          <span class="session-duration muted">⏱ {{ durationFor(s) }}</span>
+          <span class="session-time muted">{{ relativeTime(s.startedAt) }}</span>
+          <span class="session-chevron">›</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Per-question stats -->
+  <div class="card">
+    <h3>🎯 Per-question performance</h3>
+    <p class="muted small">Sorted worst-first. Focus your next review on the red ones.</p>
+    <div class="q-list">
+      @for (q of qStats(); track q.questionId) {
+        <div class="q-row" [class.hot]="severity(q) === 'hot'"
+                           [class.warm]="severity(q) === 'warm'"
+                           [class.cool]="severity(q) === 'cool'"
+                           [class.empty]="severity(q) === 'empty'">
+          <div class="q-text">
+            <div>{{ q.questionText }}</div>
+            <div class="q-answer muted small">→ {{ q.correctAnswerText }}</div>
+          </div>
+          @if (q.totalAttempts > 0) {
+            <div class="q-bar-wrap" [title]="q.wrongCount + '/' + q.totalAttempts + ' wrong'">
+              <div class="q-bar" [style.width.%]="q.wrongRate * 100"></div>
+            </div>
+            <span class="q-stat">
+              {{ q.wrongCount }}/{{ q.totalAttempts }}
+              <small>({{ (q.wrongRate * 100) | number:'1.0-0' }}% wrong)</small>
+            </span>
+          } @else {
+            <div class="q-bar-wrap"></div>
+            <span class="q-stat muted">—</span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

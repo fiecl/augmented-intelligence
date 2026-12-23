@@ -71,7 +71,7 @@ public class QuestionController {
     /** Set points / scoring mode / favorite on many questions in one request. */
     @PostMapping("/batch-update")
     public Map<String, Object> batchUpdate(@RequestBody BatchUpdateRequest req) {
-        int n = questionService.bulkUpdate(req.ids(), req.favorite(), req.points(), req.scoringMode());
+        int n = questionService.bulkUpdate(req.ids(), req.favorite(), req.points(), req.scoringMode(), req.difficulty(), req.categoryId());
         return Map.of("updated", n);
     }
 
@@ -80,5 +80,7 @@ public class QuestionController {
     public record BatchUpdateRequest(List<Long> ids,
                                      Boolean favorite,
                                      BigDecimal points,
-                                     ScoringMode scoringMode) {}
+                                     ScoringMode scoringMode,
+                                     String difficulty,
+                                     Long categoryId) {}
 }

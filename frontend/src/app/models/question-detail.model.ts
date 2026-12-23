@@ -104,4 +104,6 @@ export interface UpdateCategoryRequest {
   favorite?: boolean;
   examDate?: string | null;    // ISO YYYY-MM-DD
   parentId?: number | null;
+  srsEnabled?: boolean | null;
+  perQuestionSeconds?: number | null;
 }

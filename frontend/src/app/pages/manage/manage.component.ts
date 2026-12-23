@@ -34,6 +34,7 @@ type EditorState =
 })
 export class ManageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private _fragInit = (() => { setTimeout(() => this.subscribeToFragment(), 0); return true; })();
   private readonly router = inject(Router);
   private readonly categoryService = inject(CategoryService);
   private readonly pdfExport = inject(PdfExportService);
@@ -52,6 +53,8 @@ export class ManageComponent implements OnInit {
   renameTimeLimit: number | null = null;
   renameExamDate: string | null = null;
   renameParentId: number | null = null;
+  renameSrsEnabled = false;
+  renamePerQuestionSeconds: number | null = null;
   allCategoriesList = signal<Category[]>([]);
   exporting = signal(false);
   pdfBusy = signal<'questions' | 'answers' | null>(null);
@@ -135,6 +138,7 @@ export class ManageComponent implements OnInit {
     this.categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
     if (!this.categoryId) { this.router.navigate(['/categories']); return; }
     this.load();
+    this.loadAllCategoriesForParentSelect();
     this.loadMistakeStats();
     this.loadAllCategoriesForParentSelect();
   }
@@ -148,6 +152,10 @@ export class ManageComponent implements OnInit {
         this.renameTimeLimit = cat.timeLimitMinutes;
     this.renameExamDate = cat.examDate;
     this.renameParentId = cat.parentId;
+    this.renameSrsEnabled = !!cat.srsEnabled;
+    this.renamePerQuestionSeconds = cat.perQuestionSeconds;
+    this.renamePerQuestionSeconds = cat.perQuestionSeconds;
+    this.renameSrsEnabled = !!cat.srsEnabled;
     this.renameExamDate = cat.examDate;
     this.renameParentId = cat.parentId;
         this.questionService.listByCategory(this.categoryId).subscribe({
@@ -212,7 +220,9 @@ export class ManageComponent implements OnInit {
       description: cat.description,
       timeLimitMinutes: this.sanitizeTimer(this.renameTimeLimit),
       examDate: this.renameExamDate || null,
-      parentId: this.renameParentId
+      parentId: this.renameParentId,
+      srsEnabled: this.renameSrsEnabled,
+      perQuestionSeconds: this.renamePerQuestionSeconds || null
     }).subscribe({
       next: updated => { this.category.set(updated); this.renaming.set(false); },
       error: err => this.error.set(err?.error?.message ?? 'Rename failed.')
@@ -657,6 +667,36 @@ export class ManageComponent implements OnInit {
     });
   }
 
+  bulkSetDifficulty(difficulty: 'EASY' | 'MEDIUM' | 'HARD' | 'NONE'): void {
+    const ids = Array.from(this.selectedIds());
+    if (ids.length === 0) return;
+    this.bulkBusy.set(true);
+    this.questionService.batchUpdate(ids, { difficulty }).subscribe({
+      next: () => { this.bulkBusy.set(false); this.clearSelection(); this.load(); },
+      error: err => {
+        this.bulkBusy.set(false);
+        this.error.set(err?.error?.message ?? 'Bulk difficulty update failed.');
+      }
+    });
+  }
+
+  bulkMoveToCategory(targetCategoryId: number): void {
+    const ids = Array.from(this.selectedIds());
+    if (ids.length === 0) return;
+    if (!Number.isFinite(targetCategoryId) || targetCategoryId === this.categoryId) return;
+    const name = this.allCategoriesForParent().find(c => c.id === targetCategoryId)?.name ?? 'that category';
+    if (!confirm(`Move ${ids.length} question(s) to "${name}"?`)) return;
+    this.bulkBusy.set(true);
+    this.questionService.batchUpdate(ids, { categoryId: targetCategoryId }).subscribe({
+      next: () => { this.bulkBusy.set(false); this.clearSelection(); this.load(); },
+      error: err => {
+        this.bulkBusy.set(false);
+        this.error.set(err?.error?.message ?? 'Move failed.');
+      }
+    });
+  }
+
+
 
   // === PDF export ===
   async exportPdf(mode: 'questions-only' | 'answers'): Promise<void> {
@@ -756,6 +796,28 @@ export class ManageComponent implements OnInit {
   }
 
   /** Reload the question list, then scroll the given question row into view. */
+  private subscribeToFragment(): void {
+    this.route.fragment.subscribe(fragment => {
+      if (!fragment || !fragment.startsWith('q-')) return;
+      const qid = Number(fragment.slice(2));
+      if (isNaN(qid)) return;
+      this.scrollToQuestionWhenReady(qid);
+    });
+  }
+
+  private scrollToQuestionWhenReady(questionId: number, attempt = 0): void {
+    // Give up after ~5s total (25 * 200ms)
+    if (attempt >= 25) return;
+    const el = document.getElementById('q-' + questionId);
+    if (el && !this.loading()) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('just-saved');
+      setTimeout(() => el.classList.remove('just-saved'), 1800);
+      return;
+    }
+    setTimeout(() => this.scrollToQuestionWhenReady(questionId, attempt + 1), 200);
+  }
+
   loadAndScrollTo(questionId: number): void {
     this.loading.set(true);
     this.questionService.listByCategory(this.categoryId).subscribe({
@@ -776,4 +838,75 @@ export class ManageComponent implements OnInit {
       error: () => { this.loading.set(false); }
     });
   }
+
+
+  /** Clipboard-paste handler on the Question-text textarea — uploads any pasted image to formImages. */
+  onEditorPaste(e: ClipboardEvent): void {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.type.startsWith('image/')) {
+        e.preventDefault();  // don't paste the garbage filename into the textarea
+        const blob = item.getAsFile();
+        if (!blob) return;
+        const named = new File([blob], `pasted-${Date.now()}.png`, { type: blob.type });
+        this.uploadingImage.set(true);
+        this.uploadService.uploadImage(named).subscribe({
+          next: res => {
+            this.formImages = [...this.formImages, res.url];
+            this.uploadingImage.set(false);
+            this.toasts.success('Image pasted');
+          },
+          error: err => {
+            this.uploadingImage.set(false);
+            this.toasts.error(err?.error?.message ?? 'Paste upload failed');
+          }
+        });
+        return;
+      }
+    }
+  }
+
+
+
+  /**
+   * Near-duplicate detection via Jaccard similarity on word sets (≥70% overlap).
+   * Recomputed on demand from this.questions(). Returns a Map<questionId, partnerId>.
+   */
+  private _dupCache: { questions: unknown; map: Map<number, number> } = { questions: null, map: new Map() };
+  duplicatePairs(): Map<number, number> {
+    const qs = this.questions();
+    if (this._dupCache.questions === qs) return this._dupCache.map;
+    const map = new Map<number, number>();
+    if (qs.length >= 2) {
+      const tokenize = (s: string): Set<string> => {
+        const words = (s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length >= 3);
+        return new Set(words);
+      };
+      const tokens = qs.map(q => ({ id: q.id, set: tokenize(q.text) }));
+      const jaccard = (a: Set<string>, b: Set<string>): number => {
+        if (a.size === 0 || b.size === 0) return 0;
+        let intersect = 0;
+        a.forEach(x => { if (b.has(x)) intersect++; });
+        return intersect / (a.size + b.size - intersect);
+      };
+      for (let i = 0; i < tokens.length; i++) {
+        for (let j = i + 1; j < tokens.length; j++) {
+          if (tokens[i].set.size < 3 || tokens[j].set.size < 3) continue;
+          if (jaccard(tokens[i].set, tokens[j].set) >= 0.70) {
+            if (!map.has(tokens[i].id)) map.set(tokens[i].id, tokens[j].id);
+            if (!map.has(tokens[j].id)) map.set(tokens[j].id, tokens[i].id);
+          }
+        }
+      }
+    }
+    this._dupCache = { questions: qs, map };
+    return map;
+  }
+
+  duplicateOf(questionId: number): number | null {
+    return this.duplicatePairs().get(questionId) ?? null;
+  }
+
 }

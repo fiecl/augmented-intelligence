@@ -1,0 +1,20 @@
+@if (open()) {
+  <div class="shortcuts-overlay" (click)="close()">
+    <div class="shortcuts-modal" (click)="$event.stopPropagation()">
+      <div class="shortcuts-head">
+        <h2>⌨️ Keyboard shortcuts</h2>
+        <button class="close-btn" (click)="close()" aria-label="Close">×</button>
+      </div>
+      <div class="shortcuts-list">
+        @for (s of shortcuts; track s.keys) {
+          <div class="shortcut-row">
+            <span class="keys">{{ s.keys }}</span>
+            <span class="desc">{{ s.description }}</span>
+            <span class="context">{{ s.context }}</span>
+          </div>
+        }
+      </div>
+      <p class="hint muted">Press <kbd>?</kbd> anywhere to toggle this. <kbd>Esc</kbd> to close.</p>
+    </div>
+  </div>
+}

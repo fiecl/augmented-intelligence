@@ -12,5 +12,7 @@ public record CategoryDto(
         long favoriteQuestionCount,
         LocalDate examDate,
         Long parentId,
-        Integer daysToExam
+        Integer daysToExam,
+        boolean srsEnabled,
+        Integer perQuestionSeconds
 ) {}

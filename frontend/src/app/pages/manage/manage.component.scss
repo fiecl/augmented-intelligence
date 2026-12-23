@@ -919,3 +919,52 @@
     &.active { background: var(--accent); color: white; font-weight: 600; border-color: var(--accent); }
   }
 }
+
+.duplicate-chip {
+  display: inline-block; padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444; font-size: 0.7rem; font-weight: 600;
+  margin-left: 0.4rem;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  cursor: help;
+}
+
+/* Bulk edit toolbar — extended controls */
+.bulk-toolbar {
+  display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;
+  padding: 0.6rem 0.8rem;
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: var(--radius-sm);
+  margin: 0.5rem 0;
+  animation: slide-down 0.18s ease-out;
+}
+.bulk-count {
+  font-size: 0.85rem; color: var(--text-primary);
+  margin-right: 0.4rem;
+  strong {
+    color: var(--accent); font-size: 1rem; font-weight: 700;
+    padding: 0.1rem 0.4rem; background: rgba(99, 102, 241, 0.18);
+    border-radius: 4px; margin-right: 0.15rem;
+  }
+}
+.bulk-select {
+  max-width: 180px; cursor: pointer;
+}
+.bulk-select-row {
+  display: flex; gap: 0.75rem; padding: 0.4rem 0.2rem;
+  font-size: 0.82rem;
+  .link-btn {
+    background: transparent; border: none;
+    color: var(--accent); cursor: pointer;
+    padding: 0.2rem 0.3rem; text-decoration: none;
+    font-size: 0.82rem;
+    &:hover { text-decoration: underline; }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+  }
+}
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

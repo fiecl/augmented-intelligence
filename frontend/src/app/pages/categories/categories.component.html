@@ -3,9 +3,34 @@
 <div class="page-head">
   <div>
     <h1>Categories</h1>
+  <button type="button" class="btn interleave-btn" (click)="interleavedOpen.set(true)" title="Pick multiple categories and mix questions across them">🔀 Interleaved practice</button>
     <p class="muted">Pick a category to practice or take an actual exam.</p>
   </div>
   <div class="head-actions">
+    <app-daily-goal-ring></app-daily-goal-ring>
+    <div class="density-group" role="group" aria-label="Card size">
+      <button type="button"
+              class="density-btn"
+              [class.active]="density() === 'comfortable'"
+              (click)="setDensity('comfortable')"
+              title="Comfortable — large cards with all details">
+        ▣
+      </button>
+      <button type="button"
+              class="density-btn"
+              [class.active]="density() === 'compact'"
+              (click)="setDensity('compact')"
+              title="Compact — medium cards">
+        ▤
+      </button>
+      <button type="button"
+              class="density-btn"
+              [class.active]="density() === 'dense'"
+              (click)="setDensity('dense')"
+              title="Dense — small tiles, name + count only">
+        ⠿
+      </button>
+    </div>
     <button class="btn btn-primary"
             (click)="openNewCategoryModal()"
             title="Create a new category">
@@ -29,6 +54,18 @@
               title="Practice the questions you most commonly miss across EVERY category">
         🔥 Hardest across all
       </button>
+      <button class="btn btn-secondary"
+              (click)="startDailyPick()"
+              title="A smart mix of 10 questions picked for you to review today">
+        🎯 Daily pick (10)
+      </button>
+      @if (totalSrsDueCount() > 0) {
+        <button class="btn btn-primary mix-btn srs-due-btn"
+                (click)="startSrsDueAll()"
+                title="Review every SRS-due question across all categories">
+          📅 Review due ({{ totalSrsDueCount() }})
+        </button>
+      }
     }
   </div>
 </div>
@@ -65,7 +102,7 @@
 
   @if (favoriteCategories().length > 0) {
     <h2 class="section-head">⭐ Favorites</h2>
-    <div class="category-grid">
+    <div class="category-grid" [class]="'density-' + density()">
       @for (cat of favoriteCategories(); track cat.id; let i = $index) {
         <ng-container *ngTemplateOutlet="catCard; context: { $implicit: cat, i: i }"></ng-container>
       }
@@ -77,7 +114,7 @@
       <h2 class="section-head">📁 All categories</h2>
     }
     <!-- Tree view: roots first; each root's children shown nested below -->
-    <div class="category-grid">
+    <div class="category-grid" [class]="'density-' + density()">
       @for (root of treeRoots(); track root.id; let i = $index) {
         <ng-container *ngTemplateOutlet="catNode; context: { $implicit: root, i: i }"></ng-container>
       }
@@ -112,6 +149,21 @@
       @if (cat.timeLimitMinutes) {
         <span class="chip chip-timer" title="Actual-exam timer">
           ⏱ {{ cat.timeLimitMinutes }} min
+        </span>
+      }
+      @if (masteryFor(cat.id); as m) {
+        <span class="chip chip-mastery"
+              [class.new]="m.level === 'NEW'"
+              [class.struggling]="m.level === 'STRUGGLING'"
+              [class.learning]="m.level === 'LEARNING'"
+              [class.proficient]="m.level === 'PROFICIENT'"
+              [class.mastered]="m.level === 'MASTERED'"
+              [title]="(m.accuracy * 100 | number: '1.0-0') + '% accuracy across ' + m.totalAnswers + ' recent answers'">
+          @if (m.level === 'MASTERED') { 🏆 Mastered }
+          @else if (m.level === 'PROFICIENT') { 🟢 Proficient }
+          @else if (m.level === 'LEARNING') { 🟡 Learning }
+          @else if (m.level === 'STRUGGLING') { 🔴 Struggling }
+          @else { ⚪ New }
         </span>
       }
       @if (cat.daysToExam != null) {
@@ -165,6 +217,18 @@
               [disabled]="cat.questionCount === 0">
         Take exam
       </button>
+      <button class="btn btn-secondary"
+              (click)="simulateExam(cat)"
+              [disabled]="cat.questionCount === 0"
+              title="Exam simulation — no feedback until the end">
+        🎓 Simulate
+      </button>
+      <button class="btn btn-ghost study-plan-btn"
+              (click)="openStudyPlan(cat)"
+              [disabled]="cat.questionCount === 0"
+              title="Generate a daily study plan based on the exam date and question count">
+        📋
+      </button>
       @if (cat.favoriteQuestionCount > 0) {
         <button class="btn btn-ghost review-btn"
                 (click)="reviewFlagged(cat)"
@@ -178,6 +242,19 @@
               title="Practice your most-missed questions in this category">
         🔥
       </button>
+      <button class="btn btn-ghost quickfire-btn"
+              (click)="startQuickFire(cat)"
+              [disabled]="cat.questionCount === 0"
+              title="Quick-fire IDENTIFICATION mode — all questions on one page">
+        📝
+      </button>
+      @if (cat.srsEnabled && srsDueFor(cat.id) > 0) {
+        <button class="btn btn-primary srs-due-chip"
+                (click)="startSrsDueInCategory(cat)"
+                [title]="srsDueFor(cat.id) + ' questions due for spaced-repetition review'">
+          📅 {{ srsDueFor(cat.id) }}
+        </button>
+      }
       <button class="btn btn-ghost"
               (click)="flashcards(cat)"
               [disabled]="cat.questionCount === 0"
@@ -273,3 +350,38 @@
     </div>
   </div>
 }
+
+<!-- Study plan modal -->
+@if (studyPlanOpen(); as p) {
+  <div class="modal-overlay" (click)="closeStudyPlan()">
+    <div class="card new-cat-modal" (click)="$event.stopPropagation()" style="max-width:520px">
+      <h2>📋 Study plan — {{ p.categoryName }}</h2>
+      <div class="study-stats">
+        <div class="stat">
+          <span class="stat-val">{{ p.totalQuestions }}</span>
+          <span class="stat-label">Total questions</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">{{ p.neverAnswered }}</span>
+          <span class="stat-label">Untouched</span>
+        </div>
+        @if (p.daysToExam !== null) {
+          <div class="stat" [class.urgent]="p.daysToExam <= 7">
+            <span class="stat-val">{{ p.daysToExam }}</span>
+            <span class="stat-label">Days to exam</span>
+          </div>
+        }
+        <div class="stat primary">
+          <span class="stat-val">{{ p.questionsPerDay }}</span>
+          <span class="stat-label">Suggested per day</span>
+        </div>
+      </div>
+      <p class="plan-rec">{{ p.recommendation }}</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" (click)="closeStudyPlan()">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-interleaved-launcher [open]="interleavedOpen()" (closed)="interleavedOpen.set(false)" />

@@ -1,0 +1,46 @@
+.page-head { margin-bottom: 1rem;
+  h1 { margin: 0 0 0.25rem; }
+  p { margin: 0; font-size: 0.9rem; }
+}
+.controls { margin-bottom: 1rem;
+  select {
+    margin-left: 0.4rem; padding: 0.3rem 0.5rem;
+    border: 1px solid var(--border); border-radius: 4px;
+    background: var(--bg-input); color: var(--text-primary);
+  }
+}
+.empty {
+  padding: 2rem; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); text-align: center;
+}
+.chart-wrap {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 1.25rem;
+}
+.chart { width: 100%; height: auto; display: block;
+  .grid-line { stroke: var(--border-subtle); stroke-dasharray: 2 2; }
+  .axis-label { font-size: 10px; fill: var(--text-secondary);
+    text-anchor: middle;
+    &.right { text-anchor: end; }
+  }
+  .series-line { stroke-linecap: round; stroke-linejoin: round; }
+  .series-dot { cursor: pointer; }
+}
+
+.legend-grid {
+  display: flex; flex-wrap: wrap; gap: 0.4rem;
+  margin-top: 1rem; padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+  .legend-chip {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.3rem 0.65rem; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated); color: var(--text-primary);
+    cursor: pointer; font-size: 0.78rem;
+    transition: all 0.15s;
+    &:hover { border-color: var(--accent); }
+    &:not(.active) { opacity: 0.4; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+    .count { font-weight: 400; }
+  }
+}

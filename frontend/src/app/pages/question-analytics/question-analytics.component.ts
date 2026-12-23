@@ -33,6 +33,75 @@ export class QuestionAnalyticsComponent implements OnInit {
   favoriteFilter = signal<FavFilter>('ALL');
   minAnswered = signal(0);
 
+  /** When set, the Question column uses this fixed pixel width instead of auto-flex. */
+  questionColPx = signal<number | null>(this.readStoredWidth());
+  /** Question rows the user has clicked to expand (full wrap). */
+  expandedRows = signal<Set<number>>(new Set<number>());
+  private resizing = false;
+  private resizeStartX = 0;
+  private resizeStartWidth = 0;
+  private readonly STORAGE_KEY = 'qstats.questionColPx';
+
+  private readStoredWidth(): number | null {
+    try {
+      const v = localStorage.getItem('qstats.questionColPx');
+      if (v == null) return null;
+      const n = Number(v);
+      return (isFinite(n) && n >= 160 && n <= 1200) ? n : null;
+    } catch { return null; }
+  }
+
+  startResize(ev: MouseEvent): void {
+    ev.preventDefault(); ev.stopPropagation();
+    this.resizing = true;
+    this.resizeStartX = ev.clientX;
+    const el = document.querySelector<HTMLElement>('.analytics-table .row.head .col-q');
+    this.resizeStartWidth = el ? el.getBoundingClientRect().width : (this.questionColPx() ?? 240);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    const mv = (e: MouseEvent) => this.onResizeMove(e);
+    const mu = () => {
+      this.resizing = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', mv);
+      window.removeEventListener('mouseup', mu);
+      const w = this.questionColPx();
+      if (w != null) { try { localStorage.setItem(this.STORAGE_KEY, String(w)); } catch {} }
+    };
+    window.addEventListener('mousemove', mv);
+    window.addEventListener('mouseup', mu);
+  }
+
+  private onResizeMove(e: MouseEvent): void {
+    if (!this.resizing) return;
+    const delta = e.clientX - this.resizeStartX;
+    const next = Math.max(160, Math.min(1200, this.resizeStartWidth + delta));
+    this.questionColPx.set(next);
+  }
+
+  resetWidth(): void {
+    this.questionColPx.set(null);
+    try { localStorage.removeItem(this.STORAGE_KEY); } catch {}
+  }
+
+  toggleExpand(questionId: number, ev: MouseEvent): void {
+    ev.stopPropagation();
+    const next = new Set(this.expandedRows());
+    if (next.has(questionId)) next.delete(questionId);
+    else next.add(questionId);
+    this.expandedRows.set(next);
+  }
+
+  isExpanded(questionId: number): boolean {
+    return this.expandedRows().has(questionId);
+  }
+
+  questionColStyle(): string {
+    const w = this.questionColPx();
+    return w ? (w + 'px') : 'minmax(160px, 2.6fr)';
+  }
+
   readonly typeIcons: Record<string, string> = {
     MULTIPLE_CHOICE: '🔘',
     MULTI_SELECT: '☑️',

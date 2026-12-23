@@ -1,0 +1,78 @@
+.daily-goal {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-pill, 999px);
+  cursor: pointer;
+  border: 1px solid var(--border-subtle);
+  transition: transform 0.15s;
+  height: 28px;              /* match weekly-chip height */
+  box-sizing: border-box;
+
+  &:hover { transform: translateY(-1px); }
+
+  .ring {
+    width: 20px; height: 20px; transform: rotate(-90deg);
+    .track    { fill: none; stroke: var(--bg-hover); stroke-width: 8; }
+    .progress { fill: none; stroke: var(--accent, #6366f1); stroke-width: 8; stroke-linecap: round;
+                transition: stroke-dashoffset 0.5s ease-out; }
+  }
+  &.complete .progress { stroke: #10b981; }
+
+  .label {
+    font-size: 0.78rem; font-variant-numeric: tabular-nums; font-weight: 600;
+    .count { color: var(--accent, #6366f1); }
+    &.complete .count { color: #10b981; }
+    .divider { opacity: 0.4; margin: 0 0.1rem; }
+    .goal { color: var(--text-secondary); }
+  }
+
+  .check {
+    color: #10b981;
+    font-weight: 700;
+    animation: check-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@keyframes check-pop {
+  from { transform: scale(0); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+.goal-editor-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+}
+.goal-editor {
+  background: var(--bg-card); padding: 1.5rem; border-radius: var(--radius-md);
+  display: flex; flex-direction: column; gap: 1rem; min-width: 260px;
+  animation: pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  h3 { margin: 0; }
+  input { padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+          font-size: 1.1rem; text-align: center; font-variant-numeric: tabular-nums;
+          background: var(--bg-input); color: var(--text-primary); }
+  .actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.weekly-chip {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0 0.65rem; margin-left: 0.4rem;
+  height: 28px;              /* match daily-goal height for true alignment */
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  font-size: 0.78rem; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  transition: all 0.15s;
+  &.hit {
+    background: rgba(16, 185, 129, 0.15);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+}
