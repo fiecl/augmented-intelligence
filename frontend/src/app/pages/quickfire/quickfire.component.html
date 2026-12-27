@@ -117,7 +117,7 @@
           <span class="row-num">{{ i + 1 }}</span>
           <div class="row-body">
             <div class="row-text">
-              {{ row.text }}
+              <span [innerHTML]="md(row.text)"></span>
               @if (row.hint && row.status === 'pending' && !finished()) {
                 <span class="row-hint" [title]="row.hint">💡</span>
               }

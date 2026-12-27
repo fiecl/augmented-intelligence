@@ -8,6 +8,7 @@ import { ExamService } from '../../services/exam.service';
 import { Category } from '../../models/category.model';
 import { QuestionDetail } from '../../models/question-detail.model';
 import { ToastService } from '../../services/toast.service';
+import { MarkdownService } from '../../services/markdown.service';
 
 /** Normalize text for fuzzy matching: strip accents, lowercase, remove non-alphanumerics. */
 function normalize(s: string): string {
@@ -38,6 +39,7 @@ interface Row {
 })
 export class QuickFireComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly markdown = inject(MarkdownService);
   private readonly router = inject(Router);
   private readonly categoryService = inject(CategoryService);
   private readonly questionService = inject(QuestionService);
@@ -315,4 +317,9 @@ export class QuickFireComponent implements OnInit, OnDestroy {
     const m = Math.floor(t / 60); const s = t % 60;
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
+  }
+
 }

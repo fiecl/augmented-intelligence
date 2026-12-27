@@ -46,7 +46,7 @@
       </div>
     </div>
 
-    <div class="question-text">{{ q.text }}</div>
+    <div class="question-text" [innerHTML]="md(q.text)"></div>
 
     @switch (q.type) {
       @case ('MULTIPLE_CHOICE') {

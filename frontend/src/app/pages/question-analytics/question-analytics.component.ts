@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
 import { Category } from '../../models/category.model';
 import { QuestionAnalytics } from '../../models/question-analytics.model';
+import { MarkdownService } from '../../services/markdown.service';
 
 type SortKey = 'order' | 'answered' | 'accuracy' | 'last' | 'difficulty' | 'favorite';
 type DifficultyFilter = 'ALL' | 'EASY' | 'MEDIUM' | 'HARD' | 'UNSET';
@@ -19,6 +20,7 @@ type FavFilter = 'ALL' | 'FAV' | 'NONFAV';
 })
 export class QuestionAnalyticsComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
+  private readonly markdown = inject(MarkdownService);
   private readonly router = inject(Router);
 
   categories = signal<Category[]>([]);
@@ -252,4 +254,9 @@ export class QuestionAnalyticsComponent implements OnInit {
   jumpToEdit(q: QuestionAnalytics): void {
     this.router.navigate(['/manage', q.categoryId]);
   }
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
+  }
+
 }

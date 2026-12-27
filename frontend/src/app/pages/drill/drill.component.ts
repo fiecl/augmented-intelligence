@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ExtrasService } from '../../services/extras.service';
 import { QuestionService } from '../../services/question.service';
 import { CategoryService } from '../../services/category.service';
+import { MarkdownService } from '../../services/markdown.service';
 
 interface DrillQ {
   id: number;
@@ -25,6 +26,7 @@ interface DrillQ {
 })
 export class DrillComponent implements OnInit, OnDestroy {
   private readonly extras = inject(ExtrasService);
+  private readonly markdown = inject(MarkdownService);
   private readonly questionService = inject(QuestionService);
   private readonly categoryService = inject(CategoryService);
   private readonly router = inject(Router);
@@ -175,4 +177,9 @@ export class DrillComponent implements OnInit, OnDestroy {
     this.finished.set(false);
     this.userAnswer = '';
   }
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
+  }
+
 }

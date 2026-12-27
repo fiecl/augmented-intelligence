@@ -104,6 +104,13 @@
             📄 PDF (with answers)
             @if (pdfBusy() === 'answers') { <span class="muted"> …</span> }
           </button>
+          <button class="btn btn-primary"
+                  (click)="exportBothPdfs()"
+                  [disabled]="pdfBusy() !== null || questions().length === 0"
+                  title="Download TWO PDFs: a randomized student exam + its matching answer key (same shuffle order)">
+            📄📄 BOTH (randomized)
+            @if (pdfBusy() === 'both') { <span class="muted"> …</span> }
+          </button>
           <button class="btn btn-danger" (click)="deleteCategory()">Delete category</button>
         </div>
       </div>
@@ -437,7 +444,7 @@
       @if (previewOpen()) {
         <div class="preview-panel">
           <div class="preview-label">What the exam-taker sees</div>
-          <p class="preview-q-text">{{ formText || '(write a question first)' }}</p>
+          <p class="preview-q-text" [innerHTML]="md(formText) || '(write a question first)'"></p>
           @if (formImages.length > 0) {
             <app-image-carousel [images]="formImages" alt="Question image" [maxHeight]="260"></app-image-carousel>
           }
@@ -681,7 +688,7 @@
             </span>
             <div class="q-body">
               <p class="q-text">
-                {{ q.text }}
+                <span class="q-text-content" [innerHTML]="md(q.text)"></span>
                 <span class="points-tag">{{ q.points }} pt{{ q.points === 1 ? '' : 's' }}</span>
                 @if (q.scoringMode !== 'BINARY') {
                   <span class="mode-tag">{{ q.scoringMode === 'PARTIAL' ? 'partial' : 'right − wrong' }}</span>
@@ -744,7 +751,7 @@
               }
 
               @if (q.explanation) {
-                <p class="q-explanation muted">💬 {{ q.explanation }}</p>
+                <p class="q-explanation muted">💬 <span [innerHTML]="md(q.explanation)"></span></p>
               }
               @if (q.notes) {
                 <p class="q-explanation muted">📝 {{ q.notes }}</p>

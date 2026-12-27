@@ -41,7 +41,7 @@
   <div class="flashcard" [class.flipped]="flipped()" (click)="flip()">
     <div class="face front">
       <div class="face-label">QUESTION</div>
-      <p class="face-text">{{ q.text }}</p>
+      <p class="face-text" [innerHTML]="md(q.text)"></p>
       @if (q.hint) {
         <p class="hint">💡 {{ q.hint }}</p>
       }
@@ -58,7 +58,7 @@
       <div class="face-label">ANSWER</div>
       <pre class="face-text">{{ answerText(q) }}</pre>
       @if (q.explanation) {
-        <p class="explanation">💬 {{ q.explanation }}</p>
+        <p class="explanation">💬 <span [innerHTML]="md(q.explanation)"></span></p>
       }
       @if (historyFor(q.id); as h) {
         @if (h.total > 0) {

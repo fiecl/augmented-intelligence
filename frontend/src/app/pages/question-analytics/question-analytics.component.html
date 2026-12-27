@@ -118,7 +118,7 @@
           <div class="col-q q-clickable"
                [class.expanded]="isExpanded(q.questionId)"
                (click)="toggleExpand(q.questionId, $event)"
-               [title]="isExpanded(q.questionId) ? 'Click to collapse' : 'Click to read full question'">{{ q.questionText }}</div>
+               [title]="isExpanded(q.questionId) ? 'Click to collapse' : 'Click to read full question'" [innerHTML]="md(q.questionText)"></div>
           <div class="col-type">{{ typeIcons[q.type] || '❓' }}</div>
           <div class="col-diff">
             @if (q.difficulty === 'EASY')   { <span class="diff-chip easy" title="Easy">🟢</span> }

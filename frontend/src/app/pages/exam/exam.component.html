@@ -239,7 +239,7 @@
           <div class="match-slots">
             @for (left of q.leftItems; track left.id) {
               <div class="match-row">
-                <div class="left-item">{{ left.text }}</div>
+                <div class="left-item"><span [innerHTML]="md(left.text)"></span></div>
                 <div class="drop-zone"
                      [class.has-match]="getMatch(left.id)"
                      [class.correct]="res && isSlotCorrect(left.id)"
@@ -251,7 +251,7 @@
                          [draggable]="res === null"
                          (dragstart)="onDragStart($event, held.id)"
                          (dragend)="onDragEnd()">
-                      {{ held.text }}
+                      <span [innerHTML]="md(held.text)"></span>
                     </div>
                   } @else {
                     <span class="placeholder">Drop here</span>
@@ -270,7 +270,7 @@
                      [draggable]="res === null"
                      (dragstart)="onDragStart($event, right.id)"
                      (dragend)="onDragEnd()">
-                  {{ right.text }}
+                  <span [innerHTML]="md(right.text)"></span>
                 </div>
               }
               @if (availableRightItems().length === 0) {
@@ -314,7 +314,7 @@
                 (dragover)="onOrderingDragOver($event)"
                 (drop)="onOrderingDrop($event, i)">
               <span class="order-handle">⋮⋮</span>
-              <span class="order-text">{{ item.text }}</span>
+              <span class="order-text"><span [innerHTML]="md(item.text)"></span></span>
             </li>
           }
         </ol>
@@ -348,7 +348,7 @@
               <p><strong>Correct pairings:</strong></p>
               <ul>
                 @for (p of r.correctPairs; track $index) {
-                  <li>{{ p.leftText }} → {{ p.rightText }}</li>
+                  <li><span [innerHTML]="md(p.leftText)"></span> → <span [innerHTML]="md(p.rightText)"></span></li>
                 }
               </ul>
             </div>

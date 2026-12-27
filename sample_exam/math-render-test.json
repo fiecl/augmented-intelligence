@@ -1,0 +1,143 @@
+{
+  "category": "Math Render Smoke Test",
+  "timeLimitMinutes": 15,
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the value of $\\int_{-\\infty}^{\\infty} e^{-x^{2}} \\, dx$?",
+      "explanation": "This is the famous **Gaussian integral**. The result is $$\\int_{-\\infty}^{\\infty} e^{-x^{2}} \\, dx = \\sqrt{\\pi}$$ It appears everywhere in probability, statistics, and quantum mechanics.",
+      "answer": ["sqrt(pi)", "√π", "\\sqrt{\\pi}"],
+      "difficulty": "MEDIUM",
+      "points": 2
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "The function $f(x) = x^{2}$ is monotonically increasing on the interval $(-\\infty, 0)$.",
+      "explanation": "On $(-\\infty, 0)$, the derivative $f'(x) = 2x < 0$, so $f$ is actually monotonically **decreasing** there.",
+      "answer": ["FALSE"]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which is the derivative of $f(x) = x^{3} \\sin(x)$?",
+      "explanation": "Apply the **product rule**: $f'(x) = 3x^{2} \\sin(x) + x^{3} \\cos(x)$.",
+      "choices": [
+        {"text": "$3x^{2} \\cos(x)$",                       "correct": false},
+        {"text": "$3x^{2} \\sin(x) + x^{3} \\cos(x)$",        "correct": true},
+        {"text": "$3x^{2} \\sin(x) - x^{3} \\cos(x)$",        "correct": false},
+        {"text": "$x^{2} \\sin(x) + x^{3} \\cos(x)$",         "correct": false}
+      ],
+      "difficulty": "EASY"
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Evaluate: $$\\lim_{x \\to 0} \\frac{\\sin(x)}{x}$$",
+      "explanation": "A classic limit. Use L'Hôpital's rule or the squeeze theorem: $$\\lim_{x \\to 0} \\frac{\\sin(x)}{x} = 1$$",
+      "choices": [
+        {"text": "$0$",         "correct": false},
+        {"text": "$1$",         "correct": true},
+        {"text": "$\\infty$",   "correct": false},
+        {"text": "undefined",   "correct": false}
+      ]
+    },
+    {
+      "type": "MULTI_SELECT",
+      "text": "Which of the following statements about the function $f(x) = e^{-x^{2}}$ are **true**? (select all that apply)",
+      "explanation": "The function $e^{-x^{2}}$ is symmetric about $x = 0$ (even function), decays to zero at $\\pm\\infty$, peaks at $x = 0$, and its integral equals $\\sqrt{\\pi}$.",
+      "choices": [
+        {"text": "$f(x)$ is symmetric about $x = 0$",                               "correct": true},
+        {"text": "$\\lim_{x \\to \\infty} f(x) = 0$",                                 "correct": true},
+        {"text": "$f(x)$ has a maximum at $x = 1$",                                   "correct": false},
+        {"text": "$\\int_{-\\infty}^{\\infty} f(x) \\, dx = \\sqrt{\\pi}$",            "correct": true}
+      ],
+      "scoringMode": "PARTIAL",
+      "points": 3
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "List the three real solutions to $x^{3} - 6x^{2} + 11x - 6 = 0$.",
+      "explanation": "Factoring: $(x-1)(x-2)(x-3) = 0$, so the roots are $1, 2, 3$.",
+      "items": ["1", "2", "3"]
+    },
+    {
+      "type": "CLOZE",
+      "text": "The derivative of $x^{n}$ with respect to $x$ is ___, and the derivative of $e^{kx}$ with respect to $x$ is ___.",
+      "explanation": "Power rule: $\\frac{d}{dx}(x^{n}) = nx^{n-1}$. Chain rule on exponential: $\\frac{d}{dx}(e^{kx}) = ke^{kx}$.",
+      "blanks": [
+        {"accepted": ["n*x^(n-1)", "nx^{n-1}", "n x^{n-1}", "n x^(n-1)"]},
+        {"accepted": ["k*e^(kx)", "ke^{kx}", "k e^{kx}", "ke^(kx)"]}
+      ]
+    },
+    {
+      "type": "CLOZE",
+      "text": "Euler's identity states that $e^{i\\pi} + 1 = $ ___. It connects five fundamental constants: $e$, $i$, $\\pi$, $1$, and ___.",
+      "explanation": "$e^{i\\pi} + 1 = 0$ — widely considered the most beautiful equation in mathematics.",
+      "blanks": [
+        {"accepted": ["0", "zero"]},
+        {"accepted": ["0", "zero"]}
+      ]
+    },
+    {
+      "type": "MATCHING",
+      "text": "Match each function (left) with its derivative (right).",
+      "explanation": "Standard derivatives of trig and exponential functions.",
+      "pairs": [
+        {"left": "$\\sin(x)$",     "right": "$\\cos(x)$"},
+        {"left": "$\\cos(x)$",     "right": "$-\\sin(x)$"},
+        {"left": "$\\tan(x)$",     "right": "$\\sec^{2}(x)$"},
+        {"left": "$\\ln(x)$",      "right": "$\\frac{1}{x}$"},
+        {"left": "$e^{x}$",        "right": "$e^{x}$"}
+      ]
+    },
+    {
+      "type": "ORDERING",
+      "text": "Order these expressions from smallest to largest for $x > 100$:",
+      "explanation": "Asymptotic growth order for large $x$: $\\log(x) \\ll \\sqrt{x} \\ll x \\ll x\\log(x) \\ll x^{2} \\ll 2^{x}$.",
+      "items": [
+        "$\\log(x)$",
+        "$\\sqrt{x}$",
+        "$x$",
+        "$x \\log(x)$",
+        "$x^{2}$",
+        "$2^{x}$"
+      ],
+      "points": 6,
+      "scoringMode": "PARTIAL"
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the sum of the infinite geometric series $$\\sum_{n=0}^{\\infty} \\frac{1}{2^{n}}$$?",
+      "explanation": "Geometric series with first term $a = 1$ and ratio $r = \\frac{1}{2}$: sum is $\\frac{a}{1-r} = \\frac{1}{1 - 1/2} = 2$.",
+      "answer": ["2", "2.0"],
+      "hint": "First term divided by (1 minus ratio)."
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which matrix is the identity for $2 \\times 2$ matrix multiplication?",
+      "explanation": "The $2 \\times 2$ identity matrix is $$I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}$$",
+      "choices": [
+        {"text": "$\\begin{pmatrix} 0 & 0 \\\\ 0 & 0 \\end{pmatrix}$", "correct": false},
+        {"text": "$\\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}$", "correct": true},
+        {"text": "$\\begin{pmatrix} 1 & 1 \\\\ 1 & 1 \\end{pmatrix}$", "correct": false},
+        {"text": "$\\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}$", "correct": false}
+      ]
+    },
+    {
+      "type": "TRUE_FALSE",
+      "text": "The Pythagorean theorem $a^{2} + b^{2} = c^{2}$ applies to all triangles.",
+      "explanation": "False — the Pythagorean theorem only applies to **right** triangles. For general triangles, use the law of cosines: $$c^{2} = a^{2} + b^{2} - 2ab\\cos(C)$$",
+      "answer": ["FALSE"]
+    },
+    {
+      "type": "IDENTIFICATION",
+      "text": "What is the price of $\\lambda$-calculus textbook that costs \\$45 after a $20\\%$ discount? (just the dollar amount)",
+      "explanation": "Original price times $0.80$: $45 \\times 0.80 = 36$. Note how `\\$` is used to escape the literal dollar sign.",
+      "answer": ["36", "$36", "36.00"]
+    },
+    {
+      "type": "ENUMERATION",
+      "text": "List all values of $x$ where $f(x) = x^{3} - 3x$ has a critical point.",
+      "explanation": "$f'(x) = 3x^{2} - 3 = 3(x-1)(x+1) = 0$, so critical points are at $x = -1$ and $x = 1$.",
+      "items": ["-1", "1"]
+    }
+  ]
+}

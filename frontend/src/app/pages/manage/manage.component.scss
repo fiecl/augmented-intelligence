@@ -24,7 +24,10 @@
 
   .header-actions {
     display: flex;
+    flex-wrap: wrap;           /* wrap buttons to a new row instead of spilling */
     gap: 0.5rem;
+    row-gap: 0.5rem;           /* keep vertical spacing matching horizontal */
+    align-items: center;
   }
 
   .rename-row {

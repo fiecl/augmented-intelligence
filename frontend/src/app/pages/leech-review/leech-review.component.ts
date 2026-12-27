@@ -5,6 +5,7 @@ import { ExtrasV2Service } from '../../services/extras-v2.service';
 import { ExamService } from '../../services/exam.service';
 import { ToastService } from '../../services/toast.service';
 import { Leech } from '../../models/extras-v2.model';
+import { MarkdownService } from '../../services/markdown.service';
 
 @Component({
   selector: 'app-leech-review',
@@ -15,6 +16,7 @@ import { Leech } from '../../models/extras-v2.model';
 })
 export class LeechReviewComponent implements OnInit {
   private readonly extras = inject(ExtrasV2Service);
+  private readonly markdown = inject(MarkdownService);
   private readonly examService = inject(ExamService);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
@@ -82,4 +84,9 @@ export class LeechReviewComponent implements OnInit {
     if (l.accuracy < 0.25) return 'bad';
     return 'struggling';
   }
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
+  }
+
 }

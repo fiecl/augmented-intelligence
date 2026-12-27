@@ -6,6 +6,7 @@ import { CategoryService } from '../../services/category.service';
 import { QuestionDetail } from '../../models/question-detail.model';
 import { Category } from '../../models/category.model';
 import { StudyTrackerService } from '../../services/study-tracker.service';
+import { MarkdownService } from '../../services/markdown.service';
 
 type SelfGrade = 'skip' | 'hard' | 'easy';
 
@@ -25,6 +26,7 @@ type SelfGrade = 'skip' | 'hard' | 'easy';
 })
 export class FlashcardsComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly markdown = inject(MarkdownService);
   private readonly router = inject(Router);
   private readonly questionService = inject(QuestionService);
   private readonly categoryService = inject(CategoryService);
@@ -190,4 +192,9 @@ export class FlashcardsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.studyTracker.stop(); }
 
   goHome(): void { this.router.navigate(['/categories']); }
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
+  }
+
 }

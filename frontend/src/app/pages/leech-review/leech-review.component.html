@@ -30,7 +30,7 @@
       <div class="leech-card" [attr.data-severity]="severity(l)">
         <div class="severity-bar"></div>
         <div class="leech-body">
-          <div class="leech-text">{{ l.questionText }}</div>
+          <div class="leech-text" [innerHTML]="md(l.questionText)"></div>
           <div class="leech-meta">
             <span class="cat-chip">{{ l.categoryName }}</span>
             <span class="type-chip">{{ l.type }}</span>
@@ -47,7 +47,7 @@
             @if (isAnswerShown(l.questionId)) {
               <div class="answer-reveal">
                 <span class="answer-label">Correct answer:</span>
-                <span class="answer-text">{{ l.correctAnswerPreview }}</span>
+                <span class="answer-text" [innerHTML]="md(l.correctAnswerPreview)"></span>
               </div>
             }
           }

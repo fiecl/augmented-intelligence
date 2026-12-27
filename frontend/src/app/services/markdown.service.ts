@@ -42,7 +42,19 @@ export class MarkdownService {
       } catch { return _m; }
     });
 
+    // Preserve CLOZE ___ placeholders — marked would otherwise eat consecutive underscores
+    // as (empty) bold/italic markers. Swap for a safe token, run markdown, swap back.
+    let clozeIdx = 0;
+    const clozeMap: string[] = [];
+    text = text.replace(/_{3,}/g, (m) => {
+      clozeMap.push(m);
+      return `@@CLZ${clozeIdx++}@@`;
+    });
+
     let html = marked.parse(text) as string;
+
+    // Restore CLOZE placeholders
+    html = html.replace(/@@CLZ(\d+)@@/g, (_m, i) => clozeMap[+i] ?? '___');
 
     // Restore the math placeholders
     html = html.replace(/@@KB(\d+)@@/g, (_m, i) => blocks[+i] ?? '');

@@ -53,7 +53,7 @@
             <span class="type-tag">{{ a.type }}</span>
           </div>
 
-          <p class="q-text">{{ a.questionText }}</p>
+          <p class="q-text"><span [innerHTML]="md(a.questionText)"></span></p>
 
           @if (a.imageUrl) {
             <div class="q-image"><img [src]="a.imageUrl" alt="" /></div>
@@ -125,7 +125,7 @@
           }
 
           @if (a.explanation) {
-            <p class="explanation">💬 {{ a.explanation }}</p>
+            <p class="explanation">💬 <span [innerHTML]="md(a.explanation)"></span></p>
           }
         </div>
       }

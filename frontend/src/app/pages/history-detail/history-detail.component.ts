@@ -3,6 +3,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
 import { SessionDetail } from '../../models/session-detail.model';
+import { MarkdownService } from '../../services/markdown.service';
 
 @Component({
   selector: 'app-history-detail',
@@ -13,6 +14,7 @@ import { SessionDetail } from '../../models/session-detail.model';
 })
 export class HistoryDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly markdown = inject(MarkdownService);
   private readonly router = inject(Router);
   private readonly examService = inject(ExamService);
 
@@ -87,4 +89,9 @@ export class HistoryDetailComponent implements OnInit {
       error: () => this.error.set('Could not delete session.')
     });
   }
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
+  }
+
 }

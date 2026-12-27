@@ -3,6 +3,7 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CategoryService } from '../../services/category.service';
+import { MarkdownService } from '../../services/markdown.service';
 import { PdfExportService } from '../../services/pdf-export.service';
 import { QuestionService } from '../../services/question.service';
 import { ToastService } from '../../services/toast.service';
@@ -37,6 +38,7 @@ export class ManageComponent implements OnInit {
   private _fragInit = (() => { setTimeout(() => this.subscribeToFragment(), 0); return true; })();
   private readonly router = inject(Router);
   private readonly categoryService = inject(CategoryService);
+  private readonly markdown = inject(MarkdownService);
   private readonly pdfExport = inject(PdfExportService);
   private readonly toasts = inject(ToastService);
   private readonly uploadService = inject(UploadService);
@@ -57,7 +59,7 @@ export class ManageComponent implements OnInit {
   renamePerQuestionSeconds: number | null = null;
   allCategoriesList = signal<Category[]>([]);
   exporting = signal(false);
-  pdfBusy = signal<'questions' | 'answers' | null>(null);
+  pdfBusy = signal<'questions' | 'answers' | 'both' | null>(null);
   duplicating = signal(false);
 
   editor = signal<EditorState>({ kind: 'closed' });
@@ -699,6 +701,19 @@ export class ManageComponent implements OnInit {
 
 
   // === PDF export ===
+  async exportBothPdfs(): Promise<void> {
+    const cat = this.category();
+    if (!cat || this.questions().length === 0) return;
+    this.pdfBusy.set('both');
+    try {
+      await this.pdfExport.downloadBoth(cat, this.questions());
+    } catch (e: any) {
+      this.toasts.error(e?.message ?? 'Could not export PDFs');
+    } finally {
+      this.pdfBusy.set(null);
+    }
+  }
+
   async exportPdf(mode: 'questions-only' | 'answers'): Promise<void> {
     const cat = this.category(); if (!cat) return;
     this.pdfBusy.set(mode === 'answers' ? 'answers' : 'questions');
@@ -907,6 +922,11 @@ export class ManageComponent implements OnInit {
 
   duplicateOf(questionId: number): number | null {
     return this.duplicatePairs().get(questionId) ?? null;
+  }
+
+
+  md(text: string | null | undefined): string {
+    return this.markdown.render(text);
   }
 
 }
