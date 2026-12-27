@@ -11,25 +11,62 @@
 }
 @if (!loading() && category(); as c) {
   @if (rows().length === 0) {
+    @if (favoritesOnly() && allIdQuestions.length > 0) {
+      <div class="card empty-state">
+        <h3>⭐ No favorited questions yet</h3>
+        <p>You have <strong>{{ allIdQuestions.length }}</strong> identification question{{ allIdQuestions.length === 1 ? '' : 's' }} in this category but none are starred.</p>
+        <p class="muted">Star important ones in the Manage page, or switch back to All questions.</p>
+        <button class="btn btn-primary" (click)="setFavoritesOnly(false)">📝 Show all questions</button>
+      </div>
+    } @else {
     <div class="card empty">
       <h2>No IDENTIFICATION questions in "{{ c.name }}"</h2>
       <p class="muted">This mode only works with IDENTIFICATION-type questions. Add some to this category first.</p>
       <a class="btn" [routerLink]="['/manage', c.id]">Manage {{ c.name }}</a>
     </div>
+    }
   } @else if (!started()) {
     <!-- Setup -->
     <div class="card quickfire-setup">
-      <h2>{{ c.name }}</h2>
-      <p>{{ rows().length }} identification questions · typed answers auto-check</p>
+      <h2>
+        {{ c.name }}
+        @if (favoritesOnly()) { <span class="fav-mode-badge">⭐ Favorites only</span> }
+      </h2>
+      <p>
+        {{ rows().length }} identification question{{ rows().length === 1 ? '' : 's' }}
+        @if (favoritesOnly()) { <span class="muted">(filtered from {{ allIdQuestions.length }})</span> }
+        · typed answers auto-check
+      </p>
 
-      <div class="timer-choice">
-        <label>Timer:</label>
-        <div class="pill-group">
-          <button type="button" class="pill" [class.active]="timerPreset() === 0" (click)="setTimerPreset(0)">∞ Untimed</button>
-          <button type="button" class="pill" [class.active]="timerPreset() === 180" (click)="setTimerPreset(180)">⏱ 3 min</button>
-          <button type="button" class="pill" [class.active]="timerPreset() === 300" (click)="setTimerPreset(300)">⏱ 5 min</button>
-          <button type="button" class="pill" [class.active]="timerPreset() === 600" (click)="setTimerPreset(600)">⏱ 10 min</button>
-          <button type="button" class="pill" [class.active]="timerPreset() === 900" (click)="setTimerPreset(900)">⏱ 15 min</button>
+      <div class="setup-row">
+        <div class="timer-choice">
+          <label>Timer:</label>
+          <div class="pill-group">
+            <button type="button" class="pill" [class.active]="timerPreset() === 0" (click)="setTimerPreset(0)">∞ Untimed</button>
+            <button type="button" class="pill" [class.active]="timerPreset() === 180" (click)="setTimerPreset(180)">⏱ 3 min</button>
+            <button type="button" class="pill" [class.active]="timerPreset() === 300" (click)="setTimerPreset(300)">⏱ 5 min</button>
+            <button type="button" class="pill" [class.active]="timerPreset() === 600" (click)="setTimerPreset(600)">⏱ 10 min</button>
+            <button type="button" class="pill" [class.active]="timerPreset() === 900" (click)="setTimerPreset(900)">⏱ 15 min</button>
+          </div>
+        </div>
+
+        <div class="favorites-choice">
+          <label>Questions:</label>
+          <div class="pill-group">
+            <button type="button" class="pill"
+                    [class.active]="!favoritesOnly()"
+                    (click)="setFavoritesOnly(false)"
+                    [title]="allIdQuestions.length + ' total identification questions'">
+              📝 All ({{ allIdQuestions.length }})
+            </button>
+            <button type="button" class="pill"
+                    [class.active]="favoritesOnly()"
+                    [disabled]="favoriteRowCount() === 0"
+                    (click)="setFavoritesOnly(true)"
+                    [title]="favoriteRowCount() === 0 ? 'No favorited identification questions yet — star some in Manage first' : favoriteRowCount() + ' favorited identification questions'">
+              ⭐ Favorites only ({{ favoriteRowCount() }})
+            </button>
+          </div>
         </div>
       </div>
 

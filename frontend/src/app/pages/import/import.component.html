@@ -1,7 +1,60 @@
 <h1>Import questions</h1>
 <p class="muted">Upload or paste a JSON file to add a question bank.</p>
 
+<!-- ============================================================ -->
+<!-- ZIP BUNDLE IMPORT — new, preferred for exams with images     -->
+<!-- ============================================================ -->
+<div class="card bundle-card">
+  <div class="bundle-header">
+    <h2>📦 ZIP bundle (questions + images)</h2>
+    <span class="badge-new">Recommended for exams with images</span>
+  </div>
+  <p class="muted">
+    Pack <code>questions.json</code> together with an <code>images/</code> folder inside a
+    single <code>.zip</code>. The bundle is extracted on the server — image paths in the
+    JSON are automatically rewritten to their saved locations.
+  </p>
+
+  <div class="bundle-row">
+    <input id="bundle-input" type="file" accept=".zip,application/zip"
+           (change)="onBundleChosen($event)" />
+    <button type="button" class="btn btn-primary"
+            [disabled]="!bundleFile || bundleLoading()"
+            (click)="submitBundle()">
+      {{ bundleLoading() ? 'Importing…' : 'Import bundle' }}
+    </button>
+  </div>
+
+  @if (bundleFile && !bundleLoading()) {
+    <p class="small muted">Ready: <strong>{{ bundleFile.name }}</strong> ({{ (bundleFile.size / 1024 / 1024).toFixed(2) }} MB)</p>
+  }
+  @if (bundleError(); as err) {
+    <div class="error">{{ err }}</div>
+  }
+  @if (bundleSuccess(); as msg) {
+    <div class="success">
+      {{ msg }}
+      <button type="button" class="btn btn-secondary" style="margin-left: 1rem;"
+              (click)="goToCategories()">Go to categories</button>
+    </div>
+  }
+  @if (bundleWarnings().length > 0) {
+    <details class="warnings-block">
+      <summary>⚠ {{ bundleWarnings().length }} warning{{ bundleWarnings().length === 1 ? '' : 's' }} during import</summary>
+      <ul>
+        @for (w of bundleWarnings(); track w) {
+          <li>{{ w }}</li>
+        }
+      </ul>
+    </details>
+  }
+</div>
+
+<!-- ============================================================ -->
+<!-- JSON (plain) IMPORT — original flow, unchanged                -->
+<!-- ============================================================ -->
 <div class="card">
+  <h2 style="margin-top: 0;">📄 Plain JSON</h2>
   <form class="form" (ngSubmit)="submit()" style="max-width: none;">
     <div>
       <label>Upload a JSON file</label>
@@ -11,7 +64,7 @@
     <div>
       <label for="raw">Or paste JSON</label>
       <textarea id="raw" name="raw" [(ngModel)]="rawJson" rows="16"
-                placeholder='{"category": "...", "questions": [...]}'></textarea>
+                placeholder='&#123;"category": "...", "questions": [...]&#125;'></textarea>
     </div>
 
     @if (error(); as err) {
@@ -53,4 +106,46 @@
     }
   ]
 }' }}</pre>
+</details>
+
+<details class="card" style="margin-top: 1rem;">
+  <summary><strong>📦 ZIP bundle format reference</strong></summary>
+  <p class="muted">Pack a <code>.zip</code> file with this structure:</p>
+<pre>{{ 'my-exam.zip
+├── questions.json
+└── images/
+    ├── diagram.png
+    ├── xray.jpg
+    └── ecg.png' }}</pre>
+
+  <p class="muted">Inside <code>questions.json</code>, reference images by their path within the bundle:</p>
+<pre>{{ '{
+  "category": "Anatomy",
+  "questions": [
+    {
+      "type": "IDENTIFICATION",
+      "text": "What organ is this?",
+      "imageUrl": "images/diagram.png",
+      "answer": ["heart"]
+    },
+    {
+      "type": "MULTIPLE_CHOICE",
+      "text": "Diagnosis from this X-ray?",
+      "imageUrl": "images/xray.jpg",
+      "images": ["images/xray.jpg", "images/ecg.png"],
+      "choices": [
+        {"text": "Pneumonia",    "correct": true},
+        {"text": "Pneumothorax", "correct": false,
+         "imageUrl": "images/pneumo.png"}
+      ]
+    }
+  ]
+}' }}</pre>
+
+  <p class="small muted">
+    <strong>Limits:</strong> up to 300 files, 100 MB total, 8 MB per image.
+    Supported formats: PNG, JPG, WEBP, GIF, SVG. Paths starting with <code>/uploads/</code>
+    or <code>http(s)://</code> are left untouched — useful for mixing bundle images with
+    already-uploaded ones.
+  </p>
 </details>

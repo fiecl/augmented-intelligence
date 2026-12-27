@@ -214,3 +214,36 @@
   display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;
   .btn-lg { padding: 0.9rem 2rem; font-size: 1.1rem; font-weight: 700; }
 }
+
+/* Favorites-only mode styling */
+.setup-row {
+  display: flex; flex-wrap: wrap; gap: 1.25rem 2rem;
+  align-items: flex-start; margin: 1rem 0 1.25rem;
+}
+.favorites-choice {
+  label { display: block; font-size: 0.85rem; font-weight: 600;
+          color: var(--text-secondary); margin-bottom: 0.4rem; }
+  .pill-group { display: inline-flex; gap: 0.35rem; }
+}
+.fav-mode-badge {
+  display: inline-block; margin-left: 0.65rem;
+  padding: 0.15rem 0.6rem; border-radius: 999px;
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+  font-size: 0.72rem; font-weight: 600;
+  vertical-align: middle;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+.empty-state {
+  text-align: center; padding: 2rem 1.5rem;
+  h3 { margin: 0 0 0.75rem; }
+  p { margin: 0 0 0.75rem; }
+  .muted { color: var(--text-secondary); }
+  .btn { margin-top: 0.5rem; }
+}
+
+/* Disabled pill looks muted */
+.pill-group .pill:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

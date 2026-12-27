@@ -15,10 +15,18 @@ export class ImportComponent {
   private readonly importService = inject(ImportService);
   private readonly router = inject(Router);
 
+  // --- JSON (plain) ---
   rawJson = '';
   loading = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
+
+  // --- Bundle (ZIP with questions.json + images/) ---
+  bundleFile: File | null = null;
+  bundleLoading = signal(false);
+  bundleError = signal<string | null>(null);
+  bundleSuccess = signal<string | null>(null);
+  bundleWarnings = signal<string[]>([]);
 
   onFileChosen(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -55,6 +63,48 @@ export class ImportComponent {
       error: err => {
         this.loading.set(false);
         this.error.set(err?.error?.message ?? 'Import failed. Check the JSON format.');
+      }
+    });
+  }
+
+  // --- Bundle flow ---
+  onBundleChosen(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    this.bundleFile = file ?? null;
+    this.bundleError.set(null);
+    this.bundleSuccess.set(null);
+    this.bundleWarnings.set([]);
+    if (file && !file.name.toLowerCase().endsWith('.zip')) {
+      this.bundleError.set('Please pick a .zip file.');
+      this.bundleFile = null;
+    }
+  }
+
+  submitBundle(): void {
+    if (!this.bundleFile) {
+      this.bundleError.set('Choose a .zip bundle first.');
+      return;
+    }
+    this.bundleLoading.set(true);
+    this.bundleError.set(null);
+    this.bundleSuccess.set(null);
+    this.bundleWarnings.set([]);
+
+    this.importService.importBundle(this.bundleFile).subscribe({
+      next: res => {
+        this.bundleLoading.set(false);
+        this.bundleSuccess.set(
+          `✅ Imported ${res.imported} question(s) into "${res.category}". ` +
+          `${res.imagesExtracted} image${res.imagesExtracted === 1 ? '' : 's'} extracted.`
+        );
+        this.bundleWarnings.set(res.warnings ?? []);
+        this.bundleFile = null;
+        const input = document.querySelector<HTMLInputElement>('#bundle-input');
+        if (input) input.value = '';
+      },
+      error: err => {
+        this.bundleLoading.set(false);
+        this.bundleError.set(err?.error?.message ?? err?.error ?? 'Bundle import failed. Check your ZIP structure.');
       }
     });
   }

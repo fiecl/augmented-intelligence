@@ -432,7 +432,11 @@ export class CategoriesComponent implements OnInit {
   }
 
   startQuickFire(category: Category): void {
-    this.router.navigate(['/quickfire', category.id]);
+    this.router.navigate(['/quickfire', category.id], { queryParams: { favorites: '0' } });
+  }
+
+  startQuickFireFavorites(category: Category): void {
+    this.router.navigate(['/quickfire', category.id], { queryParams: { favorites: '1' } });
   }
 
   loadMastery(): void {

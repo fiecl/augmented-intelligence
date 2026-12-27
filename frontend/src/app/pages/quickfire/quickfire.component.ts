@@ -26,6 +26,7 @@ interface Row {
   input: string;
   status: Status;
   matchedWith: string | null;
+  favorite: boolean;
 }
 
 @Component({
@@ -57,6 +58,11 @@ export class QuickFireComponent implements OnInit, OnDestroy {
   private timerHandle: any = null;
 
   readonly correctCount = computed(() => this.rows().filter(r => r.status === 'correct').length);
+  favoritesOnly = signal<boolean>(this.readFavPref());
+  allIdQuestions: Row[] = [];  // Cache the full ID-only list so we can re-filter on toggle
+
+  readonly favoriteRowCount = computed(() => this.allIdQuestions.filter(r => r.favorite).length);
+
   readonly totalCount = computed(() => this.rows().length);
   readonly pendingCount = computed(() => this.rows().filter(r => r.status === 'pending').length);
   readonly correctRows = computed(() => this.rows().filter(r => r.status === 'correct'));
@@ -66,9 +72,35 @@ export class QuickFireComponent implements OnInit, OnDestroy {
     return total === 0 ? 0 : Math.round((this.correctRows().length / total) * 100);
   });
 
+  private readonly STORAGE_KEY = 'quickfire.favoritesOnly';
+  private readFavPref(): boolean {
+    try { return localStorage.getItem('quickfire.favoritesOnly') === '1'; }
+    catch { return false; }
+  }
+  setFavoritesOnly(on: boolean): void {
+    this.favoritesOnly.set(on);
+    try { localStorage.setItem(this.STORAGE_KEY, on ? '1' : '0'); } catch {}
+    this.applyFilter();
+  }
+  private applyFilter(): void {
+    const base = this.allIdQuestions;
+    const filtered = this.favoritesOnly() ? base.filter(r => r.favorite) : base;
+    // Fresh shuffle on every filter change
+    const shuffled = [...filtered].sort(() => Math.random() - 0.5);
+    this.rows.set(shuffled);
+  }
+
   ngOnInit(): void {
     this.categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
+    const favoritesParam = this.route.snapshot.queryParamMap.get('favorites');
+    if (favoritesParam === '1') this.setFavoritesOnly(true);
+    else if (favoritesParam === '0') this.setFavoritesOnly(false);
     if (!this.categoryId) { this.router.navigate(['/categories']); return; }
+
+    // Retake-missed from a previous QuickFire session? Narrow to missed IDs.
+    const retakeMissedParam = this.route.snapshot.queryParamMap.get('retakeMissed');
+    const retakeMissedSessionId = retakeMissedParam ? Number(retakeMissedParam) : null;
+
     this.categoryService.get(this.categoryId).subscribe({ next: c => this.category.set(c) });
     this.questionService.listByCategory(this.categoryId).subscribe({
       next: list => {
@@ -82,11 +114,44 @@ export class QuickFireComponent implements OnInit, OnDestroy {
           input: '',
           status: 'pending',
           matchedWith: null,
+          favorite: !!q.favorite,
         }));
-        // Shuffle each time
-        rows.sort(() => Math.random() - 0.5);
-        this.rows.set(rows);
-        this.loading.set(false);
+        // Cache full list for toggle re-filtering
+        this.allIdQuestions = rows;
+
+        if (retakeMissedSessionId) {
+          // Load that session's missed question ids and restrict to them
+          this.examService.sessionDetail(retakeMissedSessionId).subscribe({
+            next: s => {
+              const missedIds = new Set(
+                s.answers
+                  .filter(a => Number(a.pointsEarned) < Number(a.pointsPossible))
+                  .map(a => a.questionId)
+              );
+              if (missedIds.size === 0) {
+                this.toasts.info('Nothing to retry — you got everything right in that session.');
+                this.applyFilter();
+                this.loading.set(false);
+                return;
+              }
+              // Narrow the cached list to just the missed ones so Favorites toggle still makes sense
+              this.allIdQuestions = this.allIdQuestions.filter(r => missedIds.has(r.id));
+              // Force favorites-off for a focused retry — but don't persist that override
+              this.rows.set([...this.allIdQuestions].sort(() => Math.random() - 0.5));
+              this.loading.set(false);
+              this.toasts.success(`Retry mode: ${this.allIdQuestions.length} missed question${this.allIdQuestions.length === 1 ? '' : 's'}`);
+            },
+            error: () => {
+              this.toasts.error('Could not load the session to retry — showing all questions instead.');
+              this.applyFilter();
+              this.loading.set(false);
+            }
+          });
+        } else {
+          // Normal path — apply favorites filter
+          this.applyFilter();
+          this.loading.set(false);
+        }
       },
       error: () => { this.loading.set(false); this.toasts.error('Could not load questions'); }
     });

@@ -56,14 +56,26 @@ export class HistoryDetailComponent implements OnInit {
     });
   }
 
-  /** Start a fresh practice exam containing only the questions missed this session. */
+  /**
+   * Start a fresh retry containing ONLY the questions missed in this session.
+   * The retry mode matches the original — QuickFire sessions retry in QuickFire,
+   * everything else retries in PRACTICE exam mode.
+   */
   retakeMissed(): void {
     const s = this.session();
     const ids = this.missedQuestionIds();
     if (!s || ids.length === 0) return;
-    this.router.navigate(['/exam', s.categoryId, 'PRACTICE'], {
-      queryParams: { retake: s.sessionId }
-    });
+    if (s.mode === 'QUICKFIRE') {
+      // Stay in QuickFire — pass the session id as retakeMissed so QuickFire can filter.
+      this.router.navigate(['/quickfire', s.categoryId], {
+        queryParams: { retakeMissed: s.sessionId }
+      });
+    } else {
+      // Regular exam flow
+      this.router.navigate(['/exam', s.categoryId, 'PRACTICE'], {
+        queryParams: { retake: s.sessionId }
+      });
+    }
   }
 
   deleteSession(): void {

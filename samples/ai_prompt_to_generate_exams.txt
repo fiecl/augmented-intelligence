@@ -1,0 +1,74 @@
+I will teach you the different JSON formats aside from identification:
+{
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which HTTP status code means 'Not Found'?",
+      "explanation": "404 is the classic 'the resource you asked for doesn't exist' response.",
+      "choices": [
+        { "text": "400", "correct": false },
+        { "text": "403", "correct": false },
+        { "text": "404", "correct": true },
+        { "text": "500", "correct": false }
+      ]
+    },
+
+  {
+      "type": "TRUE_FALSE",
+      "text": "Spring Boot defaults to port 8080 for its embedded web server.",
+      "explanation": "Yes — Tomcat binds to 8080 unless overridden with server.port.",
+      "answer": "true"
+    },
+
+    {
+      "type": "ENUMERATION",
+      "text": "Name the three primary colors (in additive / RGB model).",
+      "explanation": "Red, Green, Blue — the primaries for additive color mixing (screens, light).",
+      "items": ["Red", "Green", "Blue"]
+    },
+
+    {
+      "type": "MULTI_SELECT",
+      "text": "Which of these are AWS compute services? (select all that apply)",
+      "explanation": "EC2, Lambda, Fargate are all compute. S3 is storage, RDS is database.",
+      "choices": [
+        { "text": "EC2", "correct": true },
+        { "text": "Lambda", "correct": true },
+        { "text": "S3", "correct": false },
+        { "text": "Fargate", "correct": true },
+        { "text": "RDS", "correct": false }
+      ]
+    },
+
+    {
+      "type": "MATCHING",
+      "text": "Match each technology to its primary purpose.",
+      "explanation": "These are each category leaders in their respective spaces.",
+      "pairs": [
+        { "left": "Spring Boot",  "right": "REST API framework for Java" },
+        { "left": "Kubernetes",   "right": "Container orchestration" },
+        { "left": "PostgreSQL",   "right": "Relational database" },
+        { "left": "Redis",        "right": "In-memory key-value store" }
+      ]
+    },
+
+    {
+      "type": "CLOZE",
+      "text": "Water is made of ___ atoms of hydrogen and ___ atom of oxygen.",
+      "blanks": [
+        { "accepted": ["2", "two"] },
+        { "accepted": ["1", "one"] }
+      ],
+      "points": 2
+    },
+
+    {
+      "type": "ORDERING",
+      "text": "Put the planets in order from closest to the Sun to farthest.",
+      "items": [
+        "Mercury", "Venus", "Earth", "Mars",
+        "Jupiter", "Saturn", "Uranus", "Neptune"
+      ],
+      "points": 4,
+      "scoringMode": "PARTIAL"
+    },
+
+The reason why I'm showing you this is to teach you the different formats because later on I'll need your help to create the questions of this format

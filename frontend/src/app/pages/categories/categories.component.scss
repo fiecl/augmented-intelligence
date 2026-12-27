@@ -736,3 +736,13 @@
   border-radius: var(--radius-sm); border-left: 3px solid var(--accent);
   font-size: 0.95rem; line-height: 1.5;
 }
+
+/* Favorites-only quickfire shortcut on category cards */
+.quickfire-fav-btn {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  &:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.5);
+  }
+}

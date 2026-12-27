@@ -248,6 +248,14 @@
               title="Quick-fire IDENTIFICATION mode — all questions on one page">
         📝
       </button>
+      @if (cat.favoriteQuestionCount > 0) {
+        <button class="btn btn-ghost quickfire-btn quickfire-fav-btn"
+                (click)="startQuickFireFavorites(cat)"
+                [disabled]="cat.questionCount === 0"
+                [title]="'Quick-fire with your starred questions only (' + cat.favoriteQuestionCount + ' favorited)'">
+          ⭐📝
+        </button>
+      }
       @if (cat.srsEnabled && srsDueFor(cat.id) > 0) {
         <button class="btn btn-primary srs-due-chip"
                 (click)="startSrsDueInCategory(cat)"
