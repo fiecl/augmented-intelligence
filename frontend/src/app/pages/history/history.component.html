@@ -1,52 +1,163 @@
 @let err = error();
 
-<h1>Exam history</h1>
-<p class="muted">Your past actual-mode exam attempts.</p>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Session history</h1>
+    <p class="muted">Every actual-mode exam and geography round you've played, with scores.</p>
+  </div>
+</div>
 
 @if (loading()) {
-  <p class="muted">Loading…</p>
+  <div class="empty-state">Loading…</div>
 } @else if (err) {
-  <p class="error">{{ err }}</p>
+  <div class="empty-state">⚠️ {{ err }}</div>
 } @else if (sessions().length === 0) {
-  <div class="card empty">
-    <p class="muted">No actual exams taken yet. Practice doesn't show up here.</p>
+  <div class="empty-state">
+    <div class="empty-icon">📝</div>
+    <h2>No history yet</h2>
+    <p class="muted">Take an actual exam or play a geography round to start building your history.</p>
+    <a routerLink="/categories" class="btn btn-primary" style="margin-top:0.75rem">Go to categories</a>
   </div>
 } @else {
-  <div class="card history-table">
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Category</th>
-          <th>Score</th>
-          <th>Status</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (s of sessions(); track s.sessionId; let i = $index) {
-          <tr [style.--i]="i">
-            <td>{{ s.startedAt | date:'medium' }}</td>
-            <td>{{ s.categoryName }}</td>
-            <td>
-              <strong>{{ s.pointsEarned }} / {{ s.pointsPossible }} pts</strong>
-              <span class="muted"> ({{ percent(s) }}%)</span>
-              <div class="muted small">{{ s.correctCount }} of {{ s.totalQuestions }} fully correct</div>
-            </td>
-            <td>
-              @if (s.completedAt) {
-                <span class="badge done">Completed</span>
-              } @else {
-                <span class="badge pending">In progress</span>
-              }
-            </td>
-            <td class="row-actions">
-              <a [routerLink]="['/history', s.sessionId]" class="btn-link">View</a>
-              <button class="btn-link-danger" (click)="deleteSession(s)" title="Delete this session">✕</button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+
+  <!-- KPI cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon">📚</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ totalSessions() }}</div>
+        <div class="kpi-label">Total sessions</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ totalCompleted() }}</div>
+        <div class="kpi-label">Completed</div>
+      </div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ avgAccuracy() }}%</div>
+        <div class="kpi-label">Average accuracy</div>
+      </div>
+    </div>
+    <div class="kpi-card gold">
+      <div class="kpi-icon">🏆</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ bestScore() }}%</div>
+        <div class="kpi-label">Best score</div>
+      </div>
+    </div>
   </div>
+
+  <!-- Filter toolbar -->
+  <div class="filter-bar">
+    <div class="search-bar">
+      🔎 <input type="text" placeholder="Search by category…"
+                [value]="searchText()"
+                (input)="searchText.set($any($event.target).value)" />
+      @if (searchText().length > 0) {
+        <button type="button" class="clear-x" (click)="searchText.set('')">×</button>
+      }
+    </div>
+    <div class="filter-group">
+      <label>Category</label>
+      <select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)">
+        <option value="ALL">All categories</option>
+        @for (c of categoryOptions(); track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Kind</label>
+      <div class="pill-group small">
+        <button class="pill" [class.active]="kindFilter() === 'ALL'" (click)="kindFilter.set('ALL')">All</button>
+        <button class="pill" [class.active]="kindFilter() === 'EXAM'" (click)="kindFilter.set('EXAM')">📝 Exams</button>
+        <button class="pill" [class.active]="kindFilter() === 'GEOGRAPHY'" (click)="kindFilter.set('GEOGRAPHY')">🌍 Geography</button>
+      </div>
+    </div>
+    @if (kindFilter() !== 'GEOGRAPHY') {
+      <div class="filter-group">
+        <label>Exam mode</label>
+        <div class="pill-group small">
+          <button class="pill" [class.active]="modeFilter() === 'ALL'" (click)="modeFilter.set('ALL')">All</button>
+          <button class="pill" [class.active]="modeFilter() === 'ACTUAL'" (click)="modeFilter.set('ACTUAL')">🎯 Exam</button>
+          <button class="pill" [class.active]="modeFilter() === 'PRACTICE'" (click)="modeFilter.set('PRACTICE')">📝 Practice</button>
+          <button class="pill" [class.active]="modeFilter() === 'QUICKFIRE'" (click)="modeFilter.set('QUICKFIRE')">⚡ QuickFire</button>
+        </div>
+      </div>
+    }
+    <div class="filter-group">
+      <label>Status</label>
+      <div class="pill-group small">
+        <button class="pill" [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">All</button>
+        <button class="pill" [class.active]="statusFilter() === 'COMPLETED'" (click)="statusFilter.set('COMPLETED')">✅ Done</button>
+        <button class="pill" [class.active]="statusFilter() === 'IN_PROGRESS'" (click)="statusFilter.set('IN_PROGRESS')">⏳ In progress</button>
+      </div>
+    </div>
+    @if (searchText().length > 0 || categoryFilter() !== 'ALL' || statusFilter() !== 'ALL' || kindFilter() !== 'ALL' || modeFilter() !== 'ALL') {
+      <button class="btn btn-ghost" (click)="clearFilters()" style="align-self:flex-end">Clear filters</button>
+    }
+  </div>
+
+  @if (filtered().length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">🔎</div>
+      <h2>No matches</h2>
+      <p class="muted">Try adjusting the filters above.</p>
+    </div>
+  } @else {
+
+  <div class="session-list">
+    @for (s of filtered(); track s.kind + '-' + (s.sessionId ?? s.geoScoreId); let i = $index) {
+      <div class="session-card" [style.--i]="i"
+           [class.in-progress]="!s.completedAt"
+           [class.is-geo]="s.kind === 'GEOGRAPHY'">
+        <div class="session-main">
+          <div class="session-head">
+            <h3>{{ s.categoryName }}</h3>
+            <span class="chip" [ngClass]="modeChipClass(s)">
+              {{ modeLabel(s) }}
+            </span>
+            @if (s.kind === 'EXAM' && !s.completedAt) {
+              <span class="chip warning">⏳ In progress</span>
+            }
+          </div>
+          <div class="session-meta">
+            <span class="meta-item">📅 {{ s.startedAt | date:'MMM d, y' }}</span>
+            <span class="meta-item">⏰ {{ s.startedAt | date:'shortTime' }}</span>
+            <span class="meta-item">
+              @if (s.kind === 'GEOGRAPHY') { 🗺 {{ s.correctCount }} / {{ s.totalQuestions }} correct }
+              @else { 📝 {{ s.correctCount }} / {{ s.totalQuestions }} correct }
+            </span>
+            @if (s.kind === 'GEOGRAPHY' && s.durationSeconds) {
+              <span class="meta-item">⏱ {{ s.durationSeconds }}s</span>
+            }
+          </div>
+        </div>
+
+        <div class="session-score">
+          <div class="score-ring" [attr.data-band]="scoreBand(percent(s))">
+            <div class="score-value">{{ percent(s) }}<span class="pct">%</span></div>
+            <div class="score-pts muted">{{ s.pointsEarned }} / {{ s.pointsPossible }}</div>
+          </div>
+        </div>
+
+        <div class="session-actions">
+          @if (s.kind === 'EXAM' && s.sessionId != null) {
+            <a [routerLink]="['/history', s.sessionId]" class="btn btn-primary">View</a>
+          } @else {
+            <a routerLink="/geography" class="btn btn-primary">Play again</a>
+          }
+          <button class="btn btn-ghost icon-btn"
+                  (click)="deleteSession(s)"
+                  title="Remove from history">🗑</button>
+        </div>
+      </div>
+    }
+  </div>
+  }
 }

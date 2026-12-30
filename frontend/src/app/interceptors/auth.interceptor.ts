@@ -25,9 +25,19 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authedReq).pipe(
     catchError(err => {
+      // 401 typically means the token is dead → force re-login.
+      // BUT: don't auto-logout if the 401 came from an API endpoint whose own
+      // validation/body-parse error the backend misreported (e.g. an import
+      // path where a malformed payload produced 401 instead of 400). We only
+      // force logout when no token was actually sent (true "needs login").
       if (err.status === 401) {
-        auth.logout();
-        router.navigate(['/login']);
+        const hadToken = !!auth.getToken();
+        const url = (err.url ?? '') as string;
+        const isImportCall = url.includes('/api/import/');
+        if (!hadToken || !isImportCall) {
+          auth.logout();
+          router.navigate(['/login']);
+        }
       }
       return throwError(() => err);
     })

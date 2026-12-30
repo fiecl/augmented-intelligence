@@ -1,0 +1,87 @@
+<button type="button"
+        class="hamburger-btn"
+        (click)="toggle()"
+        [attr.aria-expanded]="open()"
+        aria-label="Open menu"
+        title="Menu">
+  <span class="bar" [class.open]="open()"></span>
+  <span class="bar" [class.open]="open()"></span>
+  <span class="bar" [class.open]="open()"></span>
+</button>
+
+@if (open()) {
+  <!-- Backdrop -->
+  <div class="drawer-backdrop" (click)="close()"></div>
+
+  <!-- Drawer -->
+  <aside class="drawer" (click)="$event.stopPropagation()">
+    <div class="drawer-head">
+      <h2>Menu</h2>
+      <button type="button" class="close-btn" (click)="close()" aria-label="Close menu">✕</button>
+    </div>
+
+    <div class="drawer-body">
+
+      <!-- Core — the main entry points for a study session -->
+      <section class="group">
+        <h3>Study</h3>
+        <a routerLink="/categories" routerLinkActive="active">
+          <span class="icon">📚</span>
+          <span class="label">Categories</span>
+          <span class="desc muted">Your question banks</span>
+        </a>
+        <a routerLink="/drill" routerLinkActive="active">
+          <span class="icon">⚡</span>
+          <span class="label">Drill</span>
+          <span class="desc muted">60-second rapid-fire</span>
+        </a>
+        <a routerLink="/geography" routerLinkActive="active">
+          <span class="icon">🌍</span>
+          <span class="label">Geography</span>
+          <span class="desc muted">Globe practice</span>
+        </a>
+        <a routerLink="/leech-review" routerLinkActive="active">
+          <span class="icon">🩹</span>
+          <span class="label">Leeches</span>
+          <span class="desc muted">Review your weakest</span>
+        </a>
+      </section>
+
+      <!-- Me -->
+      <section class="group">
+        <h3>Me</h3>
+        <a routerLink="/profile" routerLinkActive="active">
+          <span class="icon">👤</span>
+          <span class="label">Profile</span>
+          <span class="desc muted">Stats, mastery, awards, history</span>
+        </a>
+        <a routerLink="/achievements" routerLinkActive="active">
+          <span class="icon">🏆</span>
+          <span class="label">Awards</span>
+          <span class="desc muted">Earned badges</span>
+        </a>
+      </section>
+
+      <!-- Data -->
+      <section class="group">
+        <h3>Data</h3>
+        <a routerLink="/import" routerLinkActive="active">
+          <span class="icon">📥</span>
+          <span class="label">Import JSON</span>
+          <span class="desc muted">Add a question bank</span>
+        </a>
+        <a routerLink="/import-csv" routerLinkActive="active">
+          <span class="icon">📄</span>
+          <span class="label">Import CSV</span>
+          <span class="desc muted">Bulk-import spreadsheet</span>
+        </a>
+        <a routerLink="/reports" routerLinkActive="active">
+          <span class="icon">🚩</span>
+          <span class="label">Reports</span>
+          <span class="desc muted">Flagged questions</span>
+        </a>
+      </section>
+
+    </div>
+  </aside>
+}

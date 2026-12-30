@@ -54,29 +54,87 @@
       <div class="setup-row">
         <label>Game mode</label>
         <div class="pill-group">
-          <button type="button"
-                  class="pill"
-                  [class.active]="mode() === 'NAME_THIS'"
-                  (click)="setMode('NAME_THIS')">
-            ✏️ Name this country
-          </button>
-          <button type="button"
-                  class="pill"
-                  [class.active]="mode() === 'FIND_THIS'"
-                  (click)="setMode('FIND_THIS')">
-            🎯 Find this country
-          </button>
+          <button type="button" class="pill" [class.active]="mode() === 'NAME_THIS'"  (click)="setMode('NAME_THIS')">✏️ Name this country</button>
+          <button type="button" class="pill" [class.active]="mode() === 'FIND_THIS'"  (click)="setMode('FIND_THIS')">🎯 Find this country</button>
+          <button type="button" class="pill" [class.active]="mode() === 'FLAG_ID'"    (click)="setMode('FLAG_ID')">🏳 Flag identification</button>
+          <button type="button" class="pill" [class.active]="mode() === 'OUTLINE_ID'" (click)="setMode('OUTLINE_ID')">✒️ Outline identification</button>
         </div>
         <small class="muted">
+          @if (timerEnabled() && current()) {
+            <div class="timer-hud" [class.urgent]="timerRemaining() <= 5">
+              ⏱ {{ timerRemaining() }}s
+            </div>
+          }
+
           @if (mode() === 'NAME_THIS') {
-            A country will be highlighted. Type its name (fuzzy matching — "USA", "US", "United States" all work).
-          } @else {
+            A country will be highlighted on the map. Type its name (fuzzy — "USA", "US", "United States" all work).
+          } @else if (mode() === 'FIND_THIS') {
             A country name will be shown. Click it on the map (no hint — you have to know where).
+          } @else if (mode() === 'FLAG_ID') {
+            A flag will be shown. Type the country it belongs to.
+          } @else {
+            Just the outline (silhouette) of a country is shown — no map, no borders around it. Name it.
           }
         </small>
       </div>
       }
 
+      @if (difficulty() !== 'STUDY' && isFlagOrOutline()) {
+      <div class="setup-row">
+        <label>What to name</label>
+        <div class="pill-group">
+          <button type="button" class="pill"
+                  [class.active]="flagOutlineQuestion() === 'COUNTRY'"
+                  (click)="setFlagOutlineQuestion('COUNTRY')">
+            🌍 Name the country
+          </button>
+          <button type="button" class="pill"
+                  [class.active]="flagOutlineQuestion() === 'CAPITAL'"
+                  (click)="setFlagOutlineQuestion('CAPITAL')">
+            🏛 Name the capital
+          </button>
+          <button type="button" class="pill"
+                  [class.active]="flagOutlineQuestion() === 'BOTH'"
+                  (click)="setFlagOutlineQuestion('BOTH')">
+            🌍🏛 Name both
+          </button>
+        </div>
+        <small class="muted">
+          @if (flagOutlineQuestion() === 'COUNTRY') { Type the country the flag/outline belongs to. }
+          @else if (flagOutlineQuestion() === 'CAPITAL') { Type the capital city of that country. }
+          @else { Two fields — both must be correct to count. }
+        </small>
+      </div>
+      }
+
+
+      @if (difficulty() !== 'STUDY') {
+      <div class="setup-row">
+        <label>Timer (per question)</label>
+        <div class="pill-group">
+          <button type="button" class="pill"
+                  [class.active]="!timerEnabled()"
+                  (click)="setTimerEnabled(false)">
+            ⏳ Off
+          </button>
+          @for (sec of timerPresets; track sec) {
+            <button type="button" class="pill"
+                    [class.active]="timerEnabled() && timerSeconds() === sec"
+                    (click)="setTimerEnabled(true); setTimerSeconds(sec)">
+              ⏱ {{ sec }}s
+            </button>
+          }
+        </div>
+        <small class="muted">
+          @if (timerEnabled()) {
+            You have {{ timerSeconds() }} seconds per question — expired questions count as wrong.
+          } @else {
+            No time limit.
+          }
+        </small>
+      </div>
+      }
+      @if (!isFlagOrOutline()) {
       <div class="setup-row">
         <label>Map style</label>
         <div class="pill-group">
@@ -91,6 +149,7 @@
           Globe mode auto-spins to the current country, and you can drag to rotate manually.
         </small>
       </div>
+      }
 
       <div class="setup-row">
         <label>Region</label>
@@ -103,14 +162,26 @@
             </button>
           }
         </div>
+        @if (isFlagOrOutline() && difficulty() !== 'STUDY' && mode() === 'FLAG_ID') {
+          <small class="muted">Note: Afghanistan, Palestine, and Guinea-Bissau are excluded from Flag ID practice/exam (unreliable flag sources).</small>
+        }
       </div>
 
       <div class="setup-row">
         <button class="btn btn-primary btn-lg" (click)="start()">
-          @if (difficulty() === 'STUDY') { 📚 Open study map }
+          @if (difficulty() === 'STUDY' && isFlagOrOutline()) { 📚 Start flashcards }
+          @else if (difficulty() === 'STUDY') { 📚 Open study map }
           @else if (difficulty() === 'PRACTICE') { ▶ Start practice }
           @else { 🎯 Start exam }
         </button>
+
+        @if (leechService.leechCount() > 0) {
+          <button class="btn btn-secondary btn-lg leech-review-btn"
+                  (click)="startLeechReview()"
+                  [title]="'Review ' + leechService.leechCount() + ' weak countries (sorted worst first)'">
+            🩹 Review leeches ({{ leechService.leechCount() }})
+          </button>
+        }
       </div>
     </div>
   }
@@ -138,7 +209,101 @@
       </div>
 
       <!-- Prompt area (only during Practice/Exam) -->
-      @if (difficulty() === 'STUDY') {
+      @if (difficulty() === 'STUDY' && isFlagOrOutline()) {
+        <!-- Flashcard view for flag/outline/capital study -->
+        <div class="study-flash">
+          @if (studyCurrent(); as c) {
+            <div class="flash-card">
+
+              <!-- Card header: region badge + counter + Browse all, all inside the card -->
+              <div class="flash-header">
+                <div class="flash-header-left">
+                  <span class="region-badge">{{ regionLabels[region()] }}</span>
+                  <span class="study-counter">
+                    <strong>{{ studyIndex() + 1 }}</strong>
+                    <span class="muted">/ {{ studyQueue().length }}</span>
+                  </span>
+                </div>
+                <a class="btn browse-all-btn"
+                   [routerLink]="['/geography/browse']"
+                   [queryParams]="{ mode: mode(), region: region() }">
+                  ⊞ Browse all
+                </a>
+              </div>
+
+              <!-- Visual: flag OR outline, driven by mode() -->
+              @if (mode() === 'FLAG_ID') {
+                @if (flagFor(c.id); as url) {
+                  <img class="flash-visual flag-img" [src]="url" alt="Flag" draggable="false" />
+                } @else {
+                  <div class="flash-visual flag-placeholder">🏳 No flag available</div>
+                }
+              } @else if (mode() === 'OUTLINE_ID') {
+                <div class="flash-visual">
+                  @if (featureById().get(c.id); as feat) {
+                    <svg class="outline-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"
+                         preserveAspectRatio="xMidYMid meet">
+                      <path [attr.d]="rawPathFor(feat)" class="outline-shape" />
+                    </svg>
+                  } @else {
+                    <span class="muted">✒️ No outline available</span>
+                  }
+                </div>
+              }
+
+              <!-- Answers panel -->
+              <div class="flash-answers">
+                <div class="flash-row">
+                  <span class="flash-label">🌍 Country</span>
+                  <span class="flash-value">{{ c.name }}</span>
+                </div>
+                @if (studyCurrentCapital(); as cap) {
+                  <div class="flash-row">
+                    <span class="flash-label">🏛 Capital</span>
+                    <span class="flash-value">{{ cap }}</span>
+                  </div>
+                } @else {
+                  <div class="flash-row muted">
+                    <span class="flash-label">🏛 Capital</span>
+                    <span class="flash-value muted">—</span>
+                  </div>
+                }
+                <div class="flash-row">
+                  <span class="flash-label">📍 Region</span>
+                  <span class="flash-value">{{ c.region }}</span>
+                </div>
+              </div>
+
+              <!-- Navigation -->
+              <div class="flash-nav">
+                <button type="button" class="btn btn-secondary" (click)="studyPrev()" title="Previous (Left arrow)">
+                  ← Prev
+                </button>
+                <span class="flash-counter">{{ studyIndex() + 1 }} / {{ studyQueue().length }}</span>
+                <button type="button" class="btn btn-primary" (click)="studyNext()" title="Next (Right arrow)">
+                  Next →
+                </button>
+              </div>
+
+              <!-- Study controls -->
+              <div class="flash-controls">
+                <label class="flash-check">
+                  <input type="checkbox"
+                         [checked]="studyShuffled()"
+                         (change)="setStudyShuffled($any($event.target).checked)" />
+                  🔀 Shuffle order
+                </label>
+                <button type="button" class="btn btn-ghost" (click)="studyReshuffle()">
+                  🎲 Reshuffle
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="prompt-text">No countries available to study.</div>
+          }
+
+        </div>
+      } @else if (difficulty() === 'STUDY') {
         <div class="prompt">
           <div class="prompt-text">
             📚 <strong>Study mode</strong> — click any country to hear its name. Labels are shown directly on the map.
@@ -152,37 +317,136 @@
               ✏️ <strong>Name this country</strong> — it's highlighted in blue.
               @if (revealedName(); as r) { <span class="reveal">Answer: <strong>{{ r }}</strong></span> }
             </div>
-            <form (submit)="submitName(); $event.preventDefault()" class="name-form">
-              <input type="text"
-                     [(ngModel)]="guessInput"
-                     name="guess"
-                     autocomplete="off"
-                     autofocus
-                     placeholder="Type the country name…"
-                     class="name-input" />
-              <button type="submit" class="btn btn-primary">Submit</button>
-              @if (canSkip()) {
-                <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
+            <form (submit)="revealLock() ? continueAfterReveal() : submitName(); $event.preventDefault()" class="name-form" [class.locked]="revealLock()">
+              <input type="text" [(ngModel)]="guessInput" name="guess"
+                     autocomplete="off" autofocus
+                     [disabled]="revealLock()"
+                     placeholder="Type the country name…" class="name-input" />
+              @if (revealLock()) {
+                <button type="button" class="btn btn-primary next-btn" (click)="continueAfterReveal()" autofocus>
+                  Next → <small>(Enter)</small>
+                </button>
+              } @else {
+                <button type="submit" class="btn btn-primary">Submit</button>
+                @if (canSkip()) { <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button> }
               }
             </form>
-          } @else {
+          } @else if (mode() === 'FIND_THIS') {
             <div class="prompt-text big">
               🎯 Click on <strong class="target">{{ c.name }}</strong>
               @if (revealedName(); as r) { <span class="reveal">— was: <strong>{{ r }}</strong></span> }
             </div>
-            @if (canSkip()) {
-              <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button>
-            }
+            @if (canSkip()) { <button type="button" class="btn btn-ghost" (click)="skip()">Skip →</button> }
+          } @else if (mode() === 'FLAG_ID') {
+            <div class="mode-panel flag-panel">
+              @if (flagFor(c.id); as url) {
+                <img class="flag-img" [src]="url" alt="Flag of this country" draggable="false" />
+              } @else {
+                <div class="flag-placeholder">🏳 No flag image available</div>
+              }
+              @if (revealedName(); as r) { <div class="reveal-line">Answer: <strong>{{ r }}</strong></div> }
+              <div class="prompt">
+                @if (flagOutlineQuestion() === 'COUNTRY') {
+                  <small class="muted">Which country's flag is this?</small>
+                  <input type="text" class="guess-input" placeholder="Country name…" autofocus
+                         [(ngModel)]="guessInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                } @else if (flagOutlineQuestion() === 'CAPITAL') {
+                  <small class="muted">What's the capital of this country?</small>
+                  <input type="text" class="guess-input" placeholder="Capital city…" autofocus
+                         [(ngModel)]="guessInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                } @else {
+                  <small class="muted">Name both the country and its capital.</small>
+                  <input type="text" class="guess-input" placeholder="Country name…" autofocus
+                         [(ngModel)]="bothCountryInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                  <input type="text" class="guess-input" placeholder="Capital city…"
+                         [(ngModel)]="bothCapitalInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                }
+                <div class="actions">
+                  @if (revealLock()) {
+                    <button type="button" class="btn btn-primary next-btn" (click)="continueAfterReveal()" autofocus>
+                      Next → <small>(Enter)</small>
+                    </button>
+                  } @else {
+                    <button type="button" class="btn btn-primary" (click)="submitGuess()"
+                            [disabled]="flagOutlineQuestion() === 'BOTH' ? (!bothCountryInput.trim() || !bothCapitalInput.trim()) : !guessInput.trim()">
+                      Submit (Enter)
+                    </button>
+                    @if (canSkip()) { <button type="button" class="btn btn-ghost" (click)="skip()">Skip</button> }
+                  }
+                </div>
+              </div>
+            </div>
+          } @else if (mode() === 'OUTLINE_ID') {
+            <div class="mode-panel outline-panel">
+              <svg class="outline-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"
+                   preserveAspectRatio="xMidYMid meet">
+                @for (feat of features(); track feat.id) {
+                  @if (feat.id === c.id) {
+                    <path [attr.d]="rawPathFor(feat)" class="outline-shape" />
+                  }
+                }
+              </svg>
+              @if (revealedName(); as r) { <div class="reveal-line">Answer: <strong>{{ r }}</strong></div> }
+              <div class="prompt">
+                @if (flagOutlineQuestion() === 'COUNTRY') {
+                  <small class="muted">Which country has this shape?</small>
+                  <input type="text" class="guess-input" placeholder="Country name…" autofocus
+                         [(ngModel)]="guessInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                } @else if (flagOutlineQuestion() === 'CAPITAL') {
+                  <small class="muted">What's the capital of this country?</small>
+                  <input type="text" class="guess-input" placeholder="Capital city…" autofocus
+                         [(ngModel)]="guessInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                } @else {
+                  <small class="muted">Name both the country and its capital.</small>
+                  <input type="text" class="guess-input" placeholder="Country name…" autofocus
+                         [(ngModel)]="bothCountryInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                  <input type="text" class="guess-input" placeholder="Capital city…"
+                         [(ngModel)]="bothCapitalInput" (keyup.enter)="submitGuess()"
+                         [disabled]="revealLock()" autocomplete="off" />
+                }
+                <div class="actions">
+                  @if (revealLock()) {
+                    <button type="button" class="btn btn-primary next-btn" (click)="continueAfterReveal()" autofocus>
+                      Next → <small>(Enter)</small>
+                    </button>
+                  } @else {
+                    <button type="button" class="btn btn-primary" (click)="submitGuess()"
+                            [disabled]="flagOutlineQuestion() === 'BOTH' ? (!bothCountryInput.trim() || !bothCapitalInput.trim()) : !guessInput.trim()">
+                      Submit (Enter)
+                    </button>
+                    @if (canSkip()) { <button type="button" class="btn btn-ghost" (click)="skip()">Skip</button> }
+                  }
+                </div>
+              </div>
+            </div>
           }
         } @else {
-          <div class="prompt-text big">
+          <div class="prompt-text big done-state">
             🏁 Done! Final: <strong>{{ correct() }} / {{ correct() + wrong() }}</strong> ({{ accuracy() }}%)
+            <div class="done-actions">
+              @if (wrongCountries().length > 0) {
+                <button type="button" class="btn btn-primary" (click)="retryWronged()">
+                  🔁 Retry wronged ({{ wrongCountries().length }})
+                </button>
+              }
+              <button type="button" class="btn btn-secondary" (click)="quit()">
+                ← New round
+              </button>
+            </div>
           </div>
         }
       </div>
       }
 
-      <!-- Map -->
+      <!-- Map — hidden in Flag ID / Outline ID modes (the flag/outline IS the question) -->
+      @if (!isFlagOrOutline() || !started()) {
       <div class="map-wrap" #mapWrap [class.globe]="view() === 'GLOBE'" [class.fullscreen]="isFullscreen()">
         <!-- Floating prompt overlay — stays with the map when it goes fullscreen -->
         @if (isFullscreen() && started() && difficulty() !== 'STUDY' && current(); as c) {
@@ -200,22 +464,9 @@
               @if (canSkip()) {
                 <button type="button" class="float-skip" (click)="skip()">Skip →</button>
               }
-            } @else {
-              <div class="float-main">✏️ Name this country</div>
-              <form (submit)="submitName(); $event.preventDefault()" class="float-form">
-                <input type="text"
-                       [(ngModel)]="guessInput"
-                       name="floatGuess"
-                       autocomplete="off"
-                       placeholder="Type the country name…"
-                       class="float-input" />
-                <button type="submit" class="float-submit">Submit</button>
-                @if (canSkip()) {
-                  <button type="button" class="float-skip" (click)="skip()">Skip</button>
-                }
-              </form>
-              @if (revealedName(); as r) { <div class="float-reveal">Answer: <strong>{{ r }}</strong></div> }
             }
+
+
           </div>
         }
         <svg #mapSvg
@@ -294,6 +545,7 @@
           <p class="map-hint muted">💡 Drag to rotate · scroll or use + / − to zoom</p>
         }
       </div>
+      }
     </div>
   }
 }

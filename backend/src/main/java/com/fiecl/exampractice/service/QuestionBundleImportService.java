@@ -62,7 +62,7 @@ public class QuestionBundleImportService {
                                      int imagesExtracted,
                                      List<String> warnings) {}
 
-    public BundleImportResult importBundle(MultipartFile zipFile) {
+    public BundleImportResult importBundle(MultipartFile zipFile, String username) {
         if (zipFile == null || zipFile.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No ZIP file");
         }
@@ -173,7 +173,7 @@ public class QuestionBundleImportService {
                     "JSON didn't match the expected schema: " + e.getMessage());
         }
 
-        int imported = importService.importBatch(dto);
+        int imported = importService.importBatch(dto, username);
         return new BundleImportResult(imported, dto.category(), imagePathMap.size() / 2, warnings);
     }
 

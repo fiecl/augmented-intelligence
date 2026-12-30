@@ -46,8 +46,9 @@ export class QuickFireComponent implements OnInit, OnDestroy {
   private readonly examService = inject(ExamService);
   private readonly toasts = inject(ToastService);
 
-  categoryId = 0;
+  categoryId: number | 'all' = 0;
   category = signal<Category | null>(null);
+  isAllMode = signal(false);
   loading = signal(true);
   sessionId = signal<number | null>(null);
   rows = signal<Row[]>([]);
@@ -58,6 +59,10 @@ export class QuickFireComponent implements OnInit, OnDestroy {
   timerPreset = signal<number>(0);  // 0 = untimed
   timeLeft = signal<number>(0);
   private timerHandle: any = null;
+
+  // Length (question count) — 0 means ALL
+  lengthPreset = signal<number>(0);
+  readonly lengthOptions = [0, 10, 20, 30, 50, 100];
 
   readonly correctCount = computed(() => this.rows().filter(r => r.status === 'correct').length);
   favoritesOnly = signal<boolean>(this.readFavPref());
@@ -84,17 +89,51 @@ export class QuickFireComponent implements OnInit, OnDestroy {
     try { localStorage.setItem(this.STORAGE_KEY, on ? '1' : '0'); } catch {}
     this.applyFilter();
   }
+  setLengthPreset(n: number): void {
+    this.lengthPreset.set(n);
+    this.applyFilter();
+  }
   private applyFilter(): void {
     const base = this.allIdQuestions;
     const filtered = this.favoritesOnly() ? base.filter(r => r.favorite) : base;
     // Fresh shuffle on every filter change
     const shuffled = [...filtered].sort(() => Math.random() - 0.5);
-    this.rows.set(shuffled);
+    // Apply length cap
+    const n = this.lengthPreset();
+    const capped = (n > 0 && shuffled.length > n) ? shuffled.slice(0, n) : shuffled;
+    this.rows.set(capped);
   }
 
   ngOnInit(): void {
-    this.categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
+    const raw = this.route.snapshot.paramMap.get('categoryId');
     const favoritesParam = this.route.snapshot.queryParamMap.get('favorites');
+
+    // Special 'all' mode — aggregate favorited IDENTIFICATION questions across every category
+    if (raw === 'all') {
+      this.isAllMode.set(true);
+      this.categoryId = 'all';
+      // Set a virtual category so the template's @if (category()) guard passes.
+      this.category.set({
+        id: 0,
+        name: '⭐ All favorites',
+        description: 'Favorited IDENTIFICATION questions across every category',
+        timeLimitMinutes: null,
+        favorite: false,
+        questionCount: 0,
+        favoriteQuestionCount: 0,
+        examDate: null,
+        parentId: null,
+        daysToExam: null,
+        srsEnabled: false,
+        perQuestionSeconds: null,
+      } as any);
+      // Force favorites-only ON — this mode is specifically for favorited reviews
+      this.setFavoritesOnly(true);
+      this.loadAllFavoritedIdentification();
+      return;
+    }
+
+    this.categoryId = Number(raw);
     if (favoritesParam === '1') this.setFavoritesOnly(true);
     else if (favoritesParam === '0') this.setFavoritesOnly(false);
     if (!this.categoryId) { this.router.navigate(['/categories']); return; }
@@ -163,14 +202,50 @@ export class QuickFireComponent implements OnInit, OnDestroy {
 
   setTimerPreset(seconds: number): void { this.timerPreset.set(seconds); }
 
-  start(): void {
+  /** Load all favorited IDENTIFICATION questions across every category (for /quickfire/all mode). */
+  private loadAllFavoritedIdentification(): void {
+    this.questionService.listFavoriteByType('IDENTIFICATION').subscribe({
+      next: list => {
+        const rows: Row[] = list.map(q => ({
+          id: q.id,
+          text: q.text,
+          correctAnswerText: q.correctAnswerText,
+          acceptedAnswers: q.acceptedAnswers ?? [],
+          hint: q.hint,
+          input: '',
+          status: 'pending',
+          matchedWith: null,
+          favorite: !!q.favorite,
+        }));
+        this.allIdQuestions = rows;
+        this.applyFilter();
+        this.loading.set(false);
+        if (rows.length === 0) {
+          this.toasts.info('No favorited IDENTIFICATION questions yet — star some first.');
+        }
+      },
+      error: (err: any) => {
+        this.loading.set(false);
+        const detail = err?.error?.message
+          ? ` (${err.error.message})`
+          : err?.status
+            ? ` [HTTP ${err.status}: ${err.statusText || 'error'}]`
+            : '';
+        this.toasts.error('Could not load favorites' + detail);
+        console.error('[QuickFire /all] load failed:', err);
+      }
+    });
+  }
+
+    start(): void {
     this.started.set(true);
     const preset = this.timerPreset();
     // Create a PRACTICE session with the shuffled question IDs so answers get persisted
     const questionIds = this.rows().map(r => r.id);
     if (questionIds.length > 0) {
+      const categoryIdForStart = this.categoryId === 'all' ? null : this.categoryId;
       this.examService.start({
-        categoryId: this.categoryId,
+        categoryId: categoryIdForStart,
         mode: 'QUICKFIRE',
         questionIds,
       }).subscribe({

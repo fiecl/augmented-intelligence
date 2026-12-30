@@ -19,7 +19,7 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String name;
 
     @Column(columnDefinition = "text")
@@ -51,6 +51,11 @@ public class Category {
     @Column(name = "srs_enabled", nullable = false)
     @Builder.Default
     private boolean srsEnabled = false;
+
+    /** The user who owns this category. Categories are per-user since V22. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User owner;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

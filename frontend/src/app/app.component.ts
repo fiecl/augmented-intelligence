@@ -8,6 +8,7 @@ import { StreakService } from './services/streak.service';
 import { ToastHostComponent } from './components/toast-host/toast-host.component';
 import { ScrollToTopComponent } from './components/scroll-to-top/scroll-to-top.component';
 import { KeyboardShortcutsComponent } from './components/keyboard-shortcuts/keyboard-shortcuts.component';
+import { HamburgerMenuComponent } from './components/hamburger-menu/hamburger-menu.component';
 import { QuickAddFabComponent } from './components/quick-add-fab/quick-add-fab.component';
 import { UnfinishedExamBannerComponent } from './components/unfinished-exam-banner/unfinished-exam-banner.component';
 import { GlobalSearchComponent } from './components/global-search/global-search.component';
@@ -15,7 +16,7 @@ import { GlobalSearchComponent } from './components/global-search/global-search.
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, ToastHostComponent, ScrollToTopComponent, KeyboardShortcutsComponent, GlobalSearchComponent, QuickAddFabComponent, UnfinishedExamBannerComponent],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, ToastHostComponent, ScrollToTopComponent, KeyboardShortcutsComponent, GlobalSearchComponent, QuickAddFabComponent, UnfinishedExamBannerComponent, HamburgerMenuComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })

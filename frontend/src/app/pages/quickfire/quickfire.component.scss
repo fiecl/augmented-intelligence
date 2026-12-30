@@ -4,8 +4,11 @@
   padding: 2rem; display: grid; gap: 1rem;
   text-align: left;
   h2 { margin: 0; }
-  .timer-choice { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
-    label { font-weight: 600; } }
+  .length-choice,
+  .timer-choice {
+    display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+    label { font-weight: 600; min-width: 56px; }
+  }
   .rules {
     background: var(--bg-elevated); padding: 1rem; border-radius: var(--radius-sm);
     ul { margin: 0.5rem 0 0 1.25rem; }

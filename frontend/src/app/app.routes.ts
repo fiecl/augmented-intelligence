@@ -69,6 +69,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/geography/geography.component').then(m => m.GeographyComponent)
   },
   {
+    path: 'geography/browse',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/geography-browse/geography-browse.component').then(m => m.GeographyBrowseComponent)
+  },
+  {
     path: 'quickfire/:categoryId',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/quickfire/quickfire.component').then(m => m.QuickFireComponent)
@@ -92,6 +97,11 @@ export const routes: Routes = [
     path: 'heatmap',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/heatmap/heatmap.component').then(m => m.HeatmapComponent)
+  },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/profile/profile.component').then(m => m.ProfileComponent)
   },
   {
     path: 'achievements',

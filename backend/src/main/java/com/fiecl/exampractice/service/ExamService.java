@@ -138,6 +138,7 @@ public class ExamService {
         // (so QuickFire rounds contribute to history + dedicated QuickFire analytics).
         boolean persistThis =
                 (req.mode() == ExamMode.ACTUAL && category != null && !specificIds) ||
+                (req.mode() == ExamMode.PRACTICE && category != null && !specificIds) ||
                 (req.mode() == ExamMode.QUICKFIRE && category != null) ||
                 (req.mode() == ExamMode.SIMULATION && category != null) ||
                 (req.mode() == ExamMode.INTERLEAVED && category != null) ||

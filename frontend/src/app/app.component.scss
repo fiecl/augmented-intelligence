@@ -140,3 +140,50 @@
     font-size: 1rem;  /* preserves the emoji size */
   }
 }
+
+/* Clickable user menu → profile */
+.topbar .who-link {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  color: var(--text-inverse); text-decoration: none;
+  padding: 0.2rem 0.5rem; border-radius: 999px;
+  transition: background 0.15s;
+  &:hover { background: rgba(255,255,255,.1); }
+  .who-avatar {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent, #6366f1);
+    font-size: 0.75rem; font-weight: 700;
+    color: white;
+  }
+  .who { font-size: 0.85rem; font-weight: 600; }
+}
+
+/* After removing the fat nav, use a spacer to push the right-side items to the edge */
+.topbar .nav-spacer { flex: 1 1 auto; }
+
+/* Compact quick-nav visible next to the hamburger */
+.topbar .quick-nav {
+  display: flex; align-items: center; gap: 0.15rem;
+  margin: 0 0.4rem;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+.topbar .quick-nav a {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 7px;
+  font-size: 0.82rem; font-weight: 500;
+  color: var(--text-inverse, #fff);
+  text-decoration: none;
+  opacity: 0.85;
+  white-space: nowrap;
+  transition: background 0.12s, opacity 0.12s, transform 0.08s;
+}
+.topbar .quick-nav a:hover   { background: rgba(255,255,255,0.12); opacity: 1; transform: translateY(-1px); }
+.topbar .quick-nav a.active  { background: rgba(255,255,255,0.18); opacity: 1; }
+
+/* On narrow screens the chip labels collapse to icons only */
+@media (max-width: 1100px) {
+  .topbar .quick-nav a span { display: none; }
+  .topbar .quick-nav a { padding: 0.45rem 0.55rem; font-size: 1.05rem; }
+}

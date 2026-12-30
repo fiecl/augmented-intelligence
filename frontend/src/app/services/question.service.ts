@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
@@ -24,6 +24,15 @@ export class QuestionService {
 
   listByCategory(categoryId: number): Observable<QuestionDetail[]> {
     return this.http.get<QuestionDetail[]>(`${this.baseUrl}/categories/${categoryId}/questions`);
+  }
+
+  /** All favorited questions of a given type owned by the user, across every category. */
+  listFavoriteByType(type: string): Observable<QuestionDetail[]> {
+    const params = new HttpParams().set('type', type);
+    return this.http.get<QuestionDetail[]>(
+      `${this.baseUrl}/questions/favorites`,
+      { params }
+    );
   }
 
   get(id: number): Observable<QuestionDetail> {

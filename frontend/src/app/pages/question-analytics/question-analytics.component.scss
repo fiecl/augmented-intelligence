@@ -245,3 +245,348 @@
     }
   }
 }
+
+/* === PASTEL UI REFRESH (2026-12-30) === */
+
+/* Page head polish */
+.page-head { margin-bottom: 1.5rem !important; }
+.page-head h1 { color: var(--text-primary); letter-spacing: -0.015em; font-weight: 700; margin: 0 0 0.25rem; }
+.page-head p { margin: 0; }
+
+/* Controls card: pastel panel */
+.controls-card {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  padding: 1.25rem !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+}
+.controls-card .control-row { gap: 1rem; }
+.controls-card .control-label {
+  font-size: 0.78rem !important;
+  color: var(--text-muted) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600 !important;
+}
+.controls-card select, .controls-card .min-input {
+  padding: 0.55rem 0.8rem !important;
+  border: 1.5px solid var(--border) !important;
+  border-radius: 10px !important;
+  background: var(--bg-input);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.controls-card select:focus, .controls-card .min-input:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft) !important;
+  outline: none;
+}
+
+/* Pastel pill group — override the sky-blue default */
+.controls-card .pill-group .pill {
+  background: var(--bg-card) !important;
+  border: 1.5px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  border-radius: 10px !important;
+  padding: 0.4rem 0.8rem !important;
+  font-weight: 500;
+}
+.controls-card .pill-group .pill:hover:not(.active) {
+  border-color: var(--accent) !important;
+  color: var(--accent-deep) !important;
+  background: #faf5ff !important;
+  transform: translateY(-1px);
+}
+.controls-card .pill-group .pill.active {
+  background: linear-gradient(135deg, #c4b5fd, #e9d5ff) !important;
+  color: #4c1d95 !important;
+  border-color: #c4b5fd !important;
+  box-shadow: 0 2px 6px rgba(196, 181, 253, 0.35) !important;
+}
+[data-theme="dark"] .controls-card .pill-group .pill.active {
+  background: linear-gradient(135deg, #6d28d9, #7c3aed) !important;
+  color: #ede9fe !important;
+  border-color: #7c3aed !important;
+}
+
+/* Summary tiles: upgrade to KPI-card look */
+.summary-row {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+  gap: 0.85rem !important;
+  margin-bottom: 1.5rem !important;
+}
+.summary-row .stat-tile {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  padding: 1rem 1.1rem !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+  position: relative;
+  transition: transform 0.15s, box-shadow 0.15s;
+  align-items: flex-start !important;
+}
+.summary-row .stat-tile::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #c4b5fd, #e9d5ff);
+  border-radius: 14px 14px 0 0;
+  opacity: 0.85;
+}
+.summary-row .stat-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(165, 180, 252, 0.15) !important;
+}
+.summary-row .stat-tile .stat-value {
+  color: var(--text-primary) !important;
+  font-size: 1.75rem !important;
+  font-weight: 700 !important;
+  line-height: 1;
+}
+.summary-row .stat-tile .stat-label {
+  color: var(--text-muted) !important;
+  font-size: 0.72rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  margin-top: 0.3rem !important;
+  text-align: left !important;
+}
+
+/* Alternate the accent stripe color for visual rhythm */
+.summary-row .stat-tile:nth-child(2)::before { background: linear-gradient(90deg, #a7f3d0, #6ee7b7); opacity: 0.9; }
+.summary-row .stat-tile:nth-child(3)::before { background: linear-gradient(90deg, #cbd5e1, #94a3b8); opacity: 0.85; }
+.summary-row .stat-tile:nth-child(4)::before { background: linear-gradient(90deg, #dbeafe, #c7d2fe); opacity: 0.9; }
+.summary-row .stat-tile:nth-child(5)::before { background: linear-gradient(90deg, #fef3c7, #fde68a); opacity: 0.9; }
+
+/* Table card */
+.table-card {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+}
+
+/* Table header row gets a pastel lilac wash */
+.analytics-table .row.head {
+  background: linear-gradient(135deg, #faf5ff, #fdf4ff) !important;
+  border-bottom: 1px solid #e9d5ff !important;
+  color: var(--text-secondary) !important;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.analytics-table .row.head > * { padding: 0.75rem 0.5rem !important; }
+.analytics-table .row.head .sortable { cursor: pointer; transition: color 0.12s; }
+.analytics-table .row.head .sortable:hover { color: var(--accent-deep) !important; }
+
+[data-theme="dark"] .analytics-table .row.head {
+  background: linear-gradient(135deg, #1e1b4b, #2e1065) !important;
+  border-bottom-color: #4c1d95 !important;
+  color: #c4b5fd !important;
+}
+
+/* Table data row: pastel hover */
+.analytics-table .row.data { transition: background 0.1s; }
+.analytics-table .row.data:hover { background: #faf5ff !important; }
+[data-theme="dark"] .analytics-table .row.data:hover { background: rgba(124, 58, 237, 0.08) !important; }
+
+/* Difficulty chips */
+.diff-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1.5px solid transparent;
+}
+.diff-chip.easy   { background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-color: #6ee7b7; }
+.diff-chip.medium { background: linear-gradient(135deg, #fef3c7, #fde68a); border-color: #fcd34d; }
+.diff-chip.hard   { background: linear-gradient(135deg, #fecdd3, #fecaca); border-color: #fca5a5; }
+
+[data-theme="dark"] .diff-chip.easy   { background: linear-gradient(135deg, #065f46, #047857); border-color: #10b981; }
+[data-theme="dark"] .diff-chip.medium { background: linear-gradient(135deg, #78350f, #92400e); border-color: #f59e0b; }
+[data-theme="dark"] .diff-chip.hard   { background: linear-gradient(135deg, #881337, #9f1239); border-color: #f43f5e; }
+
+/* Accuracy bar: softer gradients */
+.acc-bar-wrap {
+  position: relative;
+  height: 22px;
+  background: var(--bg-hover, #f3f4f6);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.acc-bar {
+  height: 100%;
+  transition: width 0.4s cubic-bezier(0.34, 1.2, 0.64, 1);
+  border-radius: 999px;
+}
+.acc-bar.hot  { background: linear-gradient(90deg, #a7f3d0, #6ee7b7); }
+.acc-bar.warm { background: linear-gradient(90deg, #fde68a, #fcd34d); }
+.acc-bar.cool { background: linear-gradient(90deg, #fecdd3, #fca5a5); }
+.acc-text {
+  position: absolute;
+  inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  mix-blend-mode: normal;
+  z-index: 1;
+}
+
+[data-theme="dark"] .acc-bar-wrap { background: rgba(76, 29, 149, 0.2); }
+[data-theme="dark"] .acc-bar.hot  { background: linear-gradient(90deg, #047857, #10b981); }
+[data-theme="dark"] .acc-bar.warm { background: linear-gradient(90deg, #92400e, #f59e0b); }
+[data-theme="dark"] .acc-bar.cool { background: linear-gradient(90deg, #9f1239, #f43f5e); }
+
+/* Favorite star cell */
+.col-fav {
+  color: #f59e0b;
+  font-size: 1.1rem;
+  text-align: center;
+}
+[data-theme="dark"] .col-fav { color: #fcd34d; }
+
+/* Footnote */
+.footnote {
+  background: linear-gradient(135deg, #faf5ff, #fdf4ff);
+  border: 1px solid #e9d5ff;
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  margin-top: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+[data-theme="dark"] .footnote {
+  background: linear-gradient(135deg, rgba(76,29,149,0.15), rgba(124,58,237,0.08));
+  border-color: #4c1d95;
+}
+
+/* Empty state */
+.card.empty {
+  background: linear-gradient(135deg, #faf5ff, #fdf4ff);
+  border: 1px dashed #e9d5ff;
+  border-radius: 14px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .card.empty {
+  background: linear-gradient(135deg, rgba(76,29,149,0.15), rgba(124,58,237,0.08));
+  border-color: #4c1d95;
+}
+
+/* === HEADER UNIFORMITY + DARK VISIBILITY (2026-12-30) === */
+
+/* All header cells use the SAME font-size — the emoji columns (.col-type, .col-fav)
+   had 1rem which made TYPE / ⭐ headers visibly larger than the rest. */
+.analytics-table .row.head .col-type,
+.analytics-table .row.head .col-fav,
+.analytics-table .row.head .col-idx,
+.analytics-table .row.head .col-q,
+.analytics-table .row.head .col-diff,
+.analytics-table .row.head .col-num,
+.analytics-table .row.head .col-acc,
+.analytics-table .row.head .col-last {
+  font-size: 0.78rem !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary) !important;
+}
+
+/* Dark mode: brighter header text so it reads against the deep violet wash */
+[data-theme="dark"] .analytics-table .row.head .col-type,
+[data-theme="dark"] .analytics-table .row.head .col-fav,
+[data-theme="dark"] .analytics-table .row.head .col-idx,
+[data-theme="dark"] .analytics-table .row.head .col-q,
+[data-theme="dark"] .analytics-table .row.head .col-diff,
+[data-theme="dark"] .analytics-table .row.head .col-num,
+[data-theme="dark"] .analytics-table .row.head .col-acc,
+[data-theme="dark"] .analytics-table .row.head .col-last {
+  color: #e9d5ff !important;
+}
+
+/* Sortable headers: clear hover color in both modes */
+.analytics-table .row.head .sortable:hover { color: #7c3aed !important; }
+[data-theme="dark"] .analytics-table .row.head .sortable:hover { color: #ffffff !important; }
+
+/* Data-row hover: stronger & clearer in dark mode */
+[data-theme="dark"] .analytics-table .row.data:hover {
+  background: rgba(124, 58, 237, 0.18) !important;
+}
+
+/* Expanded question row (clicked) — dark mode highlight */
+[data-theme="dark"] .analytics-table .col-q.expanded {
+  background: rgba(124, 58, 237, 0.12);
+}
+
+/* Difficulty chips in header area stay compact; override any bleed */
+.analytics-table .row.head .diff-chip { display: none; }
+
+/* Expanded question text visibility in dark mode */
+[data-theme="dark"] .analytics-table .row.data .col-q.q-clickable {
+  color: var(--text-primary) !important;
+}
+
+/* The accuracy column's left-border should also brighten in dark mode */
+[data-theme="dark"] .analytics-table .row .col-acc {
+  border-left-color: #4c1d95 !important;
+}
+
+/* === MORE DARK (2026-12-30) === */
+
+/* Accuracy bar text: on the lighter pastel accuracy bar, text must be DEEP */
+[data-theme="dark"] .acc-text {
+  color: #1e293b !important;
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+/* Difficulty chips in dark: keep lighter bg, ensure the chip's own text contrasts */
+.diff-chip.easy   { color: #065f46; }
+.diff-chip.medium { color: #92400e; }
+.diff-chip.hard   { color: #b91c1c; }
+
+[data-theme="dark"] .diff-chip.easy   { color: #a7f3d0; }
+[data-theme="dark"] .diff-chip.medium { color: #fde68a; }
+[data-theme="dark"] .diff-chip.hard   { color: #fecaca; }
+
+/* Controls-card select / input in dark — proper contrast */
+[data-theme="dark"] .controls-card select,
+[data-theme="dark"] .controls-card .min-input {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border-color: #4c1d95 !important;
+}
+[data-theme="dark"] .controls-card select:focus,
+[data-theme="dark"] .controls-card .min-input:focus {
+  border-color: #c4b5fd !important;
+  box-shadow: 0 0 0 3px rgba(196, 181, 253, 0.25) !important;
+}
+
+/* Footnote in dark */
+[data-theme="dark"] .footnote {
+  background: linear-gradient(135deg, #312e81, #3730a3);
+  border-color: #6366f1;
+  color: #e0e7ff;
+}
+
+/* === SESSION-HISTORY HIGHLIGHT PATTERN FOR ROWS (2026-12-30) === */
+
+/* Data rows: feel like a session-history card on hover */
+.analytics-table .row.data {
+  position: relative;
+  border-left: 3px solid transparent;
+  transition: background 0.15s, transform 0.15s, border-left-color 0.15s;
+}
+.analytics-table .row.data:hover {
+  background: #faf5ff !important;
+  border-left-color: #c4b5fd !important;
+  transform: translateX(2px);
+}
+[data-theme="dark"] .analytics-table .row.data:hover {
+  background: rgba(124, 58, 237, 0.18) !important;
+  border-left-color: #a5b4fc !important;
+}

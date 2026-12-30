@@ -106,4 +106,32 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<com.fiecl.exampractice.domain.Question> findRandomAcrossCategories(
             @Param("ids") java.util.List<Long> ids, @Param("limit") int limit);
 
+
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT COUNT(*) FROM questions q JOIN categories c ON c.id = q.category_id " +
+        "WHERE q.favorite = TRUE AND c.user_id = :userId",
+        nativeQuery = true)
+    long countFavoriteByOwner(@org.springframework.data.repository.query.Param("userId") Long userId);
+
+    /** All favorited questions (any type) owned by the user. */
+    @org.springframework.data.jpa.repository.Query(
+        "SELECT q FROM Question q " +
+        "WHERE q.favorite = TRUE " +
+        "  AND q.category.owner.id = :userId " +
+        "ORDER BY q.id")
+    java.util.List<com.fiecl.exampractice.domain.Question> findAllFavoritesByOwner(
+        @org.springframework.data.repository.query.Param("userId") Long userId);
+
+        /** All favorited questions of a given type owned by the user (via category ownership).
+     *  Uses JPQL so Hibernate maps directly to the Question entity (and its enum conversions). */
+    @org.springframework.data.jpa.repository.Query(
+        "SELECT q FROM Question q " +
+        "WHERE q.favorite = TRUE " +
+        "  AND q.questionType = :type " +
+        "  AND q.category.owner.id = :userId " +
+        "ORDER BY q.id")
+    java.util.List<com.fiecl.exampractice.domain.Question> findFavoriteByTypeAndOwner(
+        @org.springframework.data.repository.query.Param("userId") Long userId,
+        @org.springframework.data.repository.query.Param("type") com.fiecl.exampractice.domain.QuestionType type);
+
 }

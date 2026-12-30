@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ExtrasV2Service } from '../../services/extras-v2.service';
@@ -26,6 +26,10 @@ export class LeechReviewComponent implements OnInit {
   starting = signal(false);
   shownAnswers = signal<Set<number>>(new Set());
   allAnswersShown = signal(false);
+
+  criticalCount = computed(() => this.leeches().filter(l => this.severity(l) === 'critical').length);
+  badCount = computed(() => this.leeches().filter(l => this.severity(l) === 'bad').length);
+  strugglingCount = computed(() => this.leeches().filter(l => this.severity(l) === 'struggling').length);
 
   ngOnInit(): void {
     this.extras.leeches(50).subscribe({

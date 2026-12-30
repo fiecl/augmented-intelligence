@@ -3,6 +3,7 @@ package com.fiecl.exampractice.service;
 import com.fiecl.exampractice.domain.*;
 import com.fiecl.exampractice.dto.QuestionImportDto;
 import com.fiecl.exampractice.repository.QuestionRepository;
+import com.fiecl.exampractice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,11 +18,15 @@ import java.util.List;
 public class QuestionImportService {
 
     private final CategoryService categoryService;
+    private final UserRepository userRepository;
     private final QuestionRepository questionRepository;
 
     @Transactional
-    public int importBatch(QuestionImportDto dto) {
-        Category category = categoryService.findOrCreateByName(dto.category().trim());
+    public int importBatch(QuestionImportDto dto, String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.UNAUTHORIZED, "Unknown user"));
+        Category category = categoryService.findOrCreateByName(dto.category().trim(), user);
 
         if (dto.timeLimitMinutes() != null && dto.timeLimitMinutes() > 0) {
             category.setTimeLimitMinutes(dto.timeLimitMinutes());

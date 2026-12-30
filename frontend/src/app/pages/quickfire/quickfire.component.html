@@ -39,6 +39,21 @@
       </p>
 
       <div class="setup-row">
+        <div class="length-choice">
+          <label>Length:</label>
+          <div class="pill-group">
+            @for (n of lengthOptions; track n) {
+              <button type="button" class="pill"
+                      [class.active]="lengthPreset() === n"
+                      (click)="setLengthPreset(n)"
+                      [disabled]="n > 0 && n > allIdQuestions.length"
+                      [title]="n === 0 ? 'Use every available identification question' : (n > allIdQuestions.length ? ('Only ' + allIdQuestions.length + ' questions in this category') : (n + ' questions'))">
+                {{ n === 0 ? '📝 All (' + allIdQuestions.length + ')' : (n + ' Q') }}
+              </button>
+            }
+          </div>
+        </div>
+
         <div class="timer-choice">
           <label>Timer:</label>
           <div class="pill-group">

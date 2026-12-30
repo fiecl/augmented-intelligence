@@ -42,6 +42,11 @@
               title="Practice only your ⭐ flagged questions across every category">
         ⭐ Review all favorited ({{ favoriteQuestionsTotal() }})
       </button>
+      <button class="btn btn-secondary review-all quickfire-all-btn"
+              (click)="quickFireAllFavorites()"
+              title="QuickFire only your favorited IDENTIFICATION questions across every category">
+        ⚡ QuickFire favorites
+      </button>
     }
     @if (categories().length > 0) {
       <button class="btn btn-secondary mix-btn"

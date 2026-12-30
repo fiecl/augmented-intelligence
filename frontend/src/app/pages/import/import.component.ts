@@ -42,11 +42,33 @@ export class ImportComponent {
       return;
     }
 
-    let payload: unknown;
+    let payload: any;
     try {
       payload = JSON.parse(this.rawJson);
-    } catch (e) {
-      this.error.set('That is not valid JSON.');
+    } catch (e: any) {
+      this.error.set('That is not valid JSON. (' + (e?.message ?? 'parse error') + ')');
+      return;
+    }
+
+    // --- Pre-flight validation: catch the common mistakes BEFORE hitting the server ---
+    const problems: string[] = [];
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      problems.push('Top-level must be a JSON object { "category": "...", "questions": [ ... ] }');
+    } else {
+      const cat = payload.category;
+      if (cat == null || (typeof cat === 'string' && !cat.trim())) {
+        problems.push('Missing or empty "category" — add a top-level string, e.g. "category": "Biology"');
+      } else if (typeof cat !== 'string') {
+        problems.push('"category" must be a string, not ' + typeof cat);
+      }
+      if (!Array.isArray(payload.questions)) {
+        problems.push('Missing "questions" array — add "questions": [ { ... }, ... ]');
+      } else if (payload.questions.length === 0) {
+        problems.push('"questions" array is empty — add at least one question');
+      }
+    }
+    if (problems.length > 0) {
+      this.error.set(problems.join('\n'));
       return;
     }
 

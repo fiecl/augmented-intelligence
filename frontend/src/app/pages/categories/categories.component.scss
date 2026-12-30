@@ -746,3 +746,431 @@
     border-color: rgba(245, 158, 11, 0.5);
   }
 }
+
+/* === UI REFRESH v2 (pastel, 2026-12-30) === */
+
+/* Pastel palette tokens used throughout this refresh */
+/*
+   Base pastels:
+     lavender   #c4b5fd / #ddd6fe
+     lilac      #e9d5ff / #f3e8ff
+     rose       #fecdd3 / #fce7f3
+     mint       #a7f3d0 / #d1fae5
+     butter     #fef3c7 / #fef9c3
+     peach      #fed7aa / #ffedd5
+     sky        #bae6fd / #dbeafe
+     cream      #fef3c7
+*/
+
+/* --- Page head polish --- */
+.page-head { position: relative; padding: 1rem 0 0.5rem; }
+.page-head h1 {
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+}
+.page-head .interleave-btn {
+  background: linear-gradient(135deg, #e9d5ff, #fce7f3);
+  color: #7e22ce;
+  border: 1px solid rgba(196, 181, 253, 0.6);
+  border-radius: 10px;
+  padding: 0.5rem 0.95rem;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(196, 181, 253, 0.3);
+  transition: transform 0.15s, box-shadow 0.15s;
+  margin-top: 0.4rem;
+}
+.page-head .interleave-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(196, 181, 253, 0.45);
+}
+
+/* --- Section headers get a soft pastel accent bar --- */
+.section-head {
+  position: relative;
+  padding-left: 0.8rem;
+  margin: 1.5rem 0 0.8rem !important;
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
+  letter-spacing: -0.005em !important;
+}
+.section-head::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%; transform: translateY(-50%);
+  width: 4px; height: 70%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #a5b4fc, #c4b5fd, #f9a8d4);
+}
+
+/* --- Search bar (pastel focus) --- */
+.search-bar {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 0.65rem 1rem;
+  margin: 1rem 0 0.25rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.search-bar:focus-within {
+  border-color: #c4b5fd;
+  box-shadow: 0 0 0 3px rgba(196, 181, 253, 0.25);
+}
+.search-bar input {
+  flex: 1; border: none; outline: none; background: transparent;
+  color: var(--text-primary); font-size: 0.95rem;
+}
+.search-bar input::placeholder { color: var(--text-muted); }
+.search-bar .clear-x {
+  background: var(--bg-hover);
+  border: none; border-radius: 50%;
+  width: 22px; height: 22px;
+  color: var(--text-muted); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem; line-height: 1;
+}
+.search-bar .clear-x:hover { background: var(--border); color: var(--text-primary); }
+
+/* --- Category card (pastel edition) --- */
+.category-card {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  padding: 1.1rem !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06) !important;
+  position: relative; overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.34, 1.2, 0.64, 1),
+              box-shadow 0.18s,
+              border-color 0.18s !important;
+}
+
+/* Top accent stripe — pastel gradient, mastery-aware */
+.category-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #c4b5fd, #e9d5ff, #fecdd3);
+  opacity: 0.75;
+  transition: opacity 0.18s, height 0.18s;
+}
+.category-card:hover::before { opacity: 1; height: 4px; }
+
+.category-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(196, 181, 253, 0.18), 0 4px 10px rgba(0,0,0,0.05) !important;
+  border-color: #c4b5fd !important;
+}
+
+/* Mastery-based accent stripes — all pastel */
+.category-card:has(.chip-mastery.mastered)::before   { background: linear-gradient(90deg, #fde68a, #fed7aa); opacity: 0.95; }
+.category-card:has(.chip-mastery.proficient)::before { background: linear-gradient(90deg, #a7f3d0, #bbf7d0); opacity: 0.9; }
+.category-card:has(.chip-mastery.learning)::before   { background: linear-gradient(90deg, #fef3c7, #fef08a); opacity: 0.85; }
+.category-card:has(.chip-mastery.struggling)::before { background: linear-gradient(90deg, #fecdd3, #fecaca); opacity: 0.9; }
+
+/* Favorite card — cream/peach glow */
+.category-card.is-fav {
+  border-color: #fde68a !important;
+  box-shadow: 0 4px 16px rgba(253, 230, 138, 0.3), 0 1px 3px rgba(0,0,0,0.04) !important;
+}
+.category-card.is-fav::before {
+  background: linear-gradient(90deg, #fde68a, #fed7aa, #fde68a) !important;
+  opacity: 1 !important;
+  height: 4px;
+}
+
+/* Card title */
+.category-card .card-head h2 {
+  font-size: 1.08rem; font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary); line-height: 1.3;
+}
+
+/* Favorite star: animated pop */
+.category-card .fav-btn {
+  background: transparent !important;
+  border: 1.5px solid var(--border) !important;
+  color: var(--text-muted) !important;
+  width: 34px; height: 34px;
+  padding: 0 !important;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.15rem !important;
+  border-radius: 10px !important;
+  transition: transform 0.18s, color 0.15s, border-color 0.15s, background 0.15s !important;
+}
+.category-card .fav-btn:hover {
+  transform: scale(1.1) rotate(12deg);
+  color: #d97706 !important;
+  border-color: #fde68a !important;
+  background: #fef3c7 !important;
+}
+.category-card .fav-btn.on {
+  color: #d97706 !important;
+  border-color: #fde68a !important;
+  background: linear-gradient(135deg, #fef3c7, #fed7aa) !important;
+  animation: fav-pulse 0.4s ease-out;
+}
+@keyframes fav-pulse {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.25) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+
+/* --- Chips (all pastel) --- */
+.category-card .chip {
+  background: var(--bg-hover) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  font-weight: 500 !important;
+  font-size: 0.75rem !important;
+  padding: 0.25rem 0.6rem !important;
+  border-radius: 999px !important;
+  transition: background 0.12s;
+}
+.category-card .chip-fav {
+  background: linear-gradient(135deg, #fef3c7, #fed7aa) !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+  font-weight: 600 !important;
+}
+.category-card .chip-timer {
+  background: linear-gradient(135deg, #dbeafe, #e0e7ff) !important;
+  border-color: #c7d2fe !important;
+  color: #4338ca !important;
+  font-weight: 600 !important;
+}
+.category-card .chip-countdown {
+  background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+  border-color: #cbd5e1;
+  color: #475569;
+}
+.category-card .chip-countdown.soon {
+  background: linear-gradient(135deg, #ffedd5, #fed7aa);
+  border-color: #fdba74;
+  color: #9a3412; font-weight: 600;
+}
+.category-card .chip-countdown.urgent {
+  background: linear-gradient(135deg, #fecdd3, #fecaca);
+  border-color: #fca5a5;
+  color: #b91c1c; font-weight: 700;
+  animation: urgent-pulse 2.2s ease-in-out infinite;
+}
+@keyframes urgent-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252, 165, 165, 0.45); }
+  50%      { box-shadow: 0 0 0 4px rgba(252, 165, 165, 0); }
+}
+
+/* Mastery chips in pastel */
+.category-card .chip-mastery { font-weight: 600 !important; padding: 0.28rem 0.7rem !important; }
+.category-card .chip-mastery.new {
+  background: linear-gradient(135deg, #f1f5f9, #e2e8f0) !important;
+  border-color: #cbd5e1 !important; color: #475569 !important;
+}
+.category-card .chip-mastery.struggling {
+  background: linear-gradient(135deg, #fecdd3, #fecaca) !important;
+  border-color: #fca5a5 !important; color: #b91c1c !important;
+}
+.category-card .chip-mastery.learning {
+  background: linear-gradient(135deg, #fef3c7, #fef08a) !important;
+  border-color: #fde047 !important; color: #a16207 !important;
+}
+.category-card .chip-mastery.proficient {
+  background: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
+  border-color: #6ee7b7 !important; color: #047857 !important;
+}
+.category-card .chip-mastery.mastered {
+  background: linear-gradient(135deg, #fef3c7, #fed7aa) !important;
+  border-color: #fde68a !important; color: #92400e !important;
+  box-shadow: 0 1px 3px rgba(253, 230, 138, 0.3);
+}
+
+/* --- Length controls (pastel) --- */
+.category-card .limit-row {
+  background: linear-gradient(135deg, #faf5ff, #fdf4ff);
+  padding: 0.55rem 0.7rem; border-radius: 10px;
+  border: 1px solid #e9d5ff;
+  margin-top: 0.65rem;
+}
+.category-card .limit-row label {
+  font-size: 0.78rem; font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em; text-transform: uppercase;
+}
+.category-card .limit-chip {
+  background: var(--bg-card);
+  border: 1.5px solid #e9d5ff;
+  color: var(--text-secondary);
+  padding: 0.28rem 0.6rem; border-radius: 7px;
+  font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  transition: all 0.12s;
+}
+.category-card .limit-chip:hover {
+  border-color: #c4b5fd; color: #7e22ce;
+  background: #faf5ff;
+}
+.category-card .limit-chip.active {
+  background: linear-gradient(135deg, #c4b5fd, #e9d5ff);
+  color: #4c1d95; border-color: #c4b5fd;
+  box-shadow: 0 2px 6px rgba(196, 181, 253, 0.35);
+}
+
+/* --- Actions (soft pastel primaries) --- */
+.category-card .actions {
+  gap: 0.5rem !important;
+  padding-top: 0.9rem !important;
+  border-top: 1px dashed var(--border);
+  margin-top: 0.9rem !important;
+}
+.category-card .actions .btn:not(.btn-secondary):not(.btn-ghost):not(.btn-danger):not(.study-plan-btn) {
+  background: linear-gradient(135deg, #c4b5fd 0%, #e9d5ff 100%) !important;
+  color: #4c1d95 !important;
+  border: 1px solid rgba(196, 181, 253, 0.6) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(196, 181, 253, 0.3);
+}
+.category-card .actions .btn:not(.btn-secondary):not(.btn-ghost):not(.btn-danger):not(.study-plan-btn):hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(196, 181, 253, 0.5);
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #a5b4fc 0%, #c4b5fd 100%) !important;
+}
+.category-card .btn-ghost:hover:not(:disabled) {
+  border-color: #c4b5fd !important;
+  background: #faf5ff !important;
+  color: #7e22ce !important;
+}
+
+/* === DARK MODE TONE-DOWN (2026-12-30) === */
+
+/* Length-row control: in dark, the light-pastel bg was overwhelming — use a deep lilac tint */
+[data-theme="dark"] .category-card .limit-row {
+  background: linear-gradient(135deg, rgba(76, 29, 149, 0.22), rgba(124, 58, 237, 0.12));
+  border-color: rgba(124, 58, 237, 0.4);
+}
+[data-theme="dark"] .category-card .limit-row label {
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .category-card .limit-chip {
+  background: var(--bg-card);
+  border-color: rgba(124, 58, 237, 0.4);
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .category-card .limit-chip:hover {
+  border-color: #c4b5fd; color: #c4b5fd;
+  background: rgba(124, 58, 237, 0.14);
+}
+[data-theme="dark"] .category-card .limit-chip.active {
+  background: linear-gradient(135deg, #6d28d9, #7c3aed);
+  color: #ede9fe; border-color: #7c3aed;
+  box-shadow: 0 2px 6px rgba(124, 58, 237, 0.4);
+}
+
+/* Length-row INPUT (custom number) — was likely bright in dark */
+[data-theme="dark"] .category-card .limit-input {
+  background: var(--bg-input);
+  border-color: rgba(124, 58, 237, 0.4);
+  color: var(--text-primary);
+}
+
+/* Favorite card border: cream-gold is too bright in dark — switch to amber-bronze */
+[data-theme="dark"] .category-card.is-fav {
+  border-color: #b45309 !important;
+  box-shadow: 0 4px 16px rgba(180, 83, 9, 0.25), 0 1px 3px rgba(0,0,0,0.3) !important;
+}
+[data-theme="dark"] .category-card.is-fav::before {
+  background: linear-gradient(90deg, #b45309, #d97706, #b45309) !important;
+  opacity: 0.85 !important;
+}
+
+/* Favorite star button in dark */
+[data-theme="dark"] .category-card .fav-btn.on {
+  color: #fcd34d !important;
+  border-color: #b45309 !important;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.3), rgba(217, 119, 6, 0.2)) !important;
+}
+[data-theme="dark"] .category-card .fav-btn:hover {
+  color: #fcd34d !important;
+  border-color: #b45309 !important;
+  background: rgba(180, 83, 9, 0.18) !important;
+}
+
+/* Chip colors: need dark variants too */
+[data-theme="dark"] .category-card .chip-mastery.new {
+  background: linear-gradient(135deg, #1e293b, #334155) !important;
+  border-color: #475569 !important; color: #cbd5e1 !important;
+}
+[data-theme="dark"] .category-card .chip-mastery.struggling {
+  background: linear-gradient(135deg, #881337, #9f1239) !important;
+  border-color: #f43f5e !important; color: #fecaca !important;
+}
+[data-theme="dark"] .category-card .chip-mastery.learning {
+  background: linear-gradient(135deg, #78350f, #92400e) !important;
+  border-color: #f59e0b !important; color: #fde68a !important;
+}
+[data-theme="dark"] .category-card .chip-mastery.proficient {
+  background: linear-gradient(135deg, #065f46, #047857) !important;
+  border-color: #10b981 !important; color: #a7f3d0 !important;
+}
+[data-theme="dark"] .category-card .chip-mastery.mastered {
+  background: linear-gradient(135deg, #78350f, #92400e) !important;
+  border-color: #fde68a !important; color: #fef3c7 !important;
+}
+[data-theme="dark"] .category-card .chip-fav {
+  background: linear-gradient(135deg, #78350f, #92400e) !important;
+  border-color: #f59e0b !important; color: #fde68a !important;
+}
+[data-theme="dark"] .category-card .chip-timer {
+  background: linear-gradient(135deg, #312e81, #3730a3) !important;
+  border-color: #6366f1 !important; color: #e0e7ff !important;
+}
+[data-theme="dark"] .category-card .chip-countdown {
+  background: linear-gradient(135deg, #334155, #475569);
+  border-color: #64748b; color: #cbd5e1;
+}
+[data-theme="dark"] .category-card .chip-countdown.soon {
+  background: linear-gradient(135deg, #7c2d12, #9a3412);
+  border-color: #ea580c; color: #fed7aa;
+}
+[data-theme="dark"] .category-card .chip-countdown.urgent {
+  background: linear-gradient(135deg, #881337, #be123c);
+  border-color: #f43f5e; color: #fecaca;
+}
+
+/* Primary action buttons in dark — matched to global style */
+[data-theme="dark"] .category-card .actions .btn:not(.btn-secondary):not(.btn-ghost):not(.btn-danger):not(.study-plan-btn) {
+  background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%) !important;
+  color: #ede9fe !important;
+  border: 1px solid #7c3aed !important;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
+}
+[data-theme="dark"] .category-card .actions .btn:not(.btn-secondary):not(.btn-ghost):not(.btn-danger):not(.study-plan-btn):hover:not(:disabled) {
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
+  box-shadow: 0 4px 14px rgba(147, 51, 234, 0.55);
+}
+
+/* Category card hover/accent in dark */
+[data-theme="dark"] .category-card:hover {
+  border-color: #7c3aed !important;
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.2), 0 2px 6px rgba(0,0,0,0.3) !important;
+}
+
+/* QuickFire favorites button — subtle teal gradient so it reads distinctly from ⭐ Review all favorited */
+.quickfire-all-btn {
+  background: linear-gradient(135deg, #bae6fd, #a5b4fc) !important;
+  color: #1e3a8a !important;
+  border: 1px solid #93c5fd !important;
+}
+.quickfire-all-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #7dd3fc, #818cf8) !important;
+  transform: translateY(-1px);
+}
+[data-theme="dark"] .quickfire-all-btn {
+  background: linear-gradient(135deg, #1e3a8a, #312e81) !important;
+  color: #dbeafe !important;
+  border-color: #6366f1 !important;
+}
+[data-theme="dark"] .quickfire-all-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1e40af, #3730a3) !important;
+}

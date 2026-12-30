@@ -1,28 +1,49 @@
-<div class="card auth-card">
-  <h1>Welcome back</h1>
-  <p class="muted">Log in to continue practicing.</p>
-
-  <form class="form" (ngSubmit)="submit()">
-    <div>
-      <label for="username">Username</label>
-      <input id="username" name="username" [(ngModel)]="username" required autocomplete="username" />
+<div class="auth-shell">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo">📚</div>
+      <h1>Exam Practice</h1>
+      <p>Your personal study bank — spaced repetition, quick-fire drills, and smart review all in one place.</p>
     </div>
+    <ul class="auth-features">
+      <li>🎯 Track mastery per category</li>
+      <li>🔥 Build streaks that stick</li>
+      <li>🩹 Auto-surface your weak spots</li>
+      <li>📄 Export exams as PDF</li>
+      <li>📦 Import whole exams as ZIP bundles with images</li>
+    </ul>
+  </div>
 
-    <div>
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" />
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Welcome back</h2>
+      <p class="muted">Log in to continue practicing.</p>
+
+      <form class="form" (ngSubmit)="submit()">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" [(ngModel)]="username" required autocomplete="username"
+                 placeholder="your username" autofocus />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" [(ngModel)]="password" required autocomplete="current-password"
+                 placeholder="••••••••" />
+        </div>
+
+        @if (error(); as err) {
+          <div class="error">{{ err }}</div>
+        }
+
+        <button type="submit" class="btn btn-primary btn-lg" [disabled]="loading()">
+          {{ loading() ? 'Logging in…' : 'Log in' }}
+        </button>
+      </form>
+
+      <p class="auth-footer">
+        No account? <a routerLink="/register">Create one →</a>
+      </p>
     </div>
-
-    @if (error(); as err) {
-      <div class="error">{{ err }}</div>
-    }
-
-    <button type="submit" class="btn" [disabled]="loading()">
-      {{ loading() ? 'Logging in...' : 'Log in' }}
-    </button>
-  </form>
-
-  <p class="muted" style="margin-top: 1rem;">
-    No account? <a routerLink="/register">Register here</a>
-  </p>
+  </div>
 </div>

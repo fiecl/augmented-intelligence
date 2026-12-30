@@ -36,38 +36,52 @@ public class CategoryService {
     private final ExamAnswerRepository examAnswerRepository;
     private final UserRepository userRepository;
 
+    /** Resolve username → User id (401 if unknown). */
+    private Long requireUserId(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"))
+                .getId();
+    }
+
+    /** Verify the given category belongs to the given user; 404 otherwise. */
+    private Category requireOwnedCategory(Long categoryId, Long userId) {
+        return categoryRepository.findByIdAndOwner_Id(categoryId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+    }
+
     @Transactional(readOnly = true)
-    public List<CategoryDto> listAll() {
-        return categoryRepository.findAll().stream()
+    public List<CategoryDto> listAll(String username) {
+        Long userId = requireUserId(username);
+        return categoryRepository.findByOwner_IdOrderByFavoriteDescNameAsc(userId).stream()
                 .map(this::toDto)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public CategoryDto get(Long id) {
-        Category c = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
-        return toDto(c);
+    public CategoryDto get(Long id, String username) {
+        Long userId = requireUserId(username);
+        return toDto(requireOwnedCategory(id, userId));
     }
 
     @Transactional
-    public Category findOrCreateByName(String name) {
-        return categoryRepository.findByName(name)
+    public Category findOrCreateByName(String name, com.fiecl.exampractice.domain.User owner) {
+        return categoryRepository.findByOwner_IdAndNameIgnoreCase(owner.getId(), name)
                 .orElseGet(() -> categoryRepository.save(
-                        Category.builder().name(name).build()
+                        Category.builder().name(name).owner(owner).build()
                 ));
     }
 
     @Transactional
-    public CategoryDto create(CreateCategoryRequest req) {
+    public CategoryDto create(CreateCategoryRequest req, String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
         String name = req.name().trim();
-        categoryRepository.findByName(name).ifPresent(c -> {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A category named '" + name + "' already exists");
+        categoryRepository.findByOwner_IdAndNameIgnoreCase(user.getId(), name).ifPresent(c -> {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You already have a category named '" + name + "'");
         });
         Category parent = null;
         if (req.parentId() != null) {
-            parent = categoryRepository.findById(req.parentId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent category not found"));
+            parent = requireOwnedCategory(req.parentId(), user.getId());
         }
         Category c = Category.builder()
                 .name(name)
@@ -78,21 +92,22 @@ public class CategoryService {
                 .perQuestionSeconds(req.perQuestionSeconds())
                 .examDate(req.examDate())
                 .parent(parent)
+                .owner(user)
                 .build();
         categoryRepository.save(c);
         return toDto(c);
     }
 
     @Transactional
-    public CategoryDto update(Long id, UpdateCategoryRequest req) {
-        Category c = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+    public CategoryDto update(Long id, UpdateCategoryRequest req, String username) {
+        Long userId = requireUserId(username);
+        Category c = requireOwnedCategory(id, userId);
 
-        categoryRepository.findByName(req.name().trim())
+        categoryRepository.findByOwner_IdAndNameIgnoreCase(userId, req.name().trim())
                 .filter(other -> !other.getId().equals(id))
                 .ifPresent(other -> {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Another category already uses the name '" + req.name() + "'");
+                            "You already have another category named '" + req.name() + "'");
                 });
 
         c.setName(req.name().trim());
@@ -107,8 +122,7 @@ public class CategoryService {
             if (req.parentId().equals(id)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A category cannot be its own parent");
             }
-            Category parent = categoryRepository.findById(req.parentId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent category not found"));
+            Category parent = requireOwnedCategory(req.parentId(), userId);
             // Walk up — reject if this category appears in parent's ancestry
             Category cursor = parent;
             while (cursor != null) {
@@ -125,8 +139,9 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public long countFavoriteQuestions() {
-        return questionRepository.countByFavoriteTrue();
+    public long countFavoriteQuestions(String username) {
+        Long userId = requireUserId(username);
+        return questionRepository.countFavoriteByOwner(userId);
     }
 
     @Transactional(readOnly = true)
@@ -148,14 +163,16 @@ public class CategoryService {
      *  into a new category. The new one is named "<original> (copy)" or
      *  "<original> (copy 2)", "(copy 3)"…  if that's already taken. */
     @Transactional
-    public CategoryDto duplicate(Long id) {
-        Category src = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+    public CategoryDto duplicate(Long id, String username) {
+        Long userId = requireUserId(username);
+        Category src = requireOwnedCategory(id, userId);
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
 
         String base = src.getName() + " (copy)";
         String newName = base;
         int n = 2;
-        while (categoryRepository.findByName(newName).isPresent()) {
+        while (categoryRepository.findByOwner_IdAndNameIgnoreCase(userId, newName).isPresent()) {
             newName = src.getName() + " (copy " + n++ + ")";
         }
 
@@ -164,6 +181,7 @@ public class CategoryService {
                 .description(src.getDescription())
                 .timeLimitMinutes(src.getTimeLimitMinutes())
                 .favorite(false)
+                .owner(user)
                 .build();
         copy = categoryRepository.save(copy);
 
@@ -209,18 +227,17 @@ public class CategoryService {
     }
 
     @Transactional
-    public CategoryDto setFavorite(Long id, boolean favorite) {
-        Category c = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+    public CategoryDto setFavorite(Long id, boolean favorite, String username) {
+        Long userId = requireUserId(username);
+        Category c = requireOwnedCategory(id, userId);
         c.setFavorite(favorite);
         return toDto(c);
     }
 
     @Transactional
-    public void delete(Long id) {
-        if (!categoryRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found");
-        }
+    public void delete(Long id, String username) {
+        Long userId = requireUserId(username);
+        requireOwnedCategory(id, userId);  // throws 404 if not owned
         try {
             categoryRepository.deleteById(id);
             categoryRepository.flush();
@@ -236,9 +253,9 @@ public class CategoryService {
      * The output round-trips through QuestionImportService.importBatch() to recreate the category.
      */
     @Transactional(readOnly = true)
-    public QuestionImportDto export(Long id) {
-        Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+    public QuestionImportDto export(Long id, String username) {
+        Long userId = requireUserId(username);
+        Category category = requireOwnedCategory(id, userId);
 
         List<Question> questions = questionRepository.findByCategoryId(id).stream()
                 .sorted(Comparator.comparing(Question::getId))

@@ -194,7 +194,12 @@ export class CategoriesComponent implements OnInit {
     this.router.navigate(['/exam', 'all', 'PRACTICE'], { queryParams: { limit: 10 } });
   }
 
-  reviewFlaggedAll(): void {
+  /** QuickFire all favorited IDENTIFICATION questions across every category. */
+  quickFireAllFavorites(): void {
+    this.router.navigate(['/quickfire', 'all']);
+  }
+
+    reviewFlaggedAll(): void {
     this.router.navigate(['/exam', 'all', 'PRACTICE'], {
       queryParams: { flagged: '1' }
     });

@@ -20,8 +20,10 @@ public class ImportController {
     private final QuestionBundleImportService bundleImportService;
 
     @PostMapping("/questions")
-    public Map<String, Object> importQuestions(@Valid @RequestBody QuestionImportDto dto) {
-        int count = importService.importBatch(dto);
+    public Map<String, Object> importQuestions(
+            @Valid @RequestBody QuestionImportDto dto,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        int count = importService.importBatch(dto, username);
         return Map.of(
                 "imported", count,
                 "category", dto.category()
@@ -34,8 +36,10 @@ public class ImportController {
      * paths rewritten throughout the JSON before the usual import runs.
      */
     @PostMapping("/questions-bundle")
-    public Map<String, Object> importBundle(@RequestParam("file") MultipartFile file) {
-        var result = bundleImportService.importBundle(file);
+    public Map<String, Object> importBundle(
+            @RequestParam("file") MultipartFile file,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        var result = bundleImportService.importBundle(file, username);
         Map<String, Object> out = new HashMap<>();
         out.put("imported", result.imported());
         out.put("category", result.category());

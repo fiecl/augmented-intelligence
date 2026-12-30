@@ -15,7 +15,9 @@ public class CsvImportController {
     private final CsvImportService service;
 
     @PostMapping("/csv")
-    public ResponseEntity<CsvImportResult> importCsv(@Valid @RequestBody CsvImportRequest req) {
-        return ResponseEntity.ok(service.importCsv(req));
+    public ResponseEntity<CsvImportResult> importCsv(
+            @Valid @RequestBody CsvImportRequest req,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return ResponseEntity.ok(service.importCsv(req, username));
     }
 }

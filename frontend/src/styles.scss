@@ -21,9 +21,22 @@ html[data-theme="light"] {
   --border:         #e5e7eb;
   --border-strong:  #d1d5db;
 
-  --accent:         #0ea5e9;
-  --accent-hover:   #0284c7;
-  --accent-soft:    rgba(14, 165, 233, 0.15);
+  /* Pastel brand accent — lavender / lilac */
+  --accent:         #a5b4fc;
+  --accent-hover:   #818cf8;
+  --accent-soft:    rgba(165, 180, 252, 0.22);
+  --accent-text:    #4c1d95;           /* readable text on pastel bg */
+  --accent-deep:    #7c3aed;           /* for links, strong emphasis */
+  --accent-gradient: linear-gradient(135deg, #c4b5fd 0%, #e9d5ff 100%);
+  --accent-gradient-deep: linear-gradient(135deg, #a5b4fc 0%, #c4b5fd 100%);
+
+  /* Supporting pastels */
+  --pastel-mint:    #a7f3d0;
+  --pastel-rose:    #fecdd3;
+  --pastel-butter:  #fef3c7;
+  --pastel-peach:   #fed7aa;
+  --pastel-sky:     #bae6fd;
+  --pastel-lilac:   #e9d5ff;
 
   --danger:         #ef4444;
   --danger-hover:   #dc2626;
@@ -55,12 +68,14 @@ html[data-theme="light"] {
   --cz-bg:          #ccfbf1; --cz-text: #115e59;
   --or-bg:          #e0e7ff; --or-text: #3730a3;
 
-  --shadow-sm:      0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
-  --shadow-md:      0 4px 12px rgba(0,0,0,0.08);
+  --shadow-sm:      0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+  --shadow-md:      0 4px 14px rgba(165, 180, 252, 0.12), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-lg:      0 10px 24px rgba(165, 180, 252, 0.18), 0 4px 10px rgba(0,0,0,0.06);
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   --radius-pill: 999px;
 }
 
@@ -79,9 +94,21 @@ html[data-theme="dark"] {
   --border:         #334155;
   --border-strong:  #475569;
 
-  --accent:         #38bdf8;
-  --accent-hover:   #0ea5e9;
-  --accent-soft:    rgba(56, 189, 248, 0.2);
+  /* Pastel brand accent — darker lavender for dark mode */
+  --accent:         #c4b5fd;
+  --accent-hover:   #a5b4fc;
+  --accent-soft:    rgba(196, 181, 253, 0.2);
+  --accent-text:    #ede9fe;           /* lighter lavender text on dark pastel bg */
+  --accent-deep:    #c4b5fd;
+  --accent-gradient: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);
+  --accent-gradient-deep: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
+
+  --pastel-mint:    #065f46;
+  --pastel-rose:    #881337;
+  --pastel-butter:  #78350f;
+  --pastel-peach:   #7c2d12;
+  --pastel-sky:     #0c4a6e;
+  --pastel-lilac:   #4c1d95;
 
   --danger:         #f87171;
   --danger-hover:   #ef4444;
@@ -511,4 +538,436 @@ textarea:focus, input:focus, select:focus {
 @keyframes toast-slide {
   from { opacity: 0; transform: translateX(100%); }
   to   { opacity: 1; transform: translateX(0); }
+}
+
+/* === GLOBAL PASTEL UI v2 (2026-12-30) === */
+
+/* --- Page headings: clean, solid color (not gradient) --- */
+h1.page-title,
+.page-head h1,
+.page-head > div > h1,
+main > h1,
+section > h1 {
+  color: var(--text-primary) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+/* --- Section headers get a soft pastel accent bar --- */
+.section-head,
+h2.section-head {
+  position: relative;
+  padding-left: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.005em;
+}
+.section-head::before,
+h2.section-head::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%; transform: translateY(-50%);
+  width: 4px; height: 70%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #a5b4fc, #c4b5fd, #f9a8d4);
+}
+
+/* --- Universal card polish --- */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s cubic-bezier(0.34, 1.2, 0.64, 1),
+              box-shadow 0.18s,
+              border-color 0.18s;
+}
+.card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+/* Hoverable card: subtle lift on hover */
+.card.hoverable:hover { transform: translateY(-2px); }
+
+/* --- Primary buttons: pastel lavender gradient everywhere --- */
+.btn.btn-primary,
+button.btn-primary {
+  background: var(--accent-gradient) !important;
+  color: var(--accent-text) !important;
+  border: 1px solid rgba(196, 181, 253, 0.6) !important;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(196, 181, 253, 0.3);
+  transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
+}
+.btn.btn-primary:hover:not(:disabled),
+button.btn-primary:hover:not(:disabled) {
+  background: var(--accent-gradient-deep) !important;
+  box-shadow: 0 4px 12px rgba(196, 181, 253, 0.5);
+  transform: translateY(-1px);
+}
+
+/* --- Secondary buttons: softer pastel outline --- */
+.btn.btn-secondary,
+button.btn-secondary {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  color: var(--text-primary);
+  transition: all 0.12s;
+}
+.btn.btn-secondary:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-deep);
+  background: #faf5ff;
+}
+
+/* --- Ghost buttons: lavender hover --- */
+.btn.btn-ghost:hover:not(:disabled) {
+  border-color: var(--accent) !important;
+  background: #faf5ff !important;
+  color: var(--accent-deep) !important;
+}
+
+/* --- Inputs: pastel focus glow --- */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea,
+select {
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft) !important;
+  outline: none;
+}
+
+/* --- Pill groups (used in Geography setup, mode pickers, filters) --- */
+.pill-group .pill,
+.pill {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+  padding: 0.45rem 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.pill-group .pill:hover:not(.active),
+.pill:hover:not(.active) {
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+.pill-group .pill.active,
+.pill.active {
+  background: var(--accent-gradient);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  box-shadow: 0 2px 6px rgba(196, 181, 253, 0.3);
+}
+
+/* --- Chips: soft pastel default + semantic variants --- */
+.chip {
+  background: var(--bg-hover, #f3f4f6);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 0.22rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.chip.success { background: linear-gradient(135deg, #d1fae5, #a7f3d0); border-color: #6ee7b7; color: #065f46; font-weight: 600; }
+.chip.warning { background: linear-gradient(135deg, #fef3c7, #fde68a); border-color: #fcd34d; color: #92400e; font-weight: 600; }
+.chip.danger  { background: linear-gradient(135deg, #fecdd3, #fecaca); border-color: #fca5a5; color: #b91c1c; font-weight: 600; }
+.chip.info    { background: linear-gradient(135deg, #dbeafe, #e0e7ff); border-color: #c7d2fe; color: #3730a3; font-weight: 600; }
+
+/* --- Tables: softer modern look --- */
+table.table,
+.data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+table.table th,
+.data-table th {
+  background: linear-gradient(135deg, #faf5ff, #fdf4ff);
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+table.table td,
+.data-table td {
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+table.table tr:hover td,
+.data-table tr:hover td { background: #faf5ff; }
+
+/* --- Modals / dialogs: pastel header accent --- */
+.modal-head,
+.dialog-head {
+  background: linear-gradient(135deg, #faf5ff, #fdf4ff);
+  border-bottom: 1px solid #e9d5ff;
+}
+
+/* --- Tabs --- */
+.tab, .tabs .tab {
+  padding: 0.55rem 1rem;
+  border: 1.5px solid transparent;
+  border-bottom-color: var(--border);
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.12s;
+}
+.tab:hover { color: var(--accent-deep); }
+.tab.active {
+  color: var(--accent-deep);
+  border-color: var(--border);
+  border-bottom-color: var(--accent);
+  background: var(--bg-card);
+  font-weight: 600;
+}
+
+/* --- Streak badge in topbar --- */
+.topbar .streak-badge {
+  background: linear-gradient(135deg, #fed7aa, #fecdd3) !important;
+  color: #9a3412 !important;
+  border: 1px solid #fdba74 !important;
+}
+.topbar .streak-badge.hot {
+  background: linear-gradient(135deg, #fecaca, #fda4af) !important;
+  color: #be123c !important;
+  box-shadow: 0 2px 8px rgba(251, 113, 133, 0.35);
+}
+
+/* --- Topbar quick-nav chips: refine the lavender hover --- */
+.topbar .quick-nav a:hover {
+  background: rgba(255,255,255,0.18);
+}
+.topbar .quick-nav a.active {
+  background: linear-gradient(135deg, rgba(196, 181, 253, 0.35), rgba(236, 72, 153, 0.25));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15);
+}
+
+/* --- Empty states: friendly pastel feel --- */
+.empty, .empty-state {
+  background: linear-gradient(135deg, #faf5ff, #fdf4ff);
+  border: 1px dashed #e9d5ff;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 2rem 1.5rem;
+  border-radius: var(--radius-lg);
+}
+
+/* --- Danger button stays recognizable but softer --- */
+.btn.btn-danger {
+  background: linear-gradient(135deg, #fecdd3, #fecaca);
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+.btn.btn-danger:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fda4af, #fecaca);
+}
+
+
+/* === DARK-MODE PASTEL OVERRIDES === */
+[data-theme="dark"] {
+  /* Button backgrounds in dark use a deeper gradient with light text */
+  .btn.btn-primary,
+  button.btn-primary {
+    background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%) !important;
+    color: #ede9fe !important;
+    border: 1px solid #7c3aed !important;
+    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
+  }
+  .btn.btn-primary:hover:not(:disabled),
+  button.btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
+    box-shadow: 0 4px 14px rgba(147, 51, 234, 0.55);
+  }
+  .btn.btn-secondary:hover:not(:disabled) {
+    background: #1e1b4b !important;
+    color: #c4b5fd !important;
+  }
+  .btn.btn-ghost:hover:not(:disabled) {
+    background: #1e1b4b !important;
+    color: #c4b5fd !important;
+  }
+
+  /* Pastel semantic chips in dark */
+  .chip.success { background: linear-gradient(135deg, #065f46, #047857); border-color: #10b981; color: #d1fae5; }
+  .chip.warning { background: linear-gradient(135deg, #78350f, #92400e); border-color: #f59e0b; color: #fef3c7; }
+  .chip.danger  { background: linear-gradient(135deg, #881337, #9f1239); border-color: #f43f5e; color: #ffe4e6; }
+  .chip.info    { background: linear-gradient(135deg, #312e81, #3730a3); border-color: #6366f1; color: #e0e7ff; }
+
+  /* Tables — deeper pastel header */
+  table.table th,
+  .data-table th {
+    background: linear-gradient(135deg, #1e1b4b, #2e1065);
+    color: #c4b5fd;
+    border-bottom-color: #3730a3;
+  }
+  table.table tr:hover td,
+  .data-table tr:hover td { background: rgba(124, 58, 237, 0.1); }
+
+  /* Empty states */
+  .empty, .empty-state {
+    background: linear-gradient(135deg, rgba(76, 29, 149, 0.15), rgba(124, 58, 237, 0.08));
+    border-color: #4c1d95;
+    color: var(--text-secondary);
+  }
+
+  /* Modal / dialog headers */
+  .modal-head, .dialog-head {
+    background: linear-gradient(135deg, #1e1b4b, #2e1065);
+    border-bottom-color: #3730a3;
+  }
+
+  /* Pastel section-head accent bar in dark */
+  .section-head::before,
+  h2.section-head::before {
+    background: linear-gradient(180deg, #c4b5fd, #a5b4fc, #f9a8d4);
+  }
+
+  /* Pill groups in dark */
+  .pill-group .pill.active,
+  .pill.active {
+    background: linear-gradient(135deg, #6d28d9, #7c3aed);
+    color: #ede9fe;
+    border-color: #7c3aed;
+  }
+
+  /* Streak badge in dark */
+  .topbar .streak-badge {
+    background: linear-gradient(135deg, #78350f, #7c2d12) !important;
+    color: #fed7aa !important;
+    border-color: #ea580c !important;
+  }
+  .topbar .streak-badge.hot {
+    background: linear-gradient(135deg, #881337, #be123c) !important;
+    color: #ffe4e6 !important;
+  }
+
+  /* Danger button in dark */
+  .btn.btn-danger {
+    background: linear-gradient(135deg, #881337, #9f1239);
+    color: #ffe4e6;
+    border-color: #f43f5e;
+  }
+  .btn.btn-danger:hover:not(:disabled) {
+    background: linear-gradient(135deg, #9f1239, #be123c);
+  }
+
+  /* Cards: pastel-aware hover border (indigo tint) */
+  .card:hover {
+    border-color: #7c3aed;
+    box-shadow: 0 8px 24px rgba(124, 58, 237, 0.2), 0 2px 6px rgba(0,0,0,0.3);
+  }
+
+  /* Universal input focus in dark */
+  input:focus, textarea:focus, select:focus {
+    border-color: #c4b5fd !important;
+    box-shadow: 0 0 0 3px rgba(196, 181, 253, 0.25) !important;
+  }
+}
+
+/* === DARK-MODE LIGHT-BG TEXT SAFETY NET (2026-12-30) === */
+/*
+  When a surface uses a LIGHT pastel background in dark mode (highlights,
+  active states, chips, celebration panels), the text on it must be DEEP
+  to stay readable. This block defines fallback text colors by family.
+*/
+
+[data-theme="dark"] {
+
+  /* --- Lilac / lavender surfaces --- */
+  .kpi-card.active,
+  .kpi-card.active * {
+    color: #4c1d95;
+  }
+  .kpi-card.active .kpi-label,
+  .kpi-card.active .kpi-sub {
+    color: #6d28d9;
+  }
+
+  /* --- Any element with a bg built from these pastels gets a deep text --- */
+  [style*="#faf5ff"],
+  [style*="#fdf4ff"],
+  [style*="#e9d5ff"],
+  [style*="#ede9fe"] {
+    color: #4c1d95;
+  }
+
+  /* --- Buttons sitting on light pastel bg in dark mode --- */
+  .btn.on-light,
+  .chip.on-light,
+  .pill.on-light { color: #4c1d95; }
+
+  /* --- Semantic "celebration" panels (mint-green) — text stays deep green --- */
+  .success-panel, .empty-state.success {
+    color: #065f46;
+    strong, h1, h2, h3, p, a { color: #065f46; }
+  }
+
+  /* --- Success chip on green bg: always deep green text in dark mode --- */
+  .chip.success { color: #047857 !important; }
+
+  /* --- Warning chip on amber bg: deep amber text --- */
+  .chip.warning { color: #92400e !important; }
+
+  /* --- Danger chip on rose bg: deep red text --- */
+  .chip.danger { color: #991b1b !important; }
+
+  /* --- Info chip on sky/indigo bg: deep indigo text --- */
+  .chip.info { color: #3730a3 !important; }
+
+  /* --- Modal / dialog pastel headers — deep title color --- */
+  .modal-head, .dialog-head {
+    color: #4c1d95;
+    h1, h2, h3, h4 { color: #4c1d95; }
+  }
+
+  /* --- Table header on pastel bg already handled, but reinforce title weight --- */
+  table.table th,
+  .data-table th { color: #c4b5fd !important; }
+
+  /* --- Link preview inside details-style soft panels --- */
+  a[href] { color: #c4b5fd; }
+  a[href]:hover { color: #ede9fe; }
+
+  /* --- Empty-state container: keep subtle look, but headings/text readable --- */
+  .empty, .empty-state {
+    color: var(--text-secondary) !important;
+    h1, h2, h3 { color: var(--text-primary) !important; }
+    .muted, p { color: var(--text-muted) !important; }
+  }
+
+  /* --- Page-title h1 forced to light text (black-on-dark was unreadable) --- */
+  h1.page-title,
+  .page-head h1 {
+    color: var(--text-primary) !important;
+    -webkit-text-fill-color: var(--text-primary) !important;
+  }
 }

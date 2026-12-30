@@ -9,6 +9,7 @@ import com.fiecl.exampractice.dto.CsvImportRequest;
 import com.fiecl.exampractice.dto.CsvImportResult;
 import com.fiecl.exampractice.repository.CategoryRepository;
 import com.fiecl.exampractice.repository.QuestionRepository;
+import com.fiecl.exampractice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,11 +41,14 @@ import java.util.List;
 public class CsvImportService {
 
     private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
     private final QuestionRepository questionRepository;
 
     @Transactional
-    public CsvImportResult importCsv(CsvImportRequest req) {
-        Category category = categoryRepository.findById(req.categoryId())
+    public CsvImportResult importCsv(CsvImportRequest req, String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        Category category = categoryRepository.findByIdAndOwner_Id(req.categoryId(), user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
 
         List<String> errors = new ArrayList<>();

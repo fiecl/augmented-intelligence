@@ -1,44 +1,90 @@
 <div class="page-head">
-  <h1>🩹 Leech Review</h1>
-  <p class="muted">Questions you've gotten wrong 3+ times with under 40% accuracy, or 3+ wrong in a row. These are where review pays off most.</p>
+  <div>
+    <h1 class="page-title">🩹 Leech Review</h1>
+    <p class="muted">Questions you've gotten wrong 3+ times with under 40% accuracy, or 3+ wrong in a row. These are where review pays off most.</p>
+  </div>
 </div>
 
 @if (loading()) {
-  <p class="muted">Loading your weakest questions…</p>
+  <div class="empty-state">Loading your weakest questions…</div>
 } @else if (leeches().length === 0) {
-  <div class="card empty">
-    <h2>🎉 No leeches!</h2>
-    <p class="muted">You've been doing great — nothing has hit the leech criteria (≥3 wrong attempts AND under 40% accuracy, OR 3+ consecutive wrong).</p>
+  <div class="empty-state success">
+    <div class="empty-icon">🎉</div>
+    <h2>No leeches!</h2>
+    <p class="muted">You've been doing great — nothing has hit the leech criteria yet.</p>
+    <p class="muted criteria">
+      A question becomes a leech when it has <strong>≥3 wrong attempts AND under 40% accuracy</strong>,
+      or <strong>3+ consecutive wrong answers</strong>.
+    </p>
   </div>
 } @else {
-  <div class="summary">
-    <div class="summary-info">
-      <strong>{{ leeches().length }}</strong> leech{{ leeches().length === 1 ? '' : 'es' }} found.
-      <button type="button" class="link-btn" (click)="toggleAllAnswers()">
-        {{ allAnswersShown() ? '🙈 Hide all answers' : '👁 Show all answers' }}
-      </button>
+
+  <!-- Severity summary KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card danger">
+      <div class="kpi-icon">🔥</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ criticalCount() }}</div>
+        <div class="kpi-label">Critical streak</div>
+      </div>
     </div>
+    <div class="kpi-card warn">
+      <div class="kpi-icon">⚠️</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ badCount() }}</div>
+        <div class="kpi-label">Low accuracy</div>
+      </div>
+    </div>
+    <div class="kpi-card info">
+      <div class="kpi-icon">🩹</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ strugglingCount() }}</div>
+        <div class="kpi-label">Struggling</div>
+      </div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-icon">📋</div>
+      <div class="kpi-text">
+        <div class="kpi-value">{{ leeches().length }}</div>
+        <div class="kpi-label">Total leeches</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="action-bar">
+    <button type="button" class="btn btn-secondary" (click)="toggleAllAnswers()">
+      {{ allAnswersShown() ? '🙈 Hide all answers' : '👁 Show all answers' }}
+    </button>
     <button type="button" class="btn btn-primary"
             [disabled]="starting()"
             (click)="startReview()">
-      {{ starting() ? 'Starting…' : 'Review weakest 20 now →' }}
+      @if (starting()) { Starting… } @else { ▶ Review weakest 20 now }
     </button>
   </div>
 
+  <!-- Leech cards -->
   <div class="leech-list">
-    @for (l of leeches(); track l.questionId) {
-      <div class="leech-card" [attr.data-severity]="severity(l)">
-        <div class="severity-bar"></div>
+    @for (l of leeches(); track l.questionId; let i = $index) {
+      <div class="leech-card" [attr.data-severity]="severity(l)" [style.--i]="i">
+        <div class="severity-stripe"></div>
         <div class="leech-body">
-          <div class="leech-text" [innerHTML]="md(l.questionText)"></div>
-          <div class="leech-meta">
-            <span class="cat-chip">{{ l.categoryName }}</span>
+          <div class="leech-head">
+            <span class="cat-chip">📂 {{ l.categoryName }}</span>
             <span class="type-chip">{{ l.type }}</span>
-            @if (l.difficulty) { <span class="diff-chip">{{ l.difficulty }}</span> }
+            @if (l.difficulty) {
+              <span class="diff-chip"
+                    [class.easy]="l.difficulty === 'EASY'"
+                    [class.medium]="l.difficulty === 'MEDIUM'"
+                    [class.hard]="l.difficulty === 'HARD'">
+                {{ l.difficulty }}
+              </span>
+            }
             @if (l.consecutiveWrong >= 3) {
-              <span class="streak">🔥 {{ l.consecutiveWrong }} wrong in a row</span>
+              <span class="streak-chip">🔥 {{ l.consecutiveWrong }} wrong in a row</span>
             }
           </div>
+          <div class="leech-text" [innerHTML]="md(l.questionText)"></div>
           @if (l.correctAnswerPreview) {
             <button type="button" class="answer-toggle"
                     (click)="toggleAnswer(l.questionId); $event.stopPropagation()">
@@ -46,17 +92,19 @@
             </button>
             @if (isAnswerShown(l.questionId)) {
               <div class="answer-reveal">
-                <span class="answer-label">Correct answer:</span>
+                <span class="answer-label">Correct answer</span>
                 <span class="answer-text" [innerHTML]="md(l.correctAnswerPreview)"></span>
               </div>
             }
           }
         </div>
         <div class="leech-stats">
-          <div class="acc">{{ (l.accuracy * 100) | number:'1.0-0' }}%</div>
-          <div class="muted small">{{ l.timesWrong }}/{{ l.timesAnswered }} wrong</div>
+          <div class="acc-circle" [attr.data-sev]="severity(l)">
+            <div class="acc-value">{{ (l.accuracy * 100) | number:'1.0-0' }}<span class="pct">%</span></div>
+            <div class="acc-sub">{{ l.timesWrong }}/{{ l.timesAnswered }} wrong</div>
+          </div>
           @if (l.categoryId) {
-            <a [routerLink]="['/manage', l.categoryId]" [fragment]="'q-' + l.questionId" class="link">Edit →</a>
+            <a [routerLink]="['/manage', l.categoryId]" [fragment]="'q-' + l.questionId" class="btn btn-ghost btn-sm">Edit →</a>
           }
         </div>
       </div>

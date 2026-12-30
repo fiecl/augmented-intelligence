@@ -27,13 +27,13 @@ public class CategoryController {
     private final QuestionService questionService;
 
     @GetMapping
-    public List<CategoryDto> listAll() {
-        return categoryService.listAll();
+    public List<CategoryDto> listAll(@AuthenticationPrincipal String username) {
+        return categoryService.listAll(username);
     }
 
     @GetMapping("/favorites/count")
-    public java.util.Map<String, Long> favoriteQuestionCount() {
-        return java.util.Map.of("count", categoryService.countFavoriteQuestions());
+    public java.util.Map<String, Long> favoriteQuestionCount(@AuthenticationPrincipal String username) {
+        return java.util.Map.of("count", categoryService.countFavoriteQuestions(username));
     }
 
     @GetMapping("/mistake-summary")
@@ -43,35 +43,39 @@ public class CategoryController {
     }
 
     @PostMapping
-    public CategoryDto create(@Valid @RequestBody CreateCategoryRequest req) {
-        return categoryService.create(req);
+    public CategoryDto create(@Valid @RequestBody CreateCategoryRequest req,
+                              @AuthenticationPrincipal String username) {
+        return categoryService.create(req, username);
     }
 
     @GetMapping("/{id}")
-    public CategoryDto get(@PathVariable Long id) {
-        return categoryService.get(id);
+    public CategoryDto get(@PathVariable Long id, @AuthenticationPrincipal String username) {
+        return categoryService.get(id, username);
     }
 
     @GetMapping("/{id}/questions")
-    public List<QuestionDetailDto> listQuestions(@PathVariable Long id) {
-        return questionService.listByCategory(id);
+    public List<QuestionDetailDto> listQuestions(@PathVariable Long id,
+                                                 @AuthenticationPrincipal String username) {
+        return questionService.listByCategory(id, username);
     }
 
     @PutMapping("/{id}")
     public CategoryDto update(@PathVariable Long id,
-                              @Valid @RequestBody UpdateCategoryRequest req) {
-        return categoryService.update(id, req);
+                              @Valid @RequestBody UpdateCategoryRequest req,
+                              @AuthenticationPrincipal String username) {
+        return categoryService.update(id, req, username);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        categoryService.delete(id);
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal String username) {
+        categoryService.delete(id, username);
     }
 
     @PatchMapping("/{id}/favorite")
-    public CategoryDto setFavorite(@PathVariable Long id, @RequestBody FavoriteBody body) {
-        return categoryService.setFavorite(id, body.favorite());
+    public CategoryDto setFavorite(@PathVariable Long id, @RequestBody FavoriteBody body,
+                                   @AuthenticationPrincipal String username) {
+        return categoryService.setFavorite(id, body.favorite(), username);
     }
 
     @GetMapping("/{id}/question-analytics")
@@ -98,8 +102,8 @@ public class CategoryController {
 
     @PostMapping("/{id}/duplicate")
     @ResponseStatus(HttpStatus.CREATED)
-    public CategoryDto duplicate(@PathVariable Long id) {
-        return categoryService.duplicate(id);
+    public CategoryDto duplicate(@PathVariable Long id, @AuthenticationPrincipal String username) {
+        return categoryService.duplicate(id, username);
     }
 
     public record FavoriteBody(boolean favorite) {}
@@ -109,8 +113,9 @@ public class CategoryController {
      * re-imported with POST /api/import/questions.
      */
     @GetMapping("/{id}/export")
-    public ResponseEntity<QuestionImportDto> export(@PathVariable Long id) {
-        QuestionImportDto payload = categoryService.export(id);
+    public ResponseEntity<QuestionImportDto> export(@PathVariable Long id,
+                                                    @AuthenticationPrincipal String username) {
+        QuestionImportDto payload = categoryService.export(id, username);
         String safeName = payload.category()
                 .replaceAll("[^A-Za-z0-9._-]+", "_")
                 .replaceAll("^_+|_+$", "");

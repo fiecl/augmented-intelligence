@@ -1,0 +1,166 @@
+<div class="profile-head">
+  <div class="avatar">{{ initials() }}</div>
+  <div class="profile-ident">
+    <h1>{{ username() }}</h1>
+    <p class="muted">Your study profile</p>
+  </div>
+  <div class="profile-actions">
+    <button class="btn btn-ghost" (click)="logout()">🚪 Log out</button>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total sessions</div>
+    <div class="kpi-value">{{ stats()?.totalSessions ?? 0 }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Questions answered</div>
+    <div class="kpi-value">{{ stats()?.totalAnswered ?? 0 }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Overall accuracy</div>
+    <div class="kpi-value accent">
+      {{ ((stats()?.overallAccuracy ?? 0) * 100) | number:'1.0-0' }}%
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Current streak</div>
+    <div class="kpi-value flame">🔥 {{ streak()?.currentStreak ?? 0 }}</div>
+    <div class="kpi-sub muted">Longest: {{ streak()?.longestStreak ?? 0 }} days</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Active days (last 30)</div>
+    <div class="kpi-value">{{ recentActiveDays() }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Awards earned</div>
+    <div class="kpi-value gold">🏆 {{ achievements().length }}</div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>🎯 Mastery</h2>
+  @if (mastery().length === 0) {
+    <p class="muted empty-hint">Answer a few questions in a category to start building mastery.</p>
+  } @else {
+    <div class="mastery-summary">
+      <div class="mastery-line">
+        <span class="level-chip mastered">🏆 Mastered</span>
+        <strong>{{ masteredCount() }}</strong>
+      </div>
+      <div class="mastery-line">
+        <span class="level-chip proficient">🟢 Proficient</span>
+        <strong>{{ proficientCount() }}</strong>
+      </div>
+      <div class="mastery-line">
+        <span class="level-chip tracked">📚 Categories tracked</span>
+        <strong>{{ totalCategoriesStudied() }}</strong>
+      </div>
+    </div>
+    <div class="mastery-list">
+      @for (m of mastery().slice(0, 6); track m.categoryId) {
+        <a [routerLink]="['/manage', m.categoryId]" class="mastery-row">
+          <span class="name">{{ m.categoryName }}</span>
+          <span class="level-chip" [class]="m.level.toLowerCase()">{{ m.level }}</span>
+          <span class="accuracy muted">{{ (m.accuracy * 100) | number:'1.0-0' }}%</span>
+        </a>
+      }
+    </div>
+    @if (mastery().length > 6) {
+      <p class="muted center"><a routerLink="/stats">+{{ mastery().length - 6 }} more → full stats</a></p>
+    }
+  }
+</div>
+
+<div class="section">
+  <h2>🏆 Recent awards</h2>
+  @if (achievements().length === 0) {
+    <p class="muted empty-hint">Keep practicing — your first award is around the corner.
+      <a routerLink="/achievements">See all available awards →</a>
+    </p>
+  } @else {
+    <div class="award-grid">
+      @for (a of achievements().slice(0, 4); track a.code) {
+        <div class="award-card">
+          <div class="award-icon">{{ a.icon }}</div>
+          <div class="award-text">
+            <strong>{{ a.title }}</strong>
+            <div class="muted small">{{ a.description }}</div>
+          </div>
+        </div>
+      }
+    </div>
+    <p class="center"><a routerLink="/achievements">See all awards →</a></p>
+  }
+</div>
+
+<div class="section quick-links">
+  <h2>📊 Dive into your data</h2>
+  <p class="muted" style="margin:0 0 0.75rem">Everything about your past sessions, accuracy trends, and question bank health lives here.</p>
+  <div class="link-grid">
+    <a routerLink="/stats" class="link-card">
+      <span class="link-icon">📊</span>
+      <span class="link-text">
+        <strong>Full Stats</strong>
+        <span class="muted small">Session counts, accuracy, points earned</span>
+      </span>
+    </a>
+    <a routerLink="/history" class="link-card">
+      <span class="link-icon">🕒</span>
+      <span class="link-text">
+        <strong>Session History</strong>
+        <span class="muted small">Every past exam, click to review</span>
+      </span>
+    </a>
+    <a routerLink="/trends" class="link-card">
+      <span class="link-icon">📈</span>
+      <span class="link-text">
+        <strong>Accuracy Trends</strong>
+        <span class="muted small">Weekly line chart per category</span>
+      </span>
+    </a>
+    <a routerLink="/heatmap" class="link-card">
+      <span class="link-icon">🔥</span>
+      <span class="link-text">
+        <strong>Study Heatmap</strong>
+        <span class="muted small">GitHub-style activity grid</span>
+      </span>
+    </a>
+    <a routerLink="/question-analytics" class="link-card">
+      <span class="link-icon">🔬</span>
+      <span class="link-text">
+        <strong>Q-stats</strong>
+        <span class="muted small">Per-question deep dive</span>
+      </span>
+    </a>
+    <a routerLink="/bank-health" class="link-card">
+      <span class="link-icon">🩺</span>
+      <span class="link-text">
+        <strong>Bank Health</strong>
+        <span class="muted small">Coverage, stale questions, variety</span>
+      </span>
+    </a>
+    <a routerLink="/leech-review" class="link-card">
+      <span class="link-icon">🩹</span>
+      <span class="link-text">
+        <strong>Leech Review</strong>
+        <span class="muted small">Your weakest questions</span>
+      </span>
+    </a>
+    <a routerLink="/achievements" class="link-card">
+      <span class="link-icon">🏆</span>
+      <span class="link-text">
+        <strong>Awards</strong>
+        <span class="muted small">Every badge, earned or locked</span>
+      </span>
+    </a>
+    <a routerLink="/reports" class="link-card">
+      <span class="link-icon">🚩</span>
+      <span class="link-text">
+        <strong>Reports</strong>
+        <span class="muted small">Flagged question issues</span>
+      </span>
+    </a>
+  </div>
+</div>

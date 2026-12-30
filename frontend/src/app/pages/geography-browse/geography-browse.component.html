@@ -1,0 +1,165 @@
+<div class="page-head">
+  <div>
+    <h1 class="page-title">
+      @if (mode() === 'FLAG_ID') { 🏳 Browse all flags }
+      @else { ✒️ Browse all country outlines }
+    </h1>
+    <p class="muted">Study every country at a glance. Filter by region or search by name.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/geography">← Back to Geography</a>
+</div>
+
+<!-- Mode toggle -->
+<div class="section-card">
+  <div class="browse-controls">
+    <div class="pill-group">
+      <button type="button" class="pill"
+              [class.active]="mode() === 'FLAG_ID'"
+              (click)="setMode('FLAG_ID')">🏳 Flags</button>
+      <button type="button" class="pill"
+              [class.active]="mode() === 'OUTLINE_ID'"
+              (click)="setMode('OUTLINE_ID')">✒️ Outlines</button>
+    </div>
+
+    <div class="search-bar">
+      🔎 <input type="text"
+                placeholder="Search by country name…"
+                [value]="searchText()"
+                (input)="searchText.set($any($event.target).value)" />
+      @if (searchText().length > 0) {
+        <button type="button" class="clear-x" (click)="searchText.set('')">×</button>
+      }
+    </div>
+
+    @if (searchText() || region() !== 'WORLD') {
+      <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear</button>
+    }
+  </div>
+
+  <div class="region-row">
+    <label>Region:</label>
+    <div class="pill-group wrap">
+      @for (r of regionList; track r) {
+        <button type="button" class="pill"
+                [class.active]="region() === r"
+                (click)="setRegion(r)">
+          {{ regionLabels[r] }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="region-row">
+    <label>Show:</label>
+    <div class="pill-group">
+      <button type="button" class="pill"
+              [class.active]="!showFavoritesOnly()"
+              (click)="showFavoritesOnly.set(false)">
+        All
+      </button>
+      <button type="button" class="pill"
+              [class.active]="showFavoritesOnly()"
+              [disabled]="favoriteCount() === 0"
+              (click)="showFavoritesOnly.set(true)"
+              [title]="favoriteCount() === 0 ? 'No favorited countries yet — star one below to begin' : favoriteCount() + ' favorited'">
+        ⭐ Favorites only ({{ favoriteCount() }})
+      </button>
+    </div>
+  </div>
+
+  <div class="result-count muted">
+    Showing {{ filtered().length }} of {{ regionList.length > 0 ? 173 : 0 }} countries
+  </div>
+</div>
+
+@if (!mapReady() && mode() === 'OUTLINE_ID') {
+  <div class="empty-state">Loading map data…</div>
+} @else if (filtered().length === 0) {
+  <div class="empty-state">
+    <div class="empty-icon">🔎</div>
+    <h2>No matches</h2>
+    <p class="muted">Try adjusting the filters above.</p>
+  </div>
+} @else {
+  <!-- Separate Favorites section at the top when there's at least one and the favorites filter is OFF -->
+  @if (favoritesVisible().length > 0 && !showFavoritesOnly()) {
+    <h2 class="section-head fav-head">
+      ⭐ Favorites
+      <span class="section-count muted">({{ favoritesVisible().length }})</span>
+    </h2>
+    <div class="browse-grid fav-grid" [class.outline-grid]="mode() === 'OUTLINE_ID'">
+      @for (c of favoritesVisible(); track 'f-' + c.id) {
+        <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: c }"></ng-container>
+      }
+    </div>
+    @if (nonFavoritesVisible().length > 0) {
+      <h2 class="section-head all-head">
+        🌍 All countries
+        <span class="section-count muted">({{ nonFavoritesVisible().length }})</span>
+      </h2>
+    }
+  }
+  <div class="browse-grid" [class.outline-grid]="mode() === 'OUTLINE_ID'">
+    @for (c of (favoritesVisible().length > 0 && !showFavoritesOnly() ? nonFavoritesVisible() : filtered()); track c.id) {
+      <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: c }"></ng-container>
+    }
+  </div>
+}
+
+<!-- Reusable card template — rendered for both the Favorites grid and the main grid -->
+<ng-template #cardTpl let-c>
+      <div class="browse-card" [class.is-fav]="isFavorite(c.id)">
+        @if (mode() === 'FLAG_ID') {
+          <div class="browse-visual flag-slot">
+            @if (flagFor(c.id); as url) {
+              <img [src]="url" [alt]="'Flag of ' + c.name" loading="lazy" draggable="false" />
+            } @else {
+              <span class="muted">🏳 —</span>
+            }
+          </div>
+        } @else {
+          <div class="browse-visual outline-slot">
+            @if (featureById().get(c.id); as feat) {
+              <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"
+                   preserveAspectRatio="xMidYMid meet">
+                <path [attr.d]="rawPathFor(feat)" class="outline-shape" />
+              </svg>
+            } @else {
+              <span class="muted">✒️ —</span>
+            }
+          </div>
+        }
+        <div class="browse-text">
+          <div class="browse-name-row">
+            <div class="browse-country">{{ c.name }}</div>
+            <button type="button"
+                    class="fav-star"
+                    [class.on]="isFavorite(c.id)"
+                    (click)="toggleFavorite(c.id, $event)"
+                    [title]="isFavorite(c.id) ? 'Remove from favorites' : 'Add to favorites'"
+                    [attr.aria-label]="isFavorite(c.id) ? 'Unfavorite ' + c.name : 'Favorite ' + c.name">
+              {{ isFavorite(c.id) ? '★' : '☆' }}
+            </button>
+          </div>
+          @if (capitalFor(c.id); as cap) {
+            <div class="browse-capital muted">🏛 {{ cap }}</div>
+          }
+          <div class="browse-region muted">📍 {{ c.region.charAt(0) + c.region.slice(1).toLowerCase() }}</div>
+          @if (leechService.getEntry(c.id); as e) {
+            @if ((e.wrongPractice + e.wrongExam) > 0) {
+              <div class="mistakes-row">
+                <span class="mistake-chip practice" title="Wrong answers in Practice mode">
+                  ✏️ {{ e.wrongPractice }}
+                </span>
+                <span class="mistake-chip exam" title="Wrong answers in Exam mode">
+                  🎯 {{ e.wrongExam }}
+                </span>
+                <span class="mistake-chip total" title="Total combined mistakes">
+                  Σ {{ e.wrongPractice + e.wrongExam }}
+                </span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+</ng-template>

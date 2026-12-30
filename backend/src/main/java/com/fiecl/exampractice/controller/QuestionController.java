@@ -5,6 +5,7 @@ import com.fiecl.exampractice.dto.CreateQuestionRequest;
 import com.fiecl.exampractice.dto.QuestionDetailDto;
 import com.fiecl.exampractice.dto.UpdateQuestionRequest;
 import com.fiecl.exampractice.service.QuestionService;
+import com.fiecl.exampractice.repository.UserRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ import java.util.Map;
 public class QuestionController {
 
     private final QuestionService questionService;
+    private final UserRepository userRepository;
 
     @GetMapping("/most-wronged")
     public java.util.List<Long> mostWrongedAcrossAll(
@@ -29,39 +31,45 @@ public class QuestionController {
     }
 
     @GetMapping("/{id}")
-    public QuestionDetailDto get(@PathVariable Long id) {
-        return questionService.get(id);
+    public QuestionDetailDto get(@PathVariable Long id,
+                                    @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return questionService.get(id, username);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public QuestionDetailDto create(@Valid @RequestBody CreateQuestionRequest req) {
-        return questionService.create(req);
+    public QuestionDetailDto create(@Valid @RequestBody CreateQuestionRequest req,
+                                   @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return questionService.create(req, username);
     }
 
     @PutMapping("/{id}")
     public QuestionDetailDto update(@PathVariable Long id,
-                                    @Valid @RequestBody UpdateQuestionRequest req) {
-        return questionService.update(id, req);
+                                    @Valid @RequestBody UpdateQuestionRequest req,
+                                    @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return questionService.update(id, req, username);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        questionService.delete(id);
+    public void delete(@PathVariable Long id,
+                       @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        questionService.delete(id, username);
     }
 
     /** Toggle or set the favorite flag on a question. */
     @PatchMapping("/{id}/favorite")
     public QuestionDetailDto setFavorite(@PathVariable Long id,
-                                         @RequestBody FavoriteRequest req) {
-        return questionService.setFavorite(id, req.favorite());
+                                         @RequestBody FavoriteRequest req,
+                                         @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return questionService.setFavorite(id, req.favorite(), username);
     }
 
     /** Delete many questions in one request. Returns the ids that couldn't be removed. */
     @PostMapping("/batch-delete")
-    public Map<String, Object> batchDelete(@RequestBody IdsRequest req) {
-        List<Long> failed = questionService.bulkDelete(req.ids());
+    public Map<String, Object> batchDelete(@RequestBody IdsRequest req,
+                                           @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        List<Long> failed = questionService.bulkDelete(req.ids(), username);
         return Map.of(
                 "deleted", req.ids() == null ? 0 : req.ids().size() - failed.size(),
                 "failedIds", failed
@@ -70,8 +78,11 @@ public class QuestionController {
 
     /** Set points / scoring mode / favorite on many questions in one request. */
     @PostMapping("/batch-update")
-    public Map<String, Object> batchUpdate(@RequestBody BatchUpdateRequest req) {
-        int n = questionService.bulkUpdate(req.ids(), req.favorite(), req.points(), req.scoringMode(), req.difficulty(), req.categoryId());
+    public Map<String, Object> batchUpdate(@RequestBody BatchUpdateRequest req,
+                                           @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        var user = userRepository.findByUsername(username).orElse(null);
+        Long userId = user != null ? user.getId() : null;
+        int n = questionService.bulkUpdate(req.ids(), req.favorite(), req.points(), req.scoringMode(), req.difficulty(), req.categoryId(), userId);
         return Map.of("updated", n);
     }
 
@@ -83,4 +94,17 @@ public class QuestionController {
                                      ScoringMode scoringMode,
                                      String difficulty,
                                      Long categoryId) {}
+
+    /**
+     * All favorited questions of a given type owned by the signed-in user,
+     * across every category. Returns a flat list.
+     * Query param version — avoids any conflict with `/{id}`.
+     */
+    @org.springframework.web.bind.annotation.GetMapping("/favorites")
+    public java.util.List<com.fiecl.exampractice.dto.QuestionDetailDto> favoritesByType(
+            @org.springframework.web.bind.annotation.RequestParam(name = "type", required = false) String type,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return questionService.listFavoriteByType(type, username);
+    }
+
 }

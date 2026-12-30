@@ -30,8 +30,10 @@ public class QuestionService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<QuestionDetailDto> listByCategory(Long categoryId) {
-        if (!categoryRepository.existsById(categoryId)) {
+    public List<QuestionDetailDto> listByCategory(Long categoryId, String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        if (categoryRepository.findByIdAndOwner_Id(categoryId, user.getId()).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found");
         }
         return questionRepository.findByCategoryIdOrderByIdAsc(categoryId).stream()
@@ -39,16 +41,54 @@ public class QuestionService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
-    public QuestionDetailDto get(Long id) {
-        Question q = questionRepository.findById(id)
+    /** All favorited questions of a given type owned by the signed-in user, across every category.
+     *  @Transactional keeps the Hibernate session open across toDetail() so lazy collections
+     *  (acceptedAnswers, choices, pairs, blanks, orderingItems) can be initialized. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<QuestionDetailDto> listFavoriteByType(String typeStr, String username) {
+        var user = userRepository.findByUsername(username).orElseThrow(() ->
+            new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.UNAUTHORIZED, "Unknown user"));
+        java.util.List<com.fiecl.exampractice.domain.Question> qs;
+        if (typeStr == null || typeStr.isBlank()) {
+            qs = questionRepository.findAllFavoritesByOwner(user.getId());
+        } else {
+            com.fiecl.exampractice.domain.QuestionType qt;
+            try {
+                qt = com.fiecl.exampractice.domain.QuestionType.valueOf(typeStr);
+            } catch (IllegalArgumentException ex) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Unknown question type: " + typeStr);
+            }
+            qs = questionRepository.findFavoriteByTypeAndOwner(user.getId(), qt);
+        }
+        return qs.stream().map(this::toDetail).toList();
+    }
+
+    private Question requireOwnedQuestion(Long questionId, String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        Question q = questionRepository.findById(questionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
-        return toDetail(q);
+        if (q.getCategory() == null
+                || q.getCategory().getOwner() == null
+                || !q.getCategory().getOwner().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
+        }
+        return q;
+    }
+
+    @Transactional(readOnly = true)
+    public QuestionDetailDto get(Long id, String username) {
+        return toDetail(requireOwnedQuestion(id, username));
     }
 
     @Transactional
-    public QuestionDetailDto create(CreateQuestionRequest req) {
-        Category category = categoryRepository.findById(req.categoryId())
+    public QuestionDetailDto create(CreateQuestionRequest req, String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        Category category = categoryRepository.findByIdAndOwner_Id(req.categoryId(), user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
 
         Question q = Question.builder()
@@ -72,9 +112,8 @@ public class QuestionService {
     }
 
     @Transactional
-    public QuestionDetailDto update(Long id, UpdateQuestionRequest req) {
-        Question q = questionRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+    public QuestionDetailDto update(Long id, UpdateQuestionRequest req, String username) {
+        Question q = requireOwnedQuestion(id, username);
 
         q.setQuestionText(req.text());
         q.setExplanation(req.explanation());
@@ -101,10 +140,8 @@ public class QuestionService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        if (!questionRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
-        }
+    public void delete(Long id, String username) {
+        requireOwnedQuestion(id, username);
         try {
             questionRepository.deleteById(id);
             questionRepository.flush();
@@ -115,23 +152,31 @@ public class QuestionService {
     }
 
     @Transactional
-    public QuestionDetailDto setFavorite(Long id, boolean favorite) {
-        Question q = questionRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+    public QuestionDetailDto setFavorite(Long id, boolean favorite, String username) {
+        Question q = requireOwnedQuestion(id, username);
         q.setFavorite(favorite);
         return toDetail(q);
     }
 
     /** Bulk delete; returns ids that couldn't be removed (referenced in exam history). */
     @Transactional
-    public List<Long> bulkDelete(List<Long> ids) {
+    public List<Long> bulkDelete(List<Long> ids, String username) {
         if (ids == null || ids.isEmpty()) return List.of();
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
         List<Long> failed = new ArrayList<>();
         for (Long id : ids) {
             try {
-                if (questionRepository.existsById(id)) {
+                var qOpt = questionRepository.findById(id);
+                if (qOpt.isPresent()
+                        && qOpt.get().getCategory() != null
+                        && qOpt.get().getCategory().getOwner() != null
+                        && qOpt.get().getCategory().getOwner().getId().equals(user.getId())) {
                     questionRepository.deleteById(id);
                     questionRepository.flush();
+                } else {
+                    failed.add(id);
+                    continue;
                 }
             } catch (DataIntegrityViolationException e) {
                 failed.add(id);
@@ -144,12 +189,21 @@ public class QuestionService {
     @Transactional
     public int bulkUpdate(List<Long> ids, Boolean favorite, BigDecimal points, ScoringMode scoringMode,
                           String difficulty, Long categoryId) {
+        return bulkUpdate(ids, favorite, points, scoringMode, difficulty, categoryId, null);
+    }
+
+    @Transactional
+    public int bulkUpdate(List<Long> ids, Boolean favorite, BigDecimal points, ScoringMode scoringMode,
+                          String difficulty, Long categoryId, Long userId) {
         if (ids == null || ids.isEmpty()) return 0;
         // Resolve target category once (if provided)
         com.fiecl.exampractice.domain.Category targetCategory = null;
-        if (categoryId != null) {
-            targetCategory = categoryRepository.findById(categoryId).orElse(null);
+        if (categoryId != null && userId != null) {
+            targetCategory = categoryRepository.findByIdAndOwner_Id(categoryId, userId).orElse(null);
             if (targetCategory == null) return 0;  // bad target → no-op
+        } else if (categoryId != null) {
+            targetCategory = categoryRepository.findById(categoryId).orElse(null);
+            if (targetCategory == null) return 0;
         }
         // Normalize difficulty input (blank/"NONE" → clear)
         String difficultyNormalized = difficulty;
