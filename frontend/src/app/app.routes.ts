@@ -87,7 +87,12 @@ export const routes: Routes = [
     path: 'leech-review',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/leech-review/leech-review.component').then(m => m.LeechReviewComponent)
+  
   },
+  {
+    path: 'common-misses',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/common-misses/common-misses.component').then(m => m.CommonMissesComponent)},
   {
     path: 'trends',
     canActivate: [authGuard],

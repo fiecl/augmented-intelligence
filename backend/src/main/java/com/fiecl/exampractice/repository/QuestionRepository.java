@@ -12,6 +12,21 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findByCategoryId(Long categoryId);
     List<Question> findByCategoryIdOrderByIdAsc(Long categoryId);
 
+    /** All questions across every category owned by the user (for ALL-scope analytics). */
+    @org.springframework.data.jpa.repository.Query(
+        "SELECT q FROM Question q " +
+        "WHERE q.category.owner.id = :userId " +
+        "ORDER BY q.category.id, q.id")
+    java.util.List<Question> findAllByOwner(@org.springframework.data.repository.query.Param("userId") Long userId);
+
+    /** All questions across the user's FAVORITED categories (category.favorite = true). */
+    @org.springframework.data.jpa.repository.Query(
+        "SELECT q FROM Question q " +
+        "WHERE q.category.owner.id = :userId " +
+        "  AND q.category.favorite = true " +
+        "ORDER BY q.category.id, q.id")
+    java.util.List<Question> findAllByFavoritedCategoriesOfUser(@org.springframework.data.repository.query.Param("userId") Long userId);
+
     long countByCategoryId(Long categoryId);
 
     long countByCategoryIdAndFavoriteTrue(Long categoryId);
@@ -31,9 +46,23 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
             nativeQuery = true)
     List<Question> findRandomFavoriteAcross(@Param("limit") int limit);
 
+    @Query(value = "SELECT q.* FROM questions q " +
+                   "JOIN categories c ON c.id = q.category_id " +
+                   "WHERE q.favorite = TRUE AND c.user_id = :userId " +
+                   "ORDER BY RANDOM() LIMIT :limit",
+            nativeQuery = true)
+    List<Question> findRandomFavoriteAcrossForUser(@Param("userId") Long userId, @Param("limit") int limit);
+
     @Query(value = "SELECT * FROM questions ORDER BY RANDOM() LIMIT :limit",
             nativeQuery = true)
     List<Question> findRandomAcross(@Param("limit") int limit);
+
+    @Query(value = "SELECT q.* FROM questions q " +
+                   "JOIN categories c ON c.id = q.category_id " +
+                   "WHERE c.user_id = :userId " +
+                   "ORDER BY RANDOM() LIMIT :limit",
+            nativeQuery = true)
+    List<Question> findRandomAcrossForUser(@Param("userId") Long userId, @Param("limit") int limit);
 
 
     @org.springframework.data.jpa.repository.Query(value =
@@ -41,6 +70,15 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
         "FROM questions q GROUP BY q.difficulty, has_img",
         nativeQuery = true)
     List<Object[]> healthBreakdown();
+
+    /** Owner-scoped: only the user's own questions. */
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT q.difficulty AS d, CASE WHEN q.image_url IS NOT NULL OR EXISTS (SELECT 1 FROM question_images qi WHERE qi.question_id = q.id) THEN 1 ELSE 0 END AS has_img, COUNT(*) AS n " +
+        "FROM questions q JOIN categories c ON c.id = q.category_id " +
+        "WHERE c.user_id = :userId " +
+        "GROUP BY q.difficulty, has_img",
+        nativeQuery = true)
+    List<Object[]> healthBreakdownForUser(@Param("userId") Long userId);
 
     @org.springframework.data.jpa.repository.Query(value =
         "SELECT c.id, c.name, COUNT(q.id) AS n " +
@@ -51,11 +89,30 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
         nativeQuery = true)
     List<Object[]> categoriesWithoutHard();
 
+    /** Owner-scoped: only the user's own categories. */
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT c.id, c.name, COUNT(q.id) AS n " +
+        "FROM categories c LEFT JOIN questions q ON q.category_id = c.id " +
+        "WHERE c.user_id = :userId " +
+        "GROUP BY c.id, c.name " +
+        "HAVING SUM(CASE WHEN q.difficulty = 'HARD' THEN 1 ELSE 0 END) = 0 AND COUNT(q.id) > 0 " +
+        "ORDER BY n DESC",
+        nativeQuery = true)
+    List<Object[]> categoriesWithoutHardForUser(@Param("userId") Long userId);
+
     @org.springframework.data.jpa.repository.Query(value =
         "SELECT c.id, c.name FROM categories c LEFT JOIN questions q ON q.category_id = c.id " +
         "GROUP BY c.id, c.name HAVING COUNT(q.id) = 0",
         nativeQuery = true)
     List<Object[]> emptyCategories();
+
+    /** Owner-scoped: only the user's own categories. */
+    @org.springframework.data.jpa.repository.Query(value =
+        "SELECT c.id, c.name FROM categories c LEFT JOIN questions q ON q.category_id = c.id " +
+        "WHERE c.user_id = :userId " +
+        "GROUP BY c.id, c.name HAVING COUNT(q.id) = 0",
+        nativeQuery = true)
+    List<Object[]> emptyCategoriesForUser(@Param("userId") Long userId);
 
     @org.springframework.data.jpa.repository.Query(value =
         "SELECT COUNT(*) FROM questions q WHERE NOT EXISTS (" +

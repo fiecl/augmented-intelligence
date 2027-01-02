@@ -42,8 +42,10 @@ public class QuestionReportService {
     }
 
     @Transactional(readOnly = true)
-    public List<QuestionReportDto> openReports() {
-        return reportRepository.findByResolvedFalseOrderByCreatedAtDesc().stream()
+    public List<QuestionReportDto> openReports(String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        return reportRepository.findByResolvedFalseAndOwnerOrderByCreatedAtDesc(user.getId()).stream()
                 .map(this::toDto).toList();
     }
 
@@ -53,9 +55,16 @@ public class QuestionReportService {
     }
 
     @Transactional
-    public void resolve(Long reportId) {
+    public void resolve(Long reportId, String username) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
         QuestionReport r = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        // Ensure the report belongs to a question in one of this user's categories
+        var qCat = r.getQuestion() != null ? r.getQuestion().getCategory() : null;
+        if (qCat == null || qCat.getOwner() == null || !qCat.getOwner().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         r.setResolved(true);
         r.setResolvedAt(Instant.now());
     }

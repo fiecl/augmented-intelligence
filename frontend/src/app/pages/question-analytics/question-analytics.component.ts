@@ -24,7 +24,8 @@ export class QuestionAnalyticsComponent implements OnInit {
   private readonly router = inject(Router);
 
   categories = signal<Category[]>([]);
-  selectedCategoryId = signal<number | null>(null);
+  selectedCategoryId = signal<number | null | 'ALL'>(null);
+  revealAll = signal<boolean>(false);
   analytics = signal<QuestionAnalytics[]>([]);
   loading = signal(false);
 
@@ -188,13 +189,27 @@ export class QuestionAnalyticsComponent implements OnInit {
     });
   }
 
-  loadFor(categoryId: number): void {
+  loadFor(categoryId: number | 'ALL'): void {
     this.selectedCategoryId.set(categoryId);
     this.loading.set(true);
-    this.categoryService.questionAnalytics(categoryId).subscribe({
+    const obs = categoryId === 'ALL'
+      ? this.categoryService.questionAnalyticsAll()
+      : this.categoryService.questionAnalytics(categoryId);
+    obs.subscribe({
       next: list => { this.analytics.set(list); this.loading.set(false); },
       error: () => this.loading.set(false)
     });
+  }
+
+  toggleRevealAll(): void {
+    this.revealAll.update(v => !v);
+    if (this.revealAll()) {
+      // Expand every row
+      const ids = new Set(this.analytics().map(q => q.questionId));
+      this.expandedRows.set(ids);
+    } else {
+      this.expandedRows.set(new Set());
+    }
   }
 
   toggleSort(key: SortKey): void {

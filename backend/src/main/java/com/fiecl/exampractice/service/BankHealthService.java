@@ -25,7 +25,7 @@ public class BankHealthService {
     public BankHealthDto build(String username) {
         var user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        List<Object[]> breakdown = questionRepository.healthBreakdown();
+        List<Object[]> breakdown = questionRepository.healthBreakdownForUser(user.getId());
         long total = 0, withImg = 0, easy = 0, medium = 0, hard = 0, unset = 0;
         for (Object[] row : breakdown) {
             String diff = (String) row[0];
@@ -39,9 +39,9 @@ public class BankHealthService {
             else unset += cnt;
         }
         long neverAnswered = questionRepository.countNeverAnsweredByUser(user.getId());
-        List<Object[]> noHard = questionRepository.categoriesWithoutHard();
-        List<Object[]> empty = questionRepository.emptyCategories();
-        var totalCategories = categoryRepository.count();
+        List<Object[]> noHard = questionRepository.categoriesWithoutHardForUser(user.getId());
+        List<Object[]> empty = questionRepository.emptyCategoriesForUser(user.getId());
+        var totalCategories = categoryRepository.countByOwner_Id(user.getId());
         return new BankHealthDto(
                 totalCategories,
                 total,

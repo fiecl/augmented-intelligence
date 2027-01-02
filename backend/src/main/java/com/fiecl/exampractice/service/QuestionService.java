@@ -41,9 +41,26 @@ public class QuestionService {
                 .toList();
     }
 
-    /** All favorited questions of a given type owned by the signed-in user, across every category.
+    /** Fetch questions by ID list, user-scoped via category ownership. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<QuestionDetailDto> listByIds(List<Long> ids, String username) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        var user = userRepository.findByUsername(username).orElseThrow(() ->
+            new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.UNAUTHORIZED, "Unknown user"));
+        var qs = questionRepository.findAllById(ids);
+        // Filter to only questions in the user's own categories
+        return qs.stream()
+            .filter(q -> q.getCategory() != null
+                      && q.getCategory().getOwner() != null
+                      && q.getCategory().getOwner().getId().equals(user.getId()))
+            .map(this::toDetail)
+            .toList();
+    }
+
+        /** All favorited questions of a given type owned by the signed-in user, across every category.
      *  @Transactional keeps the Hibernate session open across toDetail() so lazy collections
-     *  (acceptedAnswers, choices, pairs, blanks, orderingItems) can be initialized. */
+     *  (acceptedAnswers, choices, pairs) can be initialized. */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<QuestionDetailDto> listFavoriteByType(String typeStr, String username) {
         var user = userRepository.findByUsername(username).orElseThrow(() ->
@@ -425,14 +442,27 @@ public class QuestionService {
     public java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> getQuestionAnalytics(String username, Long categoryId) {
         var user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        // categoryId == null → ALL (across every category the user owns)
+        boolean acrossAll = categoryId == null;
+        if (!acrossAll) {
+            if (categoryRepository.findByIdAndOwner_Id(categoryId, user.getId()).isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found");
+            }
+        }
         // Index mistake rows by question id
         java.util.Map<Long, Object[]> byQid = new java.util.HashMap<>();
-        for (Object[] row : examAnswerRepository.aggregateAnalyticsByCategory(user.getId(), categoryId)) {
+        java.util.List<Object[]> rows = acrossAll
+            ? examAnswerRepository.aggregateAnalyticsForUser(user.getId())
+            : examAnswerRepository.aggregateAnalyticsByCategory(user.getId(), categoryId);
+        for (Object[] row : rows) {
             byQid.put(((Number) row[0]).longValue(), row);
         }
-        // Then walk every question in the category so unanswered ones also show up
+        // Walk every question owned by the user (or just this category's questions)
+        java.util.List<com.fiecl.exampractice.domain.Question> questions = acrossAll
+            ? questionRepository.findAllByOwner(user.getId())
+            : questionRepository.findByCategoryIdOrderByIdAsc(categoryId);
         java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> out = new java.util.ArrayList<>();
-        for (com.fiecl.exampractice.domain.Question q : questionRepository.findByCategoryIdOrderByIdAsc(categoryId)) {
+        for (com.fiecl.exampractice.domain.Question q : questions) {
             Object[] row = byQid.get(q.getId());
             int answered = row == null ? 0 : ((Number) row[1]).intValue();
             int wrong    = row == null ? 0 : ((Number) row[2]).intValue();
@@ -443,12 +473,136 @@ public class QuestionService {
                 else if (row[4] instanceof java.time.Instant i) last = i;
             }
             String text = q.getQuestionText();
-            if (text != null && text.length() > 160) text = text.substring(0, 157) + "...";
+            // Don't truncate here — frontend handles display; keep full text for reveal/answer
+            String correctAnswer = buildCorrectAnswerText(q);
             out.add(new com.fiecl.exampractice.dto.QuestionAnalyticsDto(
                     q.getId(), q.getCategory().getId(), q.getCategory().getName(),
                     text, q.getQuestionType().name(), q.getDifficulty(), q.isFavorite(),
-                    answered, correct, wrong, last));
+                    answered, correct, wrong, last, correctAnswer));
         }
+        return out;
+    }
+
+    /** Build a human-readable "correct answer" string for any question type.
+     *  Uses the simple fields available on the Question entity (correctAnswerText, choices,
+     *  acceptedAnswers, matchPairs). For ORDERING and CLOZE, falls back to the stored
+     *  correctAnswerText column which holds the canonical serialized form.
+     */
+    private String buildCorrectAnswerText(com.fiecl.exampractice.domain.Question q) {
+        try {
+            var type = q.getQuestionType();
+            String stored = q.getCorrectAnswerText();
+            switch (type) {
+                case MULTIPLE_CHOICE:
+                case MULTI_SELECT: {
+                    if (q.getChoices() != null && !q.getChoices().isEmpty()) {
+                        String joined = q.getChoices().stream().filter(c -> c.isCorrect())
+                                .map(c -> c.getChoiceText())
+                                .reduce((a, b) -> a + ", " + b).orElse(null);
+                        if (joined != null && !joined.isBlank()) return joined;
+                    }
+                    return stored;
+                }
+                case MATCHING: {
+                    if (q.getMatchPairs() != null && !q.getMatchPairs().isEmpty()) {
+                        String joined = q.getMatchPairs().stream()
+                                .map(p -> p.getLeftText() + " → " + p.getRightText())
+                                .reduce((a, b) -> a + "; " + b).orElse(null);
+                        if (joined != null && !joined.isBlank()) return joined;
+                    }
+                    return stored;
+                }
+                case IDENTIFICATION:
+                case TRUE_FALSE:
+                case ENUMERATION: {
+                    if (q.getAcceptedAnswers() != null && !q.getAcceptedAnswers().isEmpty()) {
+                        String joined = q.getAcceptedAnswers().stream()
+                                .map(a -> a.getAnswerText())
+                                .reduce((a, b) -> a + ", " + b).orElse(null);
+                        if (joined != null && !joined.isBlank()) return joined;
+                    }
+                    return stored;
+                }
+                case ORDERING:
+                case CLOZE:
+                default:
+                    // For these, the canonical answer is already serialized in correct_answer_text.
+                    return stored;
+            }
+        } catch (Exception ex) {
+            // Best-effort — lazy init may fail; fall back to the stored column if present
+            try { return q.getCorrectAnswerText(); } catch (Exception inner) { return null; }
+        }
+    }
+
+    /**
+     * Find questions the user has answered poorly — configurable by:
+     *   - scope: "ALL" (every category), "FAVORITED_CATEGORIES" (only fav categories), or a category id
+     *   - maxAccuracy: 0.0..1.0 (keep only questions at or below this accuracy)
+     *   - minAttempts: only include questions answered at least this many times
+     */
+    @Transactional(readOnly = true)
+    public java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> getCommonMisses(
+            String username, String scope, Long categoryId, double maxAccuracy, int minAttempts) {
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+
+        java.util.List<com.fiecl.exampractice.domain.Question> questions;
+        switch (scope == null ? "ALL" : scope.toUpperCase()) {
+            case "CATEGORY": {
+                if (categoryId == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "categoryId required for CATEGORY scope");
+                }
+                if (categoryRepository.findByIdAndOwner_Id(categoryId, user.getId()).isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found");
+                }
+                questions = questionRepository.findByCategoryIdOrderByIdAsc(categoryId);
+                break;
+            }
+            case "FAVORITED_CATEGORIES": {
+                questions = questionRepository.findAllByFavoritedCategoriesOfUser(user.getId());
+                break;
+            }
+            case "ALL":
+            default:
+                questions = questionRepository.findAllByOwner(user.getId());
+                break;
+        }
+
+        // Index analytics by question id (cross-category aggregate of the user's answers)
+        java.util.Map<Long, Object[]> byQid = new java.util.HashMap<>();
+        for (Object[] row : examAnswerRepository.aggregateAnalyticsForUser(user.getId())) {
+            byQid.put(((Number) row[0]).longValue(), row);
+        }
+
+        java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> out = new java.util.ArrayList<>();
+        for (com.fiecl.exampractice.domain.Question q : questions) {
+            Object[] row = byQid.get(q.getId());
+            if (row == null) continue;    // never answered → not a "common miss"
+            int answered = ((Number) row[1]).intValue();
+            int wrong    = ((Number) row[2]).intValue();
+            int correct  = ((Number) row[3]).intValue();
+            if (answered < minAttempts) continue;
+            double acc = answered == 0 ? 0.0 : (double) correct / answered;
+            if (acc > maxAccuracy) continue;
+            java.time.Instant last = null;
+            if (row[4] != null) {
+                if (row[4] instanceof java.sql.Timestamp ts) last = ts.toInstant();
+                else if (row[4] instanceof java.time.Instant i) last = i;
+            }
+            String text = q.getQuestionText();
+            String correctAnswer = buildCorrectAnswerText(q);
+            out.add(new com.fiecl.exampractice.dto.QuestionAnalyticsDto(
+                    q.getId(), q.getCategory().getId(), q.getCategory().getName(),
+                    text, q.getQuestionType().name(), q.getDifficulty(), q.isFavorite(),
+                    answered, correct, wrong, last, correctAnswer));
+        }
+        // Worst accuracy first, then most-attempted as tie-breaker
+        out.sort((a, b) -> {
+            int cmp = Double.compare(a.accuracyRate(), b.accuracyRate());
+            if (cmp != 0) return cmp;
+            return Integer.compare(b.timesAnswered(), a.timesAnswered());
+        });
         return out;
     }
 
@@ -456,6 +610,9 @@ public class QuestionService {
     public java.util.List<Long> getMostWrongedInCategory(String username, Long categoryId, int limit) {
         var user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        if (categoryRepository.findByIdAndOwner_Id(categoryId, user.getId()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found");
+        }
         return examAnswerRepository.mostWrongedInCategory(user.getId(), categoryId, Math.max(1, Math.min(200, limit)));
     }
 

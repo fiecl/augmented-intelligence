@@ -10,6 +10,7 @@
   <div class="control-row">
     <label class="control-label">Category</label>
     <select [ngModel]="selectedCategoryId()" (ngModelChange)="loadFor($event)">
+      <option [ngValue]="'ALL'">🌐 ALL categories (cross-category)</option>
       @for (c of categories(); track c.id) {
         <option [ngValue]="c.id">{{ c.name }} ({{ c.questionCount }} q)</option>
       }
@@ -51,6 +52,18 @@
            [ngModel]="minAnswered()"
            (ngModelChange)="minAnswered.set(+$event || 0)"
            class="min-input" />
+  </div>
+
+  <div class="control-row">
+    <label class="control-label">Reveal questions</label>
+    <button type="button" class="btn btn-secondary reveal-all-btn"
+            (click)="toggleRevealAll()">
+      @if (revealAll()) { 🙈 Collapse all } @else { 👁 Reveal all }
+    </button>
+    <span class="muted small">
+      @if (revealAll()) { All {{ filteredSorted().length }} questions expanded below. }
+      @else { Click a row to reveal its full question + answer. }
+    </span>
   </div>
 </div>
 
@@ -117,7 +130,15 @@
           <div class="col-q q-clickable"
                [class.expanded]="isExpanded(q.questionId)"
                (click)="toggleExpand(q.questionId, $event)"
-               [title]="isExpanded(q.questionId) ? 'Click to collapse' : 'Click to read full question'" [innerHTML]="md(q.questionText)"></div>
+               [title]="isExpanded(q.questionId) ? 'Click to collapse' : 'Click to read full question'">
+            <div [innerHTML]="md(q.questionText)"></div>
+            @if (isExpanded(q.questionId) && q.correctAnswerText) {
+              <div class="q-answer">
+                <span class="answer-label">✓ Answer:</span>
+                <span class="answer-text" [innerHTML]="md(q.correctAnswerText)"></span>
+              </div>
+            }
+          </div>
           <div class="col-type">{{ typeIcons[q.type] || '❓' }}</div>
           <div class="col-diff">
             @if (q.difficulty === 'EASY')   { <span class="diff-chip easy" title="Easy">🟢</span> }

@@ -107,4 +107,39 @@ public class QuestionController {
         return questionService.listFavoriteByType(type, username);
     }
 
+
+    /** Q-stats analytics across EVERY category the user owns. */
+    @org.springframework.web.bind.annotation.GetMapping("/analytics/all")
+    public java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> analyticsAll(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return questionService.getQuestionAnalytics(username, null);
+    }
+
+
+    /**
+     * Find questions the user frequently gets wrong, configurable by scope + thresholds.
+     * scope: ALL | FAVORITED_CATEGORIES | CATEGORY (with categoryId)
+     */
+    @org.springframework.web.bind.annotation.GetMapping("/common-misses")
+    public java.util.List<com.fiecl.exampractice.dto.QuestionAnalyticsDto> commonMisses(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "ALL") String scope,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Long categoryId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0.6") double maxAccuracy,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "2") int minAttempts,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return questionService.getCommonMisses(username, scope, categoryId, maxAccuracy, minAttempts);
+    }
+
+
+    /** Fetch a specific set of questions by ID (user-scoped). Returns in id-order matching the request. */
+    @org.springframework.web.bind.annotation.GetMapping("/by-ids")
+    public java.util.List<com.fiecl.exampractice.dto.QuestionDetailDto> listByIds(
+            @org.springframework.web.bind.annotation.RequestParam("ids") String ids,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        var list = java.util.Arrays.stream(ids.split(","))
+            .map(String::trim).filter(s -> !s.isBlank())
+            .map(Long::parseLong).toList();
+        return questionService.listByIds(list, username);
+    }
+
 }

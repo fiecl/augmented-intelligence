@@ -1,0 +1,134 @@
+<div class="page-head">
+  <div>
+    <h1 class="page-title">🎯 Review commonly missed</h1>
+    <p class="muted">Find the questions you consistently get wrong and focus a review session on them.</p>
+  </div>
+</div>
+
+<!-- Config form -->
+<div class="section-card">
+  <div class="filter-row">
+    <label>Scope</label>
+    <div class="pill-group">
+      <button type="button" class="pill"
+              [class.active]="scope() === 'ALL'"
+              (click)="setScope('ALL')">🌐 All categories</button>
+      <button type="button" class="pill"
+              [class.active]="scope() === 'FAVORITED_CATEGORIES'"
+              (click)="setScope('FAVORITED_CATEGORIES')">⭐ Favorited categories</button>
+      <button type="button" class="pill"
+              [class.active]="scope() === 'CATEGORY'"
+              (click)="setScope('CATEGORY')">📂 One category</button>
+    </div>
+  </div>
+
+  @if (scope() === 'CATEGORY') {
+    <div class="filter-row">
+      <label>Category</label>
+      <select [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
+        @for (c of categories(); track c.id) {
+          <option [ngValue]="c.id">{{ c.name }} ({{ c.questionCount }} q)</option>
+        }
+      </select>
+    </div>
+  }
+
+  <div class="filter-row">
+    <label>Accuracy at or below</label>
+    <div class="slider-row">
+      <input type="range" min="0" max="100" step="5"
+             [ngModel]="accuracyPercent()"
+             (ngModelChange)="maxAccuracy.set($event / 100)" />
+      <span class="slider-value">{{ accuracyPercent() }}%</span>
+    </div>
+    <small class="muted">Includes questions with this accuracy or worse.</small>
+  </div>
+
+  <div class="filter-row">
+    <label>Minimum times answered</label>
+    <div class="slider-row">
+      <input type="range" min="1" max="20" step="1"
+             [ngModel]="minAttempts()"
+             (ngModelChange)="minAttempts.set(+$event || 1)" />
+      <span class="slider-value">{{ minAttempts() }} {{ minAttempts() === 1 ? 'attempt' : 'attempts' }}</span>
+    </div>
+    <small class="muted">So we don't include questions you only tried once.</small>
+  </div>
+
+  <div class="filter-row actions">
+    <button type="button" class="btn btn-primary" (click)="loadMisses()" [disabled]="loading()">
+      @if (loading()) { Searching… } @else { 🔎 Find commonly missed }
+    </button>
+  </div>
+</div>
+
+<!-- Results -->
+@if (searched() && !loading()) {
+  @if (results().length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">🎉</div>
+      <h2>Nothing to review!</h2>
+      <p class="muted">No questions match those thresholds. Try loosening the accuracy filter or lowering the minimum attempts.</p>
+    </div>
+  } @else {
+    <div class="results-head">
+      <h2 class="section-head">🎯 {{ results().length }} question{{ results().length === 1 ? '' : 's' }} to review</h2>
+      <div class="results-actions">
+        <button type="button" class="btn btn-secondary" (click)="toggleRevealAll()">
+          @if (revealAll()) { 🙈 Collapse all } @else { 👁 Reveal all }
+        </button>
+        @if (identificationCount() > 0) {
+          <button type="button" class="btn btn-secondary"
+                  (click)="startQuickFire()"
+                  [disabled]="starting()"
+                  [title]="'Type answers — works for ' + identificationCount() + ' of ' + results().length + ' (identification questions only)'">
+            ⚡ QuickFire review ({{ identificationCount() }})
+          </button>
+        }
+        <button type="button" class="btn btn-primary" (click)="startPractice()" [disabled]="starting()"
+                title="Standard practice interface — works for every question type">
+          @if (starting()) { Starting… } @else { ▶ Practice review ({{ results().length }}) }
+        </button>
+      </div>
+    </div>
+
+    <div class="miss-list">
+      @for (q of results(); track q.questionId; let i = $index) {
+        <div class="miss-card" [style.--i]="i" [attr.data-severity]="severity(q)">
+          <div class="severity-stripe"></div>
+          <div class="miss-body">
+            <div class="miss-head">
+              <span class="cat-chip">📂 {{ q.categoryName }}</span>
+              <span class="type-chip">{{ q.type }}</span>
+              @if (q.difficulty) { <span class="diff-chip">{{ q.difficulty }}</span> }
+              @if (q.favorite) { <span class="fav-chip">⭐ Favorite</span> }
+            </div>
+            <div class="miss-text"
+                 [class.truncated]="!isExpanded(q.questionId)"
+                 (click)="toggleExpand(q.questionId, $event)"
+                 [innerHTML]="md(q.questionText)"></div>
+            @if (isExpanded(q.questionId)) {
+              @if (q.correctAnswerText) {
+                <div class="answer-reveal">
+                  <span class="answer-label">✓ Answer:</span>
+                  <span class="answer-text" [innerHTML]="md(q.correctAnswerText)"></span>
+                </div>
+              }
+            }
+            @if (!isExpanded(q.questionId)) {
+              <button type="button" class="expand-btn" (click)="toggleExpand(q.questionId, $event)">
+                👁 Show answer
+              </button>
+            }
+          </div>
+          <div class="miss-stats">
+            <div class="acc-circle">
+              <div class="acc-value">{{ (accuracy(q) * 100) | number:'1.0-0' }}<span class="pct">%</span></div>
+              <div class="acc-sub muted">{{ q.timesFullyCorrect }} / {{ q.timesAnswered }}</div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

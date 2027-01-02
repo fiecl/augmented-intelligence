@@ -104,14 +104,14 @@ public class ExamService {
         } else {
             // Cross-category exam: favoritesOnly picks from flagged pool; otherwise random across all
             if (favoritesOnly) {
-                questions = questionRepository.findRandomFavoriteAcross(limit);
+                questions = questionRepository.findRandomFavoriteAcrossForUser(user.getId(), limit);
                 if (questions.isEmpty()) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "You haven't favorited any questions yet");
                 }
                 categoryName = "⭐ Favorites (all categories)";
             } else {
-                questions = questionRepository.findRandomAcross(limit);
+                questions = questionRepository.findRandomAcrossForUser(user.getId(), limit);
                 if (questions.isEmpty()) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "No questions in any category yet");

@@ -27,8 +27,8 @@ public class QuestionReportController {
     }
 
     @GetMapping("/open")
-    public List<QuestionReportDto> listOpen() {
-        return service.openReports();
+    public List<QuestionReportDto> listOpen(@org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        return service.openReports(username);
     }
 
     @GetMapping("/category/{categoryId}/question-ids")
@@ -37,8 +37,9 @@ public class QuestionReportController {
     }
 
     @PostMapping("/{reportId}/resolve")
-    public ResponseEntity<Void> resolve(@PathVariable Long reportId) {
-        service.resolve(reportId);
+    public ResponseEntity<Void> resolve(@PathVariable Long reportId,
+                                        @org.springframework.security.core.annotation.AuthenticationPrincipal String username) {
+        service.resolve(reportId, username);
         return ResponseEntity.noContent().build();
     }
 }

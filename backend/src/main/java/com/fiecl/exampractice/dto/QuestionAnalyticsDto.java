@@ -13,7 +13,8 @@ public record QuestionAnalyticsDto(
         int timesAnswered,
         int timesFullyCorrect,
         int timesWrong,
-        Instant lastAnsweredAt
+        Instant lastAnsweredAt,
+        String correctAnswerText
 ) {
     public double accuracyRate() {
         return timesAnswered == 0 ? 0.0 : (double) timesFullyCorrect / timesAnswered;

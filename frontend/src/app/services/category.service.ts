@@ -49,6 +49,10 @@ export class CategoryService {
     return this.http.get<QuestionMistakeStats[]>(`${this.baseUrl}/${id}/mistake-stats`);
   }
 
+  questionAnalyticsAll(): Observable<QuestionAnalytics[]> {
+    return this.http.get<QuestionAnalytics[]>(`${environment.apiBaseUrl}/api/questions/analytics/all`);
+  }
+
   questionAnalytics(id: number): Observable<QuestionAnalytics[]> {
     return this.http.get<QuestionAnalytics[]>(`${this.baseUrl}/${id}/question-analytics`);
   }

@@ -27,6 +27,11 @@ export class QuestionService {
   }
 
   /** All favorited questions of a given type owned by the user, across every category. */
+  listByIds(ids: number[]): Observable<QuestionDetail[]> {
+    const params = new HttpParams().set('ids', ids.join(','));
+    return this.http.get<QuestionDetail[]>(`${this.baseUrl}/questions/by-ids`, { params });
+  }
+
   listFavoriteByType(type: string): Observable<QuestionDetail[]> {
     const params = new HttpParams().set('type', type);
     return this.http.get<QuestionDetail[]>(

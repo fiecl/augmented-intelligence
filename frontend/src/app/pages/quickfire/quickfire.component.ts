@@ -112,6 +112,25 @@ export class QuickFireComponent implements OnInit, OnDestroy {
     if (raw === 'all') {
       this.isAllMode.set(true);
       this.categoryId = 'all';
+
+      // If ?ids=1,2,3 is present → load THOSE specific IDENTIFICATION questions
+      const idsParam = this.route.snapshot.queryParamMap.get('ids');
+      if (idsParam) {
+        const ids = idsParam.split(',').map(s => Number(s)).filter(n => !isNaN(n));
+        if (ids.length > 0) {
+          this.category.set({
+            id: 0,
+            name: '🎯 Focused review',
+            description: 'Specific questions from your filter',
+            timeLimitMinutes: null, favorite: false, questionCount: 0, favoriteQuestionCount: 0,
+            examDate: null, parentId: null, daysToExam: null, srsEnabled: false, perQuestionSeconds: null,
+          } as any);
+          this.favoritesOnly.set(false);   // disable fav-only for focused review
+          this.loadSpecificIdentificationIds(ids);
+          return;
+        }
+      }
+
       // Set a virtual category so the template's @if (category()) guard passes.
       this.category.set({
         id: 0,
@@ -201,6 +220,39 @@ export class QuickFireComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.stopTimer(); }
 
   setTimerPreset(seconds: number): void { this.timerPreset.set(seconds); }
+
+  /** Load a specific list of IDENTIFICATION question IDs — called when ?ids= is in the URL. */
+  private loadSpecificIdentificationIds(ids: number[]): void {
+    this.questionService.listByIds(ids).subscribe({
+      next: list => {
+        // Keep only IDENTIFICATION-type (QuickFire only supports typed answers)
+        const idOnly = list.filter(q => q.type === 'IDENTIFICATION');
+        const rows: Row[] = idOnly.map(q => ({
+          id: q.id,
+          text: q.text,
+          correctAnswerText: q.correctAnswerText,
+          acceptedAnswers: q.acceptedAnswers ?? [],
+          hint: q.hint,
+          input: '',
+          status: 'pending',
+          matchedWith: null,
+          favorite: !!q.favorite,
+        }));
+        this.allIdQuestions = rows;
+        this.applyFilter();
+        this.loading.set(false);
+        if (rows.length === 0) {
+          this.toasts.info('No IDENTIFICATION-type questions in this selection — QuickFire only works with identification questions.');
+        } else if (rows.length < ids.length) {
+          this.toasts.info(`Showing ${rows.length} of ${ids.length} questions — others aren't identification-type.`);
+        }
+      },
+      error: (err: any) => {
+        this.loading.set(false);
+        this.toasts.error(err?.error?.message ?? 'Could not load focused review questions');
+      }
+    });
+  }
 
   /** Load all favorited IDENTIFICATION questions across every category (for /quickfire/all mode). */
   private loadAllFavoritedIdentification(): void {

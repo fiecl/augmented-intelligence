@@ -590,3 +590,28 @@
   background: rgba(124, 58, 237, 0.18) !important;
   border-left-color: #a5b4fc !important;
 }
+
+/* Q-stats: correct-answer panel inside the expanded question cell */
+.q-answer {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+  border: 1px solid #6ee7b7;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+.q-answer .answer-label { color: #065f46; font-weight: 700; flex-shrink: 0; }
+.q-answer .answer-text  { color: #064e3b; font-weight: 500; }
+[data-theme="dark"] .q-answer {
+  background: linear-gradient(135deg, rgba(5, 95, 70, 0.3), rgba(4, 120, 87, 0.2));
+  border-color: #10b981;
+}
+[data-theme="dark"] .q-answer .answer-label { color: #6ee7b7; }
+[data-theme="dark"] .q-answer .answer-text  { color: #a7f3d0; }
+
+.reveal-all-btn {
+  padding: 0.4rem 0.9rem !important;
+  border-radius: 8px !important;
+  font-weight: 600;
+}

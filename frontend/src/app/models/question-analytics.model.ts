@@ -10,4 +10,5 @@ export interface QuestionAnalytics {
   timesFullyCorrect: number;
   timesWrong: number;
   lastAnsweredAt: string | null;
+  correctAnswerText: string | null;
 }
